@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/ng-packagr/ng-package.schema.json",
+  "dest": "../../dist/fast-ui",
+  "lib": {
+    "entryFile": "src/public-api.ts"
+  },
+  "allowedNonPeerDependencies": [
+    "class-variance-authority",
+    "clsx",
+    "date-fns",
+    "lucide",
+    "tailwind-merge",
+    "tslib",
+    "uqr"
+  ]
+}

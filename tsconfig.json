@@ -1,0 +1,35 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "moduleResolution": "bundler",
+    "useDefineForClassFields": false,
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": false,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": false,
+    "types": ["node"],
+    "paths": {
+      "@primecoderin/fast-ui-angular": ["./projects/fast-ui/src/public-api.ts"],
+      "@primecoderin/fast-ui-angular/forms": ["./projects/fast-ui/forms/public-api.ts"],
+      "@primecoderin/fast-ui-angular/charts": ["./projects/fast-ui/charts/public-api.ts"],
+      "@primecoderin/fast-ui-angular/editor": ["./projects/fast-ui/editor/public-api.ts"],
+      "@primecoderin/fast-ui-angular/editor-forms": ["./projects/fast-ui/editor-forms/public-api.ts"],
+      "@primecoderin/fast-ui-angular/signals": ["./projects/fast-ui/signals/public-api.ts"]
+    }
+  },
+  "exclude": ["node_modules", "dist", "site-dist", "out-tsc", "mcp/dist"],
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  }
+}

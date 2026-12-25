@@ -1,0 +1,96 @@
+{
+  "name": "@primecoderin/fast-ui-angular",
+  "version": "1.0.0",
+  "description": "Accessible Angular 19-22 UI component library and design system built on Angular CDK, Signals, and Tailwind CSS 4 — 166 standalone components, 29 signal primitives, reactive forms, pure SVG charts, TipTap rich text editor, dark mode, RTL, and runtime theming.",
+  "author": {
+    "name": "primecoderin",
+    "url": "https://github.com/primecoderIN"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/primecoderIN/fast-ui-angular.git"
+  },
+  "bugs": {
+    "url": "https://github.com/primecoderIN/fast-ui-angular/issues"
+  },
+  "homepage": "https://primecoderin.github.io/fast-ui-angular/",
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "angular",
+    "angular-19",
+    "angular-20",
+    "angular-21",
+    "angular-22",
+    "angular-signals",
+    "angular-cdk",
+    "angular-ui",
+    "angular-components",
+    "standalone-components",
+    "zoneless",
+    "ui",
+    "ui-library",
+    "design-system",
+    "component-library",
+    "tailwindcss",
+    "tailwind-4",
+    "accessible",
+    "wcag",
+    "a11y",
+    "rtl",
+    "i18n",
+    "dark-mode",
+    "theming",
+    "white-label",
+    "multi-tenant",
+    "ssr",
+    "reactive-forms",
+    "charts",
+    "tiptap",
+    "rich-text-editor",
+    "datepicker",
+    "data-table",
+    "typescript",
+    "fast-ui",
+    "fast-ui-angular",
+    "primecoderin"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "peerDependencies": {
+    "@angular/cdk": ">=19.0.0 <23.0.0",
+    "@angular/common": ">=19.0.0 <23.0.0",
+    "@angular/core": ">=19.0.0 <23.0.0",
+    "@angular/forms": ">=19.0.0 <23.0.0",
+    "@tiptap/core": "^3.35.0",
+    "@tiptap/pm": "^3.35.0",
+    "@tiptap/starter-kit": "^3.35.0",
+    "rxjs": "^7.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/forms": {
+      "optional": true
+    },
+    "@tiptap/core": {
+      "optional": true
+    },
+    "@tiptap/pm": {
+      "optional": true
+    },
+    "@tiptap/starter-kit": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "lucide": "^1.61.0",
+    "tailwind-merge": "^3.7.0",
+    "tslib": "^2.8.1",
+    "uqr": "^0.1.3"
+  }
+}

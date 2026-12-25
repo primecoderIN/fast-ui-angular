@@ -1,0 +1,17 @@
+node_modules/
+dist/
+site-dist/
+out-tsc/
+.angular/
+.vitest/
+coverage/
+playground-dist/
+storybook-static/
+mcp/dist/
+mcp/catalog.json
+projects/fast-ui/src/theme/token-names.ts
+projects/fast-ui/src/styles/fonts.css
+projects/fast-ui/src/styles/fonts/
+debug.log
+.DS_Store
+*.tsbuildinfo

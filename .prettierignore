@@ -1,0 +1,16 @@
+dist/
+site-dist/
+out-tsc/
+node_modules/
+coverage/
+.angular/
+.vitest/
+mcp/dist/
+mcp/catalog.json
+docs/components.md
+llms.txt
+llms-full.txt
+package-lock.json
+projects/fast-ui/src/theme/token-names.ts
+projects/fast-ui/src/styles/fonts.css
+projects/fast-ui/src/styles/fonts/

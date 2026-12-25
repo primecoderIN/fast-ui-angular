@@ -1,0 +1,56 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "analytics": false
+  },
+  "newProjectRoot": "projects",
+  "projects": {
+    "site": {
+      "projectType": "application",
+      "root": "site",
+      "sourceRoot": "site",
+      "prefix": "site",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "site-dist",
+            "index": "site/index.html",
+            "browser": "site/main.ts",
+            "tsConfig": "tsconfig.site.json",
+            "styles": ["site/styles.css"],
+            "assets": [
+              { "glob": "llms.txt", "input": ".", "output": "/" },
+              { "glob": "llms-full.txt", "input": ".", "output": "/" },
+              { "glob": "components.md", "input": "docs", "output": "/docs" }
+            ]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "site:build:production"
+            },
+            "development": {
+              "buildTarget": "site:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}
