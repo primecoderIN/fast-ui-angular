@@ -50,6 +50,7 @@ describe("MCP catalog and generated docs integrity", () => {
       "./editor",
       "./editor-forms",
       "./signals",
+      "./testing",
       "./styles.css",
       "./foundation.css",
     ]) {

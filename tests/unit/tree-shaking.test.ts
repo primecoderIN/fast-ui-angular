@@ -30,15 +30,25 @@ const collectTsFiles = (dir: string, acc: string[] = []): string[] => {
  */
 const lowerAngularForTreeShake = (code: string): string => {
   const withoutMetadata = code.replace(/i0\.ɵɵngDeclareClassMetadata\(\{[\s\S]*?\n\}\);/g, "");
-  return withoutMetadata.replace(/var (\w+) = class \1 \{([\s\S]*?)\n\};/g, (_match, name: string, body: string) => {
-    const statics: string[] = [];
-    const cleanedBody = body.replace(/\n\tstatic \{\s*this\.(ɵ\w+)\s*=\s*([\s\S]*?);\s*\}/g, (_m, prop, expr) => {
-      statics.push(`${name}.${prop} = /* @__PURE__ */ ${expr};`);
-      return "";
-    });
-    if (statics.length === 0) return `var ${name} = class ${name} {${body}\n};`;
-    return `var ${name} = /* @__PURE__ */ (() => {\n  class ${name} {${cleanedBody}\n  }\n  ${statics.join("\n  ")}\n  return ${name};\n})();`;
-  });
+  return withoutMetadata.replace(
+    /var (\w+) = class(?:\s+\1)?(?:\s+extends\s+[\w.]+)? \{([\s\S]*?)\n\};/g,
+    (fullMatch, name: string, body: string) => {
+      const header = fullMatch.slice(0, fullMatch.indexOf("{")).replace(`var ${name} = `, "");
+      const statics: string[] = [];
+      const cleanedBody = body.replace(
+        /\n\tstatic \{\s*this\.(ɵ\w+|hostSelector)\s*=\s*([\s\S]*?);\s*\}/g,
+        (_m, prop, expr) => {
+          statics.push(`${name}.${prop} = /* @__PURE__ */ ${expr};`);
+          return "";
+        },
+      );
+      if (statics.length === 0) return fullMatch;
+      const classDecl = header.trim().startsWith("class ")
+        ? header.replace(/^class\s+extends\b/, `class ${name} extends`)
+        : `class ${name}`;
+      return `var ${name} = /* @__PURE__ */ (() => {\n  ${classDecl} {${cleanedBody}\n  }\n  ${statics.join("\n  ")}\n  return ${name};\n})();`;
+    },
+  );
 };
 
 const bundleSingleImport = async (fesmFile: string, specifier: string, importName: string): Promise<string> => {
@@ -179,6 +189,17 @@ describe("tree-shaking across all 6 APF FESM2022 bundles", () => {
     expect(code).not.toContain("breakpointSignal");
     expect(code).not.toContain("FastClickOutsideDirective");
     expect(code).not.toContain("FastHoverDirective");
+  }, 20_000);
+
+  it("tree-shakes /testing entry when importing only FastButtonHarness", async () => {
+    const code = await bundleSingleImport(
+      "primecoderin-fast-ui-angular-testing.mjs",
+      "@primecoderin/fast-ui-angular/testing",
+      "FastButtonHarness",
+    );
+    expect(code).toContain("FastButtonHarness");
+    expect(code).not.toContain("FastDataTableHarness");
+    expect(code).not.toContain("FastDialogHarness");
   }, 20_000);
 });
 

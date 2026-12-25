@@ -13,6 +13,7 @@ const FESM_ALIASES = [
     replacement: fesm("primecoderin-fast-ui-angular-editor-forms.mjs"),
   },
   { find: /^@primecoderin\/fast-ui-angular\/signals$/, replacement: fesm("primecoderin-fast-ui-angular-signals.mjs") },
+  { find: /^@primecoderin\/fast-ui-angular\/testing$/, replacement: fesm("primecoderin-fast-ui-angular-testing.mjs") },
 ];
 
 export default defineConfig({

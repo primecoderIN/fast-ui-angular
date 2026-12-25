@@ -63,4 +63,11 @@ describe("entry point optional-peer isolation", () => {
     expect(pkgs).toContain("@tiptap/core");
     expect(pkgs).not.toContain("@angular/forms");
   });
+
+  it("keeps optional peers out of the /testing harnesses entry", () => {
+    const pkgs = packagesReachedFrom("testing/public-api.ts");
+    expect(pkgs).toContain("@angular/cdk");
+    expect(pkgs).not.toContain("@angular/forms");
+    for (const pkg of OPTIONAL_EDITOR) expect(pkgs).not.toContain(pkg);
+  });
 });

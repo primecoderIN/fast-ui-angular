@@ -22,7 +22,8 @@
       "@primecoderin/fast-ui-angular/charts": ["./projects/fast-ui/charts/public-api.ts"],
       "@primecoderin/fast-ui-angular/editor": ["./projects/fast-ui/editor/public-api.ts"],
       "@primecoderin/fast-ui-angular/editor-forms": ["./projects/fast-ui/editor-forms/public-api.ts"],
-      "@primecoderin/fast-ui-angular/signals": ["./projects/fast-ui/signals/public-api.ts"]
+      "@primecoderin/fast-ui-angular/signals": ["./projects/fast-ui/signals/public-api.ts"],
+      "@primecoderin/fast-ui-angular/testing": ["./projects/fast-ui/testing/public-api.ts"]
     }
   },
   "exclude": ["node_modules", "dist", "site-dist", "out-tsc", "mcp/dist"],

@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema",
+  "$id": "FastUiAngularNgAdd",
+  "title": "Fast UI Angular ng-add Options",
+  "type": "object",
+  "properties": {
+    "styleMode": {
+      "type": "string",
+      "enum": ["prebuilt", "tailwind"],
+      "default": "prebuilt",
+      "description": "Use the ready-made styles.css (no Tailwind needed) or foundation.css for an existing Tailwind CSS 4 setup.",
+      "x-prompt": {
+        "message": "How should @primecoderin/fast-ui-angular styles be loaded?",
+        "type": "list",
+        "items": [
+          { "value": "prebuilt", "label": "Prebuilt styles.css (zero Tailwind setup required)" },
+          { "value": "tailwind", "label": "Tailwind CSS 4 foundation.css + @source" }
+        ]
+      }
+    },
+    "themeMode": {
+      "type": "string",
+      "enum": ["light", "dark", "system"],
+      "default": "light",
+      "description": "Default colour theme passed to provideFastUi().",
+      "x-prompt": {
+        "message": "Default theme mode?",
+        "type": "list",
+        "items": [
+          { "value": "light", "label": "Light" },
+          { "value": "dark", "label": "Dark" },
+          { "value": "system", "label": "System (follows OS preference)" }
+        ]
+      }
+    },
+    "direction": {
+      "type": "string",
+      "enum": ["ltr", "rtl"],
+      "default": "ltr",
+      "description": "Default layout direction passed to provideFastUi().",
+      "x-prompt": {
+        "message": "Default text direction?",
+        "type": "list",
+        "items": [
+          { "value": "ltr", "label": "Left-to-right (LTR)" },
+          { "value": "rtl", "label": "Right-to-left (RTL)" }
+        ]
+      }
+    },
+    "density": {
+      "type": "string",
+      "enum": ["comfortable", "compact", "spacious"],
+      "default": "comfortable",
+      "description": "Default UI density mode passed to provideFastUi().",
+      "x-prompt": {
+        "message": "Default UI density?",
+        "type": "list",
+        "items": [
+          { "value": "comfortable", "label": "Comfortable (default)" },
+          { "value": "compact", "label": "Compact (high-density data apps)" },
+          { "value": "spacious", "label": "Spacious" }
+        ]
+      }
+    },
+    "mcp": {
+      "type": "string",
+      "enum": ["none", "vscode", "cursor"],
+      "default": "none",
+      "description": "Optionally configure the offline @primecoderin/fast-ui-angular-mcp server for your editor.",
+      "x-prompt": {
+        "message": "Configure @primecoderin/fast-ui-angular-mcp for an AI coding assistant?",
+        "type": "list",
+        "items": [
+          { "value": "none", "label": "Skip for now" },
+          { "value": "vscode", "label": "VS Code (.vscode/mcp.json)" },
+          { "value": "cursor", "label": "Cursor (.cursor/mcp.json)" }
+        ]
+      }
+    },
+    "stylesPath": {
+      "type": "string",
+      "description": "Explicit global stylesheet path (auto-detected from angular.json or src/styles.* when omitted)."
+    },
+    "appConfigPath": {
+      "type": "string",
+      "description": "Explicit app.config.ts path (defaults to src/app/app.config.ts)."
+    }
+  }
+}

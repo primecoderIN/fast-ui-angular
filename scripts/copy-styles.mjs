@@ -22,6 +22,12 @@ if (existsSync(path.join(ROOT, "docs"))) {
   cpSync(path.join(ROOT, "docs"), path.join(OUTPUT_DIRECTORY, "docs"), { recursive: true });
 }
 
+if (existsSync(path.join(ROOT, "projects", "fast-ui", "schematics"))) {
+  cpSync(path.join(ROOT, "projects", "fast-ui", "schematics"), path.join(OUTPUT_DIRECTORY, "schematics"), {
+    recursive: true,
+  });
+}
+
 const distPkgPath = path.join(OUTPUT_DIRECTORY, "package.json");
 const distPkg = JSON.parse(readFileSync(distPkgPath, "utf8"));
 distPkg.exports = {

@@ -10,7 +10,7 @@ const catalog = JSON.parse(readFileSync(path.join(ROOT, "mcp", "catalog.json"), 
 };
 
 describe("fast-ui-react 1:1 parity", () => {
-  it("exposes all 6 package entries", () => {
+  it("exposes all 7 package entries (6 React parity entries + Angular /testing harnesses)", () => {
     expect(catalog.entries.map((e) => e.entry)).toEqual([
       "main",
       "forms",
@@ -18,6 +18,7 @@ describe("fast-ui-react 1:1 parity", () => {
       "editor",
       "editor-forms",
       "signals",
+      "testing",
     ]);
   });
 
