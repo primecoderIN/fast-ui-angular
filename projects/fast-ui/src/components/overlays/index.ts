@@ -36,3 +36,15 @@ export {
   FastMenuSubmenuComponent,
   type FastMenuController,
 } from "./menus.components";
+
+export {
+  FAST_DIALOG_DATA,
+  FAST_DIALOG_REF,
+  FastConfirmService,
+  FastDialogRef,
+  FastDialogService,
+  FastDrawerService,
+  type FastConfirmOptions,
+  type FastDialogConfig,
+  type FastDrawerConfig,
+} from "./overlay-services";
