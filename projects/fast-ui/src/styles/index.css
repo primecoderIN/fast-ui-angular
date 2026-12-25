@@ -1,0 +1,10 @@
+/*
+ * The package's ready-made stylesheet (`dist/fast-ui/styles.css`): the foundation plus every Tailwind utility
+ * the components use, so an Angular app needs no Tailwind of its own. `source("../../")` scans every entry
+ * (`src/`, `forms/`, `charts/`, `editor/`, `editor-forms/`, `signals/`).
+ */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source("../../");
+@import "./foundation.css";

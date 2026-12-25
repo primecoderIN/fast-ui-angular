@@ -1,0 +1,213 @@
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --tracking-*: initial;
+  --leading-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --radius-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+
+  --radius-none: 0px;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --animate-spin: spin 0.8s linear infinite;
+  --animate-pulse: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-slide: slide 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
+  --animate-toast-life: toast-life 5s linear forwards;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes pulse {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes toast-life {
+    to {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes slide {
+    to {
+      inset-inline-start: 100%;
+    }
+  }
+}
+
+@theme inline {
+  --font-sans: var(--fast-font-family);
+  --font-mono: var(--fast-font-family-mono);
+
+  --color-primary: var(--fast-primary);
+  --color-primary-hover: var(--fast-primary-hover);
+  --color-primary-active: var(--fast-primary-active);
+  --color-primary-light: var(--fast-primary-light);
+  --color-primary-pale: var(--fast-primary-pale);
+  --color-primary-text: var(--fast-primary-text);
+  --color-primary-text-hover: var(--fast-primary-text-hover);
+  --color-primary-text-pressed: var(--fast-primary-text-pressed);
+  --color-primary-large: var(--fast-primary-large);
+  --color-on-primary: var(--fast-on-primary);
+
+  --color-accent: var(--fast-accent);
+  --color-accent-light: var(--fast-accent-light);
+  --color-accent-strong: var(--fast-accent-strong);
+  --color-on-accent: var(--fast-on-accent);
+
+  --color-fg: var(--fast-fg);
+  --color-fg-body: var(--fast-fg-body);
+  --color-fg-secondary: var(--fast-fg-secondary);
+  --color-fg-tertiary: var(--fast-fg-tertiary);
+  --color-fg-disabled: var(--fast-fg-disabled);
+  --color-fg-inverted: var(--fast-fg-inverted);
+
+  --color-page: var(--fast-bg);
+  --color-surface: var(--fast-surface);
+  --color-surface-hover: var(--fast-surface-hover);
+  --color-subtle: var(--fast-bg-subtle);
+  --color-muted: var(--fast-bg-muted);
+  --color-faint: var(--fast-bg-faint);
+  --color-pressed: var(--fast-pressed);
+  --color-canvas: var(--fast-canvas);
+  --color-line: var(--fast-line);
+  --color-line-strong: var(--fast-line-strong);
+  --color-line-subtle: var(--fast-line-subtle);
+  --color-selected: var(--fast-selected);
+  --color-overlay: var(--fast-overlay);
+  --color-scrim: var(--fast-scrim);
+
+  --color-destructive: var(--fast-destructive);
+  --color-destructive-hover: var(--fast-destructive-hover);
+  --color-destructive-active: var(--fast-destructive-active);
+  --color-destructive-disabled: var(--fast-destructive-disabled);
+  --color-on-destructive: var(--fast-on-destructive);
+
+  --color-focus: var(--fast-focus);
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-success-solid: var(--fast-tone-success-solid);
+  --color-success-tint: var(--fast-tone-success-tint);
+  --color-success-wash: var(--fast-tone-success-wash);
+  --color-success-border: var(--fast-tone-success-border);
+  --color-success-text: var(--fast-tone-success-text);
+  --color-warning-solid: var(--fast-tone-warning-solid);
+  --color-warning-tint: var(--fast-tone-warning-tint);
+  --color-warning-wash: var(--fast-tone-warning-wash);
+  --color-warning-border: var(--fast-tone-warning-border);
+  --color-warning-text: var(--fast-tone-warning-text);
+  --color-error-solid: var(--fast-tone-error-solid);
+  --color-error-tint: var(--fast-tone-error-tint);
+  --color-error-wash: var(--fast-tone-error-wash);
+  --color-error-border: var(--fast-tone-error-border);
+  --color-error-text: var(--fast-tone-error-text);
+  --color-info-solid: var(--fast-tone-info-solid);
+  --color-info-tint: var(--fast-tone-info-tint);
+  --color-info-wash: var(--fast-tone-info-wash);
+  --color-info-border: var(--fast-tone-info-border);
+  --color-info-text: var(--fast-tone-info-text);
+  --color-info-soft: var(--fast-tone-info-soft);
+  --color-neutral-solid: var(--fast-tone-neutral-solid);
+  --color-neutral-tint: var(--fast-tone-neutral-tint);
+  --color-neutral-wash: var(--fast-tone-neutral-wash);
+  --color-neutral-border: var(--fast-tone-neutral-border);
+  --color-neutral-text: var(--fast-tone-neutral-text);
+  --color-pending-solid: var(--fast-tone-pending-solid);
+  --color-pending-tint: var(--fast-tone-pending-tint);
+  --color-pending-wash: var(--fast-tone-pending-wash);
+  --color-pending-border: var(--fast-tone-pending-border);
+  --color-pending-text: var(--fast-tone-pending-text);
+  --color-reserved-solid: var(--fast-tone-reserved-solid);
+  --color-reserved-tint: var(--fast-tone-reserved-tint);
+  --color-reserved-wash: var(--fast-tone-reserved-wash);
+  --color-reserved-border: var(--fast-tone-reserved-border);
+  --color-reserved-text: var(--fast-tone-reserved-text);
+
+  --color-sky: var(--fast-sky);
+  --color-sky-tint: var(--fast-sky-tint);
+  --color-sky-text: var(--fast-sky-text);
+  --color-hero-from: var(--fast-hero-from);
+  --color-hero-via: var(--fast-hero-via);
+  --color-hero-to: var(--fast-hero-to);
+
+  --radius-check: var(--fast-radius-check);
+  --radius-sm: var(--fast-radius-sm);
+  --radius-md: var(--fast-radius-md);
+  --radius-tile: var(--fast-radius-tile);
+  --radius-lg: var(--fast-radius-lg);
+  --radius-xl: var(--fast-radius-xl);
+  --radius-pill: var(--fast-radius-pill);
+
+  --shadow-sm: var(--fast-shadow-sm);
+  --shadow-card: var(--fast-shadow-card);
+  --shadow-md: var(--fast-shadow-md);
+  --shadow-lg: var(--fast-shadow-lg);
+  --shadow-modal: var(--fast-shadow-modal);
+  --shadow-up: var(--fast-shadow-up);
+  --shadow-primary: var(--fast-shadow-primary);
+  --shadow-tile: var(--fast-shadow-tile);
+  --shadow-nav: var(--fast-shadow-nav);
+  --shadow-action: var(--fast-shadow-action);
+
+  --text-display: var(--fast-text-display);
+  --text-display--line-height: var(--fast-text-display-line-height);
+  --text-display--font-weight: var(--fast-text-display-font-weight);
+  --text-h1: var(--fast-text-h1);
+  --text-h1--line-height: var(--fast-text-h1-line-height);
+  --text-h1--font-weight: var(--fast-text-h1-font-weight);
+  --text-h2: var(--fast-text-h2);
+  --text-h2--line-height: var(--fast-text-h2-line-height);
+  --text-h2--font-weight: var(--fast-text-h2-font-weight);
+  --text-h3: var(--fast-text-h3);
+  --text-h3--line-height: var(--fast-text-h3-line-height);
+  --text-h3--font-weight: var(--fast-text-h3-font-weight);
+  --text-h4: var(--fast-text-h4);
+  --text-h4--line-height: var(--fast-text-h4-line-height);
+  --text-h4--font-weight: var(--fast-text-h4-font-weight);
+  --text-body-lg: var(--fast-text-body-lg);
+  --text-body-lg--line-height: var(--fast-text-body-lg-line-height);
+  --text-body: var(--fast-text-body);
+  --text-body--line-height: var(--fast-text-body-line-height);
+  --text-body-sm: var(--fast-text-body-sm);
+  --text-body-sm--line-height: var(--fast-text-body-sm-line-height);
+  --text-caption: var(--fast-text-caption);
+  --text-caption--line-height: var(--fast-text-caption-line-height);
+  --text-caption--font-weight: var(--fast-text-caption-font-weight);
+  --text-tiny: var(--fast-text-tiny);
+  --text-tiny--line-height: var(--fast-text-tiny-line-height);
+  --text-micro: var(--fast-text-micro);
+  --text-micro--line-height: var(--fast-text-micro-line-height);
+  --text-button: var(--fast-text-button);
+  --text-button--line-height: var(--fast-text-button-line-height);
+  --text-button--font-weight: var(--fast-text-button-font-weight);
+  --text-label: var(--fast-text-label);
+  --text-label--line-height: var(--fast-text-label-line-height);
+  --text-label--font-weight: var(--fast-text-label-font-weight);
+  --text-title: var(--fast-text-title);
+  --text-title--line-height: var(--fast-text-title-line-height);
+  --text-title--font-weight: var(--fast-text-title-font-weight);
+  --text-title--letter-spacing: var(--fast-text-title-letter-spacing);
+  --text-dialog-title: var(--fast-text-dialog-title);
+  --text-dialog-title--line-height: var(--fast-text-dialog-title-line-height);
+  --text-dialog-title--font-weight: var(--fast-text-dialog-title-font-weight);
+  --text-dialog-title--letter-spacing: var(--fast-text-dialog-title-letter-spacing);
+  --text-section: var(--fast-text-section);
+  --text-section--line-height: var(--fast-text-section-line-height);
+  --text-section--font-weight: var(--fast-text-section-font-weight);
+  --text-figure: var(--fast-text-figure);
+  --text-figure--line-height: var(--fast-text-figure-line-height);
+  --text-figure--font-weight: var(--fast-text-figure-font-weight);
+}

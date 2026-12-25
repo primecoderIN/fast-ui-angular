@@ -1,0 +1,19 @@
+/*
+ * The design foundation a page needs besides the components' own classes: the font (Inter, from the package's
+ * own files), the tokens (runtime CSS variables, dark theme, right-to-left font), their Tailwind utilities
+ * (`bg-primary`, `text-fg-secondary`, ...) and the base rules. An app that runs its own Tailwind 4 imports this
+ * file; `index.css` imports it for the ready-made stylesheet.
+ */
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./theme.css";
+@import "./global.css";
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    border: 0 solid;
+  }
+}

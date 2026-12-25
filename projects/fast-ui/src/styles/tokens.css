@@ -1,0 +1,300 @@
+/*
+ * 161 design tokens identical to @primecoderin/fast-ui-react:
+ * light mode (:root), dark mode (:root[data-theme="dark"]), RTL (:root[dir="rtl"]),
+ * and runtime tenant branding derivation.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* ---------- Primary: teal ---------- */
+  --fast-primary: #00c5c1;
+  --fast-primary-hover: #00afa9;
+  --fast-primary-active: #00977a;
+  --fast-primary-light: #e9fbfa;
+  --fast-primary-pale: #f7ffff;
+  --fast-primary-text: #007d79;
+  --fast-primary-text-hover: #006b68;
+  --fast-primary-text-pressed: #00524f;
+  --fast-primary-large: #00977a;
+  --fast-on-primary: #111827;
+
+  /* ---------- Accent: yellow ---------- */
+  --fast-accent: #ffd400;
+  --fast-accent-light: #fff9cc;
+  --fast-accent-strong: #d4aa00;
+  --fast-on-accent: #111827;
+
+  /* ---------- Text ---------- */
+  --fast-fg: #111827;
+  --fast-fg-body: #344054;
+  --fast-fg-secondary: #475569;
+  --fast-fg-tertiary: #667085;
+  --fast-fg-disabled: #9ca3af;
+  --fast-fg-inverted: #ffffff;
+
+  /* ---------- Surfaces and borders ---------- */
+  --fast-bg: #ffffff;
+  --fast-surface: #ffffff;
+  --fast-surface-hover: color-mix(in srgb, var(--fast-primary) 3%, var(--fast-surface));
+  --fast-bg-subtle: #f3f6f8;
+  --fast-bg-muted: #edf2f4;
+  --fast-bg-faint: #f9fbfc;
+  --fast-pressed: #e5e9ec;
+  --fast-canvas: #f3f6f8;
+  --fast-line: #d9e0e5;
+  --fast-line-strong: #cfd8df;
+  --fast-line-subtle: #e5e9ec;
+  --fast-selected: var(--fast-primary-light);
+  --fast-overlay: rgba(17, 24, 39, 0.62);
+  --fast-scrim: rgba(17, 24, 39, 0.12);
+
+  /* ---------- Destructive ---------- */
+  --fast-destructive: #dc2626;
+  --fast-destructive-hover: #b91c1c;
+  --fast-destructive-active: #991b1b;
+  --fast-destructive-disabled: #fca5a5;
+  --fast-on-destructive: #ffffff;
+
+  /* ---------- Focus ---------- */
+  --fast-focus: #00977a;
+
+  /* ---------- Semantic tones ---------- */
+  --fast-tone-success-solid: #16a34a;
+  --fast-tone-success-tint: #dcfce7;
+  --fast-tone-success-wash: #ecfdf3;
+  --fast-tone-success-border: #bbf7d0;
+  --fast-tone-success-text: #15803d;
+
+  --fast-tone-warning-solid: #f59e0b;
+  --fast-tone-warning-tint: #fef3c7;
+  --fast-tone-warning-wash: #fffbeb;
+  --fast-tone-warning-border: #fde68a;
+  --fast-tone-warning-text: #b45309;
+
+  --fast-tone-error-solid: #ef4444;
+  --fast-tone-error-tint: #fee2e2;
+  --fast-tone-error-wash: #fef2f2;
+  --fast-tone-error-border: #fecaca;
+  --fast-tone-error-text: #b91c1c;
+
+  --fast-tone-info-solid: #00c5c1;
+  --fast-tone-info-tint: #e9fbfa;
+  --fast-tone-info-wash: #f6ffff;
+  --fast-tone-info-border: #b8e9e7;
+  --fast-tone-info-text: #007d79;
+  --fast-tone-info-soft: #e9fbfa;
+
+  --fast-tone-neutral-solid: #94a3b8;
+  --fast-tone-neutral-tint: #f1f5f9;
+  --fast-tone-neutral-wash: #f9fbfc;
+  --fast-tone-neutral-border: #e5e9ec;
+  --fast-tone-neutral-text: #475569;
+
+  --fast-tone-pending-solid: #ffd400;
+  --fast-tone-pending-tint: #fff9cc;
+  --fast-tone-pending-wash: #fffde6;
+  --fast-tone-pending-border: #fff383;
+  --fast-tone-pending-text: #92400e;
+
+  --fast-tone-reserved-solid: #7c3aed;
+  --fast-tone-reserved-tint: #ede9fe;
+  --fast-tone-reserved-wash: #f5f3ff;
+  --fast-tone-reserved-border: #ddd6fe;
+  --fast-tone-reserved-text: #6d28d9;
+
+  /* ---------- Charts ---------- */
+  --fast-chart-1: var(--fast-primary-large);
+  --fast-chart-2: #f59e0b;
+  --fast-chart-3: #7c3aed;
+  --fast-chart-4: #16a34a;
+  --fast-chart-5: #9ca3af;
+  --fast-chart-grid: #f3f4f6;
+  --fast-chart-axis: #6b7280;
+
+  /* ---------- Decorative ---------- */
+  --fast-sky: #38bdf8;
+  --fast-sky-tint: #e0f2fe;
+  --fast-sky-text: #0369a1;
+  --fast-hero-from: #101d27;
+  --fast-hero-via: #123f45;
+  --fast-hero-to: #087f7b;
+
+  /* ---------- Type ---------- */
+  --fast-font-family: Inter, Arial, sans-serif;
+  --fast-font-family-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* ---------- Layout ---------- */
+  --fast-size-header: 56px;
+  --fast-size-sidenav: 256px;
+  --fast-size-sidenav-collapsed: 64px;
+  --fast-container-max: 1200px;
+  --fast-z-sticky: 100;
+
+  /* ---------- Radius ---------- */
+  --fast-radius-check: 4px;
+  --fast-radius-sm: 6px;
+  --fast-radius-md: 8px;
+  --fast-radius-tile: 10px;
+  --fast-radius-lg: 12px;
+  --fast-radius-xl: 16px;
+  --fast-radius-pill: 999px;
+
+  /* ---------- Elevation ---------- */
+  --fast-shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.06);
+  --fast-shadow-card: 0 2px 4px rgba(17, 24, 39, 0.02);
+  --fast-shadow-md: 0 16px 42px rgba(17, 24, 39, 0.18);
+  --fast-shadow-lg: 0 20px 48px rgba(17, 24, 39, 0.2);
+  --fast-shadow-modal: 0 36px 100px rgba(17, 24, 39, 0.4);
+  --fast-shadow-up: 0 -10px 30px rgba(17, 24, 39, 0.05);
+  --fast-shadow-primary: 0 5px 14px color-mix(in srgb, var(--fast-primary) 20%, transparent);
+  --fast-shadow-tile: 0 5px 14px color-mix(in srgb, var(--fast-primary-active) 10%, transparent);
+  --fast-shadow-nav: 0 2px 6px color-mix(in srgb, var(--fast-primary-active) 8%, transparent);
+  --fast-shadow-action: 0 6px 20px color-mix(in srgb, var(--fast-primary) 30%, transparent);
+
+  /* ---------- Type scale ---------- */
+  --fast-text-display: 48px;
+  --fast-text-display-line-height: 110%;
+  --fast-text-display-font-weight: 900;
+  --fast-text-h1: 36px;
+  --fast-text-h1-line-height: 120%;
+  --fast-text-h1-font-weight: 700;
+  --fast-text-h2: 28px;
+  --fast-text-h2-line-height: 130%;
+  --fast-text-h2-font-weight: 700;
+  --fast-text-h3: 22px;
+  --fast-text-h3-line-height: 130%;
+  --fast-text-h3-font-weight: 700;
+  --fast-text-h4: 18px;
+  --fast-text-h4-line-height: 150%;
+  --fast-text-h4-font-weight: 600;
+  --fast-text-body-lg: 16px;
+  --fast-text-body-lg-line-height: 150%;
+  --fast-text-body: 14px;
+  --fast-text-body-line-height: 1.5;
+  --fast-text-body-sm: 13px;
+  --fast-text-body-sm-line-height: 150%;
+  --fast-text-caption: 12px;
+  --fast-text-caption-line-height: 150%;
+  --fast-text-caption-font-weight: 500;
+  --fast-text-tiny: 11px;
+  --fast-text-tiny-line-height: 150%;
+  --fast-text-micro: 10px;
+  --fast-text-micro-line-height: 150%;
+  --fast-text-button: 14px;
+  --fast-text-button-line-height: 100%;
+  --fast-text-button-font-weight: 600;
+  --fast-text-label: 12px;
+  --fast-text-label-line-height: 140%;
+  --fast-text-label-font-weight: 600;
+  --fast-text-title: 28px;
+  --fast-text-title-line-height: 1.2;
+  --fast-text-title-font-weight: 700;
+  --fast-text-title-letter-spacing: -0.04em;
+  --fast-text-dialog-title: 23px;
+  --fast-text-dialog-title-line-height: 1.5;
+  --fast-text-dialog-title-font-weight: 700;
+  --fast-text-dialog-title-letter-spacing: -0.025em;
+  --fast-text-section: 18px;
+  --fast-text-section-line-height: 1.5;
+  --fast-text-section-font-weight: 700;
+  --fast-text-figure: 24px;
+  --fast-text-figure-line-height: 1.5;
+  --fast-text-figure-font-weight: 700;
+}
+
+:root[dir="rtl"] {
+  --fast-font-family: Arial, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --fast-primary-hover: #1ad0cc;
+  --fast-primary-active: #00afa9;
+  --fast-primary-light: #0b3a3f;
+  --fast-primary-pale: #0d2f33;
+  --fast-primary-text: #33deda;
+  --fast-primary-text-hover: #75e9e6;
+  --fast-primary-text-pressed: #9eefee;
+  --fast-primary-large: #33deda;
+
+  --fast-chart-2: #fbbf24;
+  --fast-chart-3: #a78bfa;
+  --fast-chart-4: #22c55e;
+  --fast-chart-grid: #2a2f3a;
+  --fast-chart-axis: #9ca3af;
+
+  --fast-accent-light: #3b3410;
+  --fast-accent-strong: #ffd400;
+
+  --fast-fg: #f3f4f6;
+  --fast-fg-body: #d6dae2;
+  --fast-fg-secondary: #b6bcc8;
+  --fast-fg-tertiary: #9aa2b1;
+  --fast-fg-disabled: #6b7280;
+  --fast-fg-inverted: #111827;
+
+  --fast-bg: #1a1d24;
+  --fast-surface: #1a1d24;
+  --fast-surface-hover: color-mix(in srgb, var(--fast-primary) 7%, var(--fast-surface));
+  --fast-bg-subtle: #262b35;
+  --fast-bg-muted: #2a303b;
+  --fast-bg-faint: #1e222a;
+  --fast-pressed: #333a47;
+  --fast-canvas: #14171c;
+  --fast-line: #2f3542;
+  --fast-line-strong: #424959;
+  --fast-line-subtle: #2a303b;
+  --fast-selected: var(--fast-primary-pale);
+  --fast-overlay: rgba(0, 0, 0, 0.6);
+  --fast-scrim: rgba(0, 0, 0, 0.35);
+
+  --fast-focus: #33deda;
+
+  --fast-tone-success-solid: #22c55e;
+  --fast-tone-success-tint: #14391f;
+  --fast-tone-success-wash: #0f2a1a;
+  --fast-tone-success-border: #166534;
+  --fast-tone-success-text: #86efac;
+
+  --fast-tone-warning-solid: #fbbf24;
+  --fast-tone-warning-tint: #3f2f0b;
+  --fast-tone-warning-wash: #2e2308;
+  --fast-tone-warning-border: #78571a;
+  --fast-tone-warning-text: #fcd34d;
+
+  --fast-tone-error-solid: #f87171;
+  --fast-tone-error-tint: #471b1b;
+  --fast-tone-error-wash: #331414;
+  --fast-tone-error-border: #7f2a2a;
+  --fast-tone-error-text: #fca5a5;
+
+  --fast-tone-info-solid: #22d3ee;
+  --fast-tone-info-tint: #0b3a3f;
+  --fast-tone-info-wash: #082e32;
+  --fast-tone-info-border: #155e67;
+  --fast-tone-info-text: #67e8f9;
+  --fast-tone-info-soft: #0b3a3f;
+
+  --fast-tone-neutral-solid: #9ca3af;
+  --fast-tone-neutral-tint: #2a2f3a;
+  --fast-tone-neutral-wash: #222731;
+  --fast-tone-neutral-border: #3b4252;
+  --fast-tone-neutral-text: #d1d5db;
+
+  --fast-tone-pending-solid: #ffd400;
+  --fast-tone-pending-tint: #3b3410;
+  --fast-tone-pending-wash: #2b260b;
+  --fast-tone-pending-border: #6b5d14;
+  --fast-tone-pending-text: #fde68a;
+
+  --fast-tone-reserved-solid: #a78bfa;
+  --fast-tone-reserved-tint: #2e1f5e;
+  --fast-tone-reserved-wash: #231847;
+  --fast-tone-reserved-border: #4c3a8c;
+  --fast-tone-reserved-text: #c4b5fd;
+
+  --fast-sky-tint: #0c3346;
+  --fast-sky-text: #7dd3fc;
+}
