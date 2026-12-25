@@ -686,7 +686,7 @@ interface FastToolbarContext {
   register(el: HTMLElement): () => void;
 }
 
-const FAST_TOOLBAR_CONTEXT = new InjectionToken<FastToolbarContext>("FAST_TOOLBAR_CONTEXT");
+const FAST_TOOLBAR_CONTEXT = /* @__PURE__ */ new InjectionToken<FastToolbarContext>("FAST_TOOLBAR_CONTEXT");
 
 /**
  * Grouping bar for formatting or action controls (`role="toolbar"`) with roving tabindex
@@ -890,7 +890,7 @@ interface FastMenubarContext {
   move(fromId: string, delta: 1 | -1 | "first" | "last", openTarget: boolean): void;
 }
 
-const FAST_MENUBAR_CONTEXT = new InjectionToken<FastMenubarContext>("FAST_MENUBAR_CONTEXT");
+const FAST_MENUBAR_CONTEXT = /* @__PURE__ */ new InjectionToken<FastMenubarContext>("FAST_MENUBAR_CONTEXT");
 
 /**
  * Desktop-style horizontal application menu bar (`role="menubar"`) coordinating sibling menus,
@@ -1351,7 +1351,7 @@ export class FastNavigationMenuComponent {
   }
 }
 
-const SIDENAV_ROW = cn(
+const SIDENAV_ROW = /* @__PURE__ */ cn(
   "flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-3 text-start text-body-sm font-medium text-fg-body no-underline outline-none",
   "transition-colors duration-150 ease-standard hover:bg-subtle hover:text-fg hover:no-underline focus-visible:no-underline",
   "focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset",

@@ -33,8 +33,8 @@ export interface FastMenuController {
   size?: Signal<"default" | "large">;
 }
 
-export const FAST_MENU_CONTROLLER = new InjectionToken<FastMenuController>("FAST_MENU_CONTROLLER");
-export const FAST_MENU_RADIO_GROUP = new InjectionToken<{
+export const FAST_MENU_CONTROLLER = /* @__PURE__ */ new InjectionToken<FastMenuController>("FAST_MENU_CONTROLLER");
+export const FAST_MENU_RADIO_GROUP = /* @__PURE__ */ new InjectionToken<{
   value: WritableSignal<string>;
   select(val: string): void;
 }>("FAST_MENU_RADIO_GROUP");

@@ -76,6 +76,6 @@ export const submenuPositions = (offsetX = 4): ConnectedPosition[] => [
 ];
 
 /** Default bottom-start with automatic flip to top-start / bottom-end / top-end. */
-export const DROPDOWN_POSITIONS: ConnectedPosition[] = placementPositions("bottom-start", 4);
-export const POPOVER_END_POSITIONS: ConnectedPosition[] = placementPositions("bottom-end", 6);
-export const SUBMENU_POSITIONS: ConnectedPosition[] = submenuPositions(4);
+export const DROPDOWN_POSITIONS: ConnectedPosition[] = /* @__PURE__ */ placementPositions("bottom-start", 4);
+export const POPOVER_END_POSITIONS: ConnectedPosition[] = /* @__PURE__ */ placementPositions("bottom-end", 6);
+export const SUBMENU_POSITIONS: ConnectedPosition[] = /* @__PURE__ */ submenuPositions(4);

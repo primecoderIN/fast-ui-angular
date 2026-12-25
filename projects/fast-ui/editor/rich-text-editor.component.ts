@@ -68,34 +68,38 @@ export const ENGLISH_EDITOR_LABELS: RichTextEditorLabels = {
 const LINK_REL = "noopener noreferrer nofollow";
 const fixedAttribute = (value: string | null) => ({ default: value, parseHTML: () => value });
 
-const FAST_EDITOR_KIT = StarterKit.extend({
-  addExtensions() {
-    return (this.parent?.() ?? []).map((ext) =>
-      ext.name === "link"
-        ? (ext as Mark).extend({
-            addAttributes() {
-              return {
-                ...this.parent?.(),
-                target: fixedAttribute(null),
-                rel: fixedAttribute(LINK_REL),
-                class: fixedAttribute(null),
-                title: fixedAttribute(null),
-              };
-            },
-          })
-        : ext,
-    );
-  },
-}).configure({
-  heading: { levels: [2, 3] },
-  link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: LINK_REL, class: null } },
-  blockquote: false,
-  code: false,
-  codeBlock: false,
-  horizontalRule: false,
-  strike: false,
-  underline: false,
-});
+const createEditorKit = () =>
+  StarterKit.extend({
+    addExtensions() {
+      return (this.parent?.() ?? []).map((ext) =>
+        ext.name === "link"
+          ? (ext as Mark).extend({
+              addAttributes() {
+                return {
+                  ...this.parent?.(),
+                  target: fixedAttribute(null),
+                  rel: fixedAttribute(LINK_REL),
+                  class: fixedAttribute(null),
+                  title: fixedAttribute(null),
+                };
+              },
+            })
+          : ext,
+      );
+    },
+  }).configure({
+    heading: { levels: [2, 3] },
+    link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: LINK_REL, class: null } },
+    blockquote: false,
+    code: false,
+    codeBlock: false,
+    horizontalRule: false,
+    strike: false,
+    underline: false,
+  });
+
+let cachedEditorKit: ReturnType<typeof createEditorKit> | null = null;
+const getEditorKit = (): ReturnType<typeof createEditorKit> => (cachedEditorKit ??= createEditorKit());
 
 const htmlOf = (editor: Editor): string => (editor.isEmpty ? "" : editor.getHTML());
 
@@ -325,7 +329,7 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
 
     this.editor = new Editor({
       element: host,
-      extensions: [FAST_EDITOR_KIT, linkShortcutExt],
+      extensions: [getEditorKit(), linkShortcutExt],
       content: this.value(),
       editable: !this.disabled(),
       ...(nonce ? { injectNonce: nonce } : {}),

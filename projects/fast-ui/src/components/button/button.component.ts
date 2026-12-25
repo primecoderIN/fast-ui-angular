@@ -7,7 +7,7 @@ import { cn } from "../../utils/cn";
 export type ButtonVariant = "primary" | "secondary" | "outline" | "tertiary" | "subtle" | "destructive" | "icon";
 export type ButtonSize = "small" | "medium" | "large";
 
-const buttonVariants = cva(
+const buttonVariants = /* @__PURE__ */ cva(
   [
     "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent font-semibold whitespace-nowrap select-none",
     "transition-[color,background-color,border-color,box-shadow,translate] duration-200 ease-standard motion-reduce:transition-none",

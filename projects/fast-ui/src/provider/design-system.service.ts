@@ -31,7 +31,7 @@ export interface FastUiConfig {
   nonce?: string | undefined;
 }
 
-export const FAST_UI_CONFIG = new InjectionToken<FastUiConfig>("FAST_UI_CONFIG");
+export const FAST_UI_CONFIG = /* @__PURE__ */ new InjectionToken<FastUiConfig>("FAST_UI_CONFIG");
 
 /**
  * Application-wide design system state service powered by Angular Signals.

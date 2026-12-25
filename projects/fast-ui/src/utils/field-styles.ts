@@ -1,6 +1,6 @@
 import { cva } from "class-variance-authority";
 
-export const fieldRoot = cva("group/field grid min-w-0 content-start", {
+export const fieldRoot = /* @__PURE__ */ cva("group/field grid min-w-0 content-start", {
   variants: {
     orientation: {
       vertical: "grid-cols-[minmax(0,1fr)]",
@@ -10,7 +10,7 @@ export const fieldRoot = cva("group/field grid min-w-0 content-start", {
   defaultVariants: { orientation: "vertical" },
 });
 
-export const fieldLabel = cva("block data-[invalid]:text-error-text", {
+export const fieldLabel = /* @__PURE__ */ cva("block data-[invalid]:text-error-text", {
   variants: {
     orientation: {
       vertical: "text-body-sm font-medium text-fg",
@@ -28,7 +28,7 @@ export const fieldLabel = cva("block data-[invalid]:text-error-text", {
 export const fieldChoice =
   "inline-flex cursor-pointer items-center gap-2.5 text-body-sm font-normal text-fg-body data-[disabled]:cursor-not-allowed data-[disabled]:text-fg-disabled";
 
-export const fieldControl = cva(
+export const fieldControl = /* @__PURE__ */ cva(
   [
     "box-border flex w-full min-w-0 items-center gap-2 border border-line bg-surface text-start font-normal text-fg outline-none",
     "transition-[border-color,box-shadow] duration-150 ease-standard",

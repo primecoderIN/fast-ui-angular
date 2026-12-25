@@ -2,7 +2,7 @@ import { cssRule, isSafeCssValue, setStyleElement, THEME_STYLE_ID } from "./styl
 import { brandingToCss, type TenantBranding } from "./tenant-branding";
 import { TOKEN_NAMES, type TokenName } from "./token-names";
 
-const KNOWN_TOKENS: ReadonlySet<string> = new Set(TOKEN_NAMES);
+const KNOWN_TOKENS: ReadonlySet<string> = /* @__PURE__ */ new Set(TOKEN_NAMES);
 
 export type TokenValues = Partial<Record<TokenName, string>>;
 
