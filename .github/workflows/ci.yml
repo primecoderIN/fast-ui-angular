@@ -1,0 +1,64 @@
+# Runs on every push to master and every pull request: formatting, typechecking, 6-entry APF build,
+# docs & MCP integrity, tree-shaking bundle verification, unit/component/SSR suites, and Chromium Playwright WCAG AA.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Build 6 APF entries, CSS, and fonts
+        run: npm run build
+
+      - name: Build MCP catalog and server
+        run: npm run mcp:build
+
+      - name: Typecheck (root, library, specs, site, MCP server)
+        run: npm run typecheck
+
+      - name: Unit, docs, entry isolation, MCP, and tree-shaking tests
+        run: npm run test:unit
+
+      - name: Component behavioral suite (166 components + 29 signals in Light/Dark/RTL)
+        run: npm run test:components
+
+      - name: Angular SSR suite (@angular/platform-server)
+        run: npm run test:ssr
+
+      - name: Build interactive docs & playground site
+        run: npm run build:site
+
+      - name: Install Chromium for Playwright WCAG AA audit
+        run: npx playwright install --with-deps chromium
+
+      - name: Chromium Playwright axe-core WCAG 2.0/2.1 AA & interactive E2E
+        run: npm run test:a11y
+
+      - name: Verify npm pack outputs
+        run: |
+          npm pack --dry-run ./dist/fast-ui
+          npm pack --dry-run -w mcp --ignore-scripts

@@ -23,7 +23,7 @@
             "assets": [
               { "glob": "llms.txt", "input": ".", "output": "/" },
               { "glob": "llms-full.txt", "input": ".", "output": "/" },
-              { "glob": "components.md", "input": "docs", "output": "/docs" }
+              { "glob": "*.md", "input": "docs", "output": "/docs" }
             ]
           },
           "configurations": {

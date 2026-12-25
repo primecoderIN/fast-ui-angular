@@ -1,0 +1,30 @@
+name: Feature or component request
+description: A new component, signal primitive, input or token, or a change to an existing one.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need to build?
+      description: The problem, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should it be?
+      description: The component or signal name, what it does, and how an Angular app would use it. If other libraries have it, say what they call it and link them.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today?
+      description: A workaround, or another way you considered.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I looked at the roadmap (ROADMAP.md) and the existing components.
+          required: true

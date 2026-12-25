@@ -658,9 +658,9 @@ const FEATURES: readonly FeaturePillar[] = [
                     }
 
                     <div class="flex flex-wrap items-center gap-4 pt-1 text-caption">
-                      <fast-link href="/llms.txt" underline="always">Open llms.txt</fast-link>
-                      <fast-link href="/llms-full.txt" underline="always">Open llms-full.txt</fast-link>
-                      <fast-link href="/docs/components.md" underline="always">Components reference (MD)</fast-link>
+                      <fast-link href="llms.txt" underline="always">Open llms.txt</fast-link>
+                      <fast-link href="llms-full.txt" underline="always">Open llms-full.txt</fast-link>
+                      <fast-link href="docs/components.md" underline="always">Components reference (MD)</fast-link>
                       <button
                         type="button"
                         (click)="openPlayground('all')"

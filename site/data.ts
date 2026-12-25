@@ -731,7 +731,8 @@ export const COMPARISONS: readonly ComparisonRow[] = [
 export const MCP_TOOLS = [
   { name: "get_overview", desc: "Install, setup, and 6-entry APF guide" },
   { name: "list_exports", desc: "All 166 components, 29 signals, services, directives & types" },
-  { name: "get_export", desc: "Selector, entry import path, source file & description" },
-  { name: "list_tokens", desc: "All 161 --fast-* tokens with light & dark values" },
-  { name: "search_docs", desc: "Keyword search across components, signals & tokens" },
+  { name: "get_export", desc: "Selector, import path & full Signal inputs/models/outputs" },
+  { name: "list_tokens", desc: "All 161 --fast-* tokens with groups, Tailwind utilities & values" },
+  { name: "list_guides / get_guide", desc: "All 22 guides (setup, SSR, theming, forms, signals, testing...)" },
+  { name: "search_docs", desc: "Keyword search across components, signals, guides & tokens" },
 ] as const;

@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work, or looks or reads wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. A small, runnable example gets a bug fixed fastest. An accessibility problem is a bug: note which assistive technology you used.
+  - type: input
+    id: component
+    attributes:
+      label: Component, signal, or entry
+      description: For example `FastDateTimePickerComponent`, `FastFormSelectFieldComponent`, `injectHotkeys`, or `styles.css`.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: The smallest code or steps that show it. A link to a sandbox or repository is best.
+      render: ts
+    validations:
+      required: true
+  - type: input
+    id: package-version
+    attributes:
+      label: "@primecoderin/fast-ui-angular version"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Angular version, change detection (zoneless / Zone.js), and browser
+      placeholder: "Angular 22.3, zoneless, Safari 18"
+    validations:
+      required: true
+  - type: dropdown
+    id: context
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - Light theme
+        - Dark theme
+        - Right to left
+        - Keyboard only
+        - Screen reader
+        - Server rendering (SSR)
+        - Zoneless change detection
