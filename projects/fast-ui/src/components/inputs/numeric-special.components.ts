@@ -265,9 +265,9 @@ export class FastNumberFieldComponent {
         (pointermove)="onTrackPointerMove($event)"
         (pointerup)="onTrackPointerUp($event)"
         (pointercancel)="onTrackPointerUp($event)"
-        class="group/slider relative flex h-6 w-full cursor-pointer touch-none items-center select-none data-[disabled]:cursor-not-allowed data-[disabled]:opacity-55"
+        class="group/slider relative flex h-6 w-full cursor-pointer touch-none items-center select-none data-disabled:cursor-not-allowed data-disabled:opacity-55"
       >
-        <div class="relative h-1.5 w-full rounded-pill bg-line group-data-[disabled]/slider:bg-subtle">
+        <div class="relative h-1.5 w-full rounded-pill bg-line group-data-disabled/slider:bg-subtle">
           <div
             [attr.class]="
               cn(
@@ -382,7 +382,7 @@ export class FastSliderComponent {
 
   protected readonly thumbClass = computed(() =>
     cn(
-      "absolute top-1/2 box-border block size-4.5 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 bg-surface shadow-sm transition-[box-shadow,scale] duration-150 ease-standard outline-none group-data-[disabled]/slider:cursor-not-allowed group-data-[disabled]/slider:border-fg-disabled group-data-[disabled]/slider:bg-subtle focus-visible:ring-3 focus-visible:ring-focus/40 active:scale-110 active:cursor-grabbing rtl:translate-x-1/2",
+      "absolute top-1/2 box-border block size-4.5 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 bg-surface shadow-sm transition-[box-shadow,scale] duration-150 ease-standard outline-none group-data-disabled/slider:cursor-not-allowed group-data-disabled/slider:border-fg-disabled group-data-disabled/slider:bg-subtle focus-visible:ring-3 focus-visible:ring-focus/40 active:scale-110 active:cursor-grabbing rtl:translate-x-1/2",
       this.invalid() ? "border-error-solid" : "border-primary",
     ),
   );
@@ -669,7 +669,7 @@ export class FastRatingComponent {
           (paste)="onSlotPaste(slot, $event)"
           (copy)="onCopy($event)"
           (cut)="onCut($event)"
-          class="size-12 rounded-lg border border-line-strong bg-surface text-center font-mono text-h3 font-semibold text-fg transition-colors outline-none hover:border-primary focus:border-primary-active focus:ring-1 focus:ring-primary-active disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-48 data-[invalid]:border-error-solid data-[invalid]:focus:ring-error-solid"
+          class="size-12 rounded-lg border border-line-strong bg-surface text-center font-mono text-h3 font-semibold text-fg transition-colors outline-none hover:border-primary focus:border-primary-active focus:ring-1 focus:ring-primary-active disabled:cursor-not-allowed disabled:bg-subtle disabled:opacity-48 data-invalid:border-error-solid data-invalid:focus:ring-error-solid"
         />
       }
     </div>
@@ -910,8 +910,8 @@ export class FastOtpInputComponent {
             (keydown)="onBoardKeydown($event)"
             class="relative h-36 w-full cursor-crosshair touch-none overflow-hidden rounded-md border border-line select-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-r from-white to-transparent"></div>
-            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black to-transparent"></div>
+            <div class="pointer-events-none absolute inset-0 bg-linear-to-r from-white to-transparent"></div>
+            <div class="pointer-events-none absolute inset-0 bg-linear-to-t from-black to-transparent"></div>
             <span
               aria-hidden="true"
               [style.left.%]="hsv().s"

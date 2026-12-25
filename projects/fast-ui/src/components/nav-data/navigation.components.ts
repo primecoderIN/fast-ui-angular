@@ -205,11 +205,11 @@ export class FastTabsComponent {
     const pad = this.size() === "small" ? "px-2 py-1.5" : this.size() === "large" ? "px-4 py-3" : "px-3 py-2.5";
     return this.variant() === "pills"
       ? cn(
-          "inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-caption font-semibold whitespace-nowrap text-fg-secondary transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-48 data-[active]:bg-surface data-[active]:text-primary-text data-[active]:shadow-sm [&_svg]:size-3.5",
+          "inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-caption font-semibold whitespace-nowrap text-fg-secondary transition-colors hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-48 data-active:bg-surface data-active:text-primary-text data-active:shadow-sm [&_svg]:size-3.5",
           this.size() === "small" ? "px-2 py-1" : this.size() === "large" ? "px-3.5 py-2" : "px-3 py-1.5",
         )
       : cn(
-          "-mb-px inline-flex cursor-pointer items-center gap-1.5 border-0 border-b-2 border-transparent bg-transparent text-caption font-semibold whitespace-nowrap text-fg-secondary transition-colors duration-150 ease-standard not-disabled:hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset disabled:cursor-not-allowed disabled:text-fg-disabled data-[active]:border-primary data-[active]:text-primary-text [&_svg]:size-3.5",
+          "-mb-px inline-flex cursor-pointer items-center gap-1.5 border-0 border-b-2 border-transparent bg-transparent text-caption font-semibold whitespace-nowrap text-fg-secondary transition-colors duration-150 ease-standard not-disabled:hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none focus-visible:ring-inset disabled:cursor-not-allowed disabled:text-fg-disabled data-active:border-primary data-active:text-primary-text [&_svg]:size-3.5",
           pad,
         );
   });
@@ -350,7 +350,7 @@ export class FastBreadcrumbsComponent {
                 [attr.aria-current]="currentPage() === entry.page ? 'page' : null"
                 [attr.data-active]="currentPage() === entry.page ? '' : null"
                 (click)="goTo(entry.page)"
-                class="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-[active]:bg-primary data-[active]:text-on-primary data-[active]:hover:bg-primary"
+                class="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-active:bg-primary data-active:text-on-primary data-active:hover:bg-primary"
               >
                 {{ entry.page }}
               </button>
@@ -392,7 +392,7 @@ export class FastBreadcrumbsComponent {
               [attr.aria-current]="currentPage() === entry.page ? 'page' : null"
               [attr.data-active]="currentPage() === entry.page ? '' : null"
               (click)="goTo(entry.page)"
-              class="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-[active]:bg-primary data-[active]:text-on-primary data-[active]:hover:bg-primary"
+              class="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-active:bg-primary data-active:text-on-primary data-active:hover:bg-primary"
             >
               {{ entry.page }}
             </button>
@@ -1005,7 +1005,7 @@ export class FastMenubarComponent implements FastMenubarContext {
       (click)="toggle()"
       (mouseenter)="onTriggerHover()"
       (keydown)="onTriggerKeydown($event)"
-      class="inline-flex h-8 cursor-pointer items-center rounded-sm border-0 bg-transparent px-3 text-caption font-medium text-fg-body transition-colors duration-150 ease-standard outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus data-[open]:bg-primary-light data-[open]:text-primary-text"
+      class="inline-flex h-8 cursor-pointer items-center rounded-sm border-0 bg-transparent px-3 text-caption font-medium text-fg-body transition-colors duration-150 ease-standard outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus data-open:bg-primary-light data-open:text-primary-text"
     >
       {{ label() }}
     </button>
@@ -1195,7 +1195,7 @@ export class FastMenubarMenuComponent implements FastMenuController {
                 (mouseenter)="openHover(itemKey(item, i))"
                 (mouseleave)="scheduleClose()"
                 (keydown.arrowdown)="$event.preventDefault(); openAndFocus(itemKey(item, i))"
-                class="inline-flex h-9 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-3 text-body-sm font-medium text-fg-body no-underline transition-colors duration-150 ease-standard outline-none hover:bg-subtle hover:text-fg focus-visible:ring-2 focus-visible:ring-focus data-[popup-open]:bg-primary-light data-[popup-open]:text-primary-text"
+                class="inline-flex h-9 cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-3 text-body-sm font-medium text-fg-body no-underline transition-colors duration-150 ease-standard outline-none hover:bg-subtle hover:text-fg focus-visible:ring-2 focus-visible:ring-focus data-popup-open:bg-primary-light data-popup-open:text-primary-text"
               >
                 <span>{{ item.label }}</span>
                 <fast-icon
@@ -1355,7 +1355,7 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
   "flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-md border-0 bg-transparent px-3 text-start text-body-sm font-medium text-fg-body no-underline outline-none",
   "transition-colors duration-150 ease-standard hover:bg-subtle hover:text-fg hover:no-underline focus-visible:no-underline",
   "focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset",
-  "aria-[current=page]:bg-primary-light aria-[current=page]:text-primary-text data-[current]:text-primary-text",
+  "aria-[current=page]:bg-primary-light aria-[current=page]:text-primary-text data-current:text-primary-text",
   "disabled:cursor-not-allowed disabled:opacity-48 [&_svg]:size-4.5 [&_svg]:shrink-0",
 );
 

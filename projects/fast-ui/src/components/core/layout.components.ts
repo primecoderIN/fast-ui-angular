@@ -571,7 +571,7 @@ export class FastCollapsibleComponent {
       @if (labels().skipToContent) {
         <a
           [attr.href]="'#' + mainId"
-          class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-1300 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-body-sm focus:font-semibold focus:text-on-primary focus:shadow-md"
+          class="sr-only focus:not-sr-only focus:fixed focus:inset-s-4 focus:top-4 focus:z-1300 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-body-sm focus:font-semibold focus:text-on-primary focus:shadow-md"
         >
           {{ labels().skipToContent }}
         </a>

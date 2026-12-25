@@ -382,7 +382,7 @@ const TREE_TYPEAHEAD_MS = 500;
             [attr.data-selected]="selectedId() === item.id ? '' : null"
             [style.paddingInlineStart.px]="level * 12 - 4"
             (click)="onItemClick(item)"
-            class="flex min-h-8 cursor-pointer items-center gap-1.5 rounded-sm pe-2 text-body-sm text-fg-body outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset aria-disabled:cursor-not-allowed aria-disabled:opacity-48 data-[selected]:bg-primary-light data-[selected]:font-semibold data-[selected]:text-primary-text"
+            class="flex min-h-8 cursor-pointer items-center gap-1.5 rounded-sm pe-2 text-body-sm text-fg-body outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset aria-disabled:cursor-not-allowed aria-disabled:opacity-48 data-selected:bg-primary-light data-selected:font-semibold data-selected:text-primary-text"
           >
             <span class="inline-flex size-4 shrink-0 items-center justify-center text-fg-secondary">
               @if (item.children) {
@@ -650,7 +650,7 @@ const TIMELINE_DOT: Record<ToneName, string> = {
       @for (event of events(); track event.id; let last = $last) {
         <li [attr.class]="cn('relative flex gap-3', !last && (compact() ? 'pb-4' : 'pb-6'))">
           @if (!last) {
-            <span aria-hidden="true" class="absolute start-[9.5px] top-5 bottom-0 w-px bg-line"></span>
+            <span aria-hidden="true" class="absolute inset-s-[9.5px] top-5 bottom-0 w-px bg-line"></span>
           }
           <span
             aria-hidden="true"
@@ -725,7 +725,7 @@ const SLIDE_BASIS: Record<1 | 2 | 3, string> = {
           tabindex="0"
           (scroll)="onScroll()"
           (keydown)="onTrackKeydown($event)"
-          class="flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain rounded-lg border border-line bg-surface outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page [&::-webkit-scrollbar]:hidden"
+          class="flex snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain rounded-lg border border-line bg-surface outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page [&::-webkit-scrollbar]:hidden"
         >
           @if (slides().length > 0 && slideTemplate()) {
             @for (slide of slides(); track $index; let i = $index) {

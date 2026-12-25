@@ -305,7 +305,7 @@ export class FastDrawerComponent {
     const s = this.side();
     const horizontal = s === "start" || s === "end";
     const borderEdge = s === "start" ? "border-e" : s === "end" ? "border-s" : s === "top" ? "border-b" : "border-t";
-    const width = this.size() === "narrow" ? "max-w-80" : this.size() === "wide" ? "max-w-160" : "max-w-112";
+    const width = this.size() === "narrow" ? "max-w-80" : this.size() === "wide" ? "max-w-160" : "max-w-md";
     return cn(
       "fast-popup-enter flex flex-col border-line bg-surface text-fg shadow-lg outline-none",
       borderEdge,
@@ -448,7 +448,7 @@ export class FastDrawerComponent {
                       (mousedown)="$event.preventDefault()"
                       (mouseenter)="!entry.item.disabled && activeIndex.set(entry.flatIndex)"
                       (click)="runItem(entry.item)"
-                      class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-2.5 py-2 text-start text-body-sm text-fg-body outline-none data-[disabled]:cursor-not-allowed data-[disabled]:text-fg-disabled data-[highlighted]:bg-primary-light data-[highlighted]:text-primary-text"
+                      class="flex w-full cursor-pointer items-center justify-between gap-2 rounded-sm px-2.5 py-2 text-start text-body-sm text-fg-body outline-none data-disabled:cursor-not-allowed data-disabled:text-fg-disabled data-highlighted:bg-primary-light data-highlighted:text-primary-text"
                     >
                       <span class="flex min-w-0 items-center gap-2">
                         @if (entry.item.icon) {

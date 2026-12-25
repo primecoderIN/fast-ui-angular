@@ -12,9 +12,9 @@ const buttonVariants = /* @__PURE__ */ cva(
     "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent font-semibold whitespace-nowrap select-none",
     "transition-[color,background-color,border-color,box-shadow,translate] duration-200 ease-standard motion-reduce:transition-none",
     "focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none",
-    "disabled:cursor-not-allowed disabled:shadow-none disabled:not-data-[loading]:opacity-48",
-    "aria-disabled:cursor-not-allowed aria-disabled:shadow-none aria-disabled:not-data-[loading]:opacity-48",
-    "data-[loading]:cursor-progress",
+    "disabled:cursor-not-allowed disabled:shadow-none disabled:not-data-loading:opacity-48",
+    "aria-disabled:cursor-not-allowed aria-disabled:shadow-none aria-disabled:not-data-loading:opacity-48",
+    "data-loading:cursor-progress",
   ],
   {
     variants: {

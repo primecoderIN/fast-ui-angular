@@ -225,7 +225,7 @@ export class FastMenuItemComponent {
       "w-full",
       this.isLarge() && "min-h-10 text-body-lg",
       this.isDanger() &&
-        "text-destructive hover:bg-error-wash hover:text-error-text focus-visible:bg-error-wash focus-visible:text-error-text data-[highlighted]:bg-error-wash data-[highlighted]:text-error-text dark:text-error-text",
+        "text-destructive hover:bg-error-wash hover:text-error-text focus-visible:bg-error-wash focus-visible:text-error-text data-highlighted:bg-error-wash data-highlighted:text-error-text dark:text-error-text",
       this.className(),
     ),
   );

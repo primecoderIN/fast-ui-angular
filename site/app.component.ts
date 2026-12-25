@@ -178,7 +178,7 @@ const FEATURES: readonly FeaturePillar[] = [
         <div class="min-h-screen bg-page text-fg">
           <a
             href="#main-content"
-            class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-200 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-body-sm focus:font-semibold focus:text-on-primary focus:shadow-md"
+            class="sr-only focus:not-sr-only focus:fixed focus:inset-s-4 focus:top-4 focus:z-200 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-body-sm focus:font-semibold focus:text-on-primary focus:shadow-md"
           >
             Skip to main content
           </a>
@@ -520,7 +520,7 @@ const FEATURES: readonly FeaturePillar[] = [
                                 <button
                                   type="button"
                                   (click)="openPlayground(entry.sectionId)"
-                                  class="text-start font-mono text-tiny font-semibold break-words text-primary-text hover:underline"
+                                  class="text-start font-mono text-tiny font-semibold wrap-break-word text-primary-text hover:underline"
                                 >
                                   {{ entry.importPath }}
                                 </button>

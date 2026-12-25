@@ -41,7 +41,7 @@ import { SiteFormsSignalsSectionsComponent } from "./sections/forms-signals-sect
     <div class="min-h-screen bg-page text-fg">
       <a
         href="#playground-main"
-        class="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-200 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-body-sm focus:font-semibold focus:text-on-primary focus:shadow-md"
+        class="sr-only focus:not-sr-only focus:fixed focus:inset-s-4 focus:top-4 focus:z-200 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-body-sm focus:font-semibold focus:text-on-primary focus:shadow-md"
       >
         Skip to playground
       </a>

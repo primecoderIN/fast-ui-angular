@@ -207,15 +207,15 @@ const DAY_BUTTON_BASE = /* @__PURE__ */ cn(
   "flex w-full cursor-pointer items-center justify-center rounded-check border border-transparent text-body-sm font-normal text-fg transition-colors outline-none",
   "hover:border-primary hover:bg-primary-light focus-visible:ring-2 focus-visible:ring-focus",
   "aria-disabled:cursor-not-allowed aria-disabled:opacity-25 aria-disabled:hover:border-transparent aria-disabled:hover:bg-transparent",
-  "data-[today]:font-semibold data-[today]:text-primary-text",
-  "data-[in-range]:rounded-none data-[in-range]:bg-primary-light data-[in-range]:text-primary-text",
-  "data-[selected]:bg-primary data-[selected]:font-normal data-[selected]:text-on-primary data-[selected]:hover:border-primary data-[selected]:hover:bg-primary",
+  "data-today:font-semibold data-today:text-primary-text",
+  "data-in-range:rounded-none data-in-range:bg-primary-light data-in-range:text-primary-text",
+  "data-selected:bg-primary data-selected:font-normal data-selected:text-on-primary data-selected:hover:border-primary data-selected:hover:bg-primary",
 );
 
 const SEGMENT_CLS = /* @__PURE__ */ cn(
   "inline-flex cursor-text items-center justify-center rounded-check px-1 py-0.5 text-center font-medium tabular-nums outline-none select-none",
   "focus:bg-primary focus:text-on-primary",
-  "data-[empty]:font-normal data-[empty]:text-fg-secondary data-[empty]:focus:text-on-primary",
+  "data-empty:font-normal data-empty:text-fg-secondary data-empty:focus:text-on-primary",
   "aria-disabled:cursor-not-allowed aria-disabled:text-fg-disabled",
 );
 
@@ -1849,8 +1849,8 @@ const MONTH_BTN_CLS = /* @__PURE__ */ cn(
   "flex h-9 w-full cursor-pointer items-center justify-center rounded-check border border-transparent text-body-sm font-normal text-fg transition-colors outline-none",
   "hover:border-primary hover:bg-primary-light focus-visible:ring-2 focus-visible:ring-focus",
   "aria-disabled:cursor-not-allowed aria-disabled:opacity-25 aria-disabled:hover:border-transparent aria-disabled:hover:bg-transparent",
-  "data-[current]:font-semibold data-[current]:text-primary-text",
-  "data-[selected]:bg-primary data-[selected]:font-medium data-[selected]:text-on-primary data-[selected]:hover:border-primary data-[selected]:hover:bg-primary",
+  "data-current:font-semibold data-current:text-primary-text",
+  "data-selected:bg-primary data-selected:font-medium data-selected:text-on-primary data-selected:hover:border-primary data-selected:hover:bg-primary",
 );
 
 /**
@@ -2047,9 +2047,9 @@ const YEAR_BTN_CLS = /* @__PURE__ */ cn(
   "flex h-9 w-full cursor-pointer items-center justify-center rounded-check border border-transparent text-body-sm font-normal text-fg tabular-nums transition-colors outline-none",
   "hover:border-primary hover:bg-primary-light focus-visible:ring-2 focus-visible:ring-focus",
   "aria-disabled:cursor-not-allowed aria-disabled:opacity-25 aria-disabled:hover:border-transparent aria-disabled:hover:bg-transparent",
-  "data-[outside]:text-fg-secondary",
-  "data-[current]:font-semibold data-[current]:text-primary-text",
-  "data-[selected]:bg-primary data-[selected]:font-medium data-[selected]:text-on-primary data-[selected]:hover:border-primary data-[selected]:hover:bg-primary",
+  "data-outside:text-fg-secondary",
+  "data-current:font-semibold data-current:text-primary-text",
+  "data-selected:bg-primary data-selected:font-medium data-selected:text-on-primary data-selected:hover:border-primary data-selected:hover:bg-primary",
 );
 
 /**

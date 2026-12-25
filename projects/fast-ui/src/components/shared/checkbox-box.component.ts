@@ -78,12 +78,12 @@ export class FastCheckboxBoxComponent {
     cn(
       "inline-flex shrink-0 items-center justify-center rounded-check border border-line-strong bg-surface text-white transition-[background-color,border-color,box-shadow] duration-150 ease-standard",
       this.size() === "large" ? "size-5" : "size-4.25",
-      "not-data-[disabled]:hover:border-primary",
+      "not-data-disabled:hover:border-primary",
       "focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none",
-      "data-[checked]:border-primary data-[checked]:bg-primary",
-      "data-[indeterminate]:border-primary data-[indeterminate]:bg-primary",
-      "data-[invalid]:border-error-solid",
-      "data-[disabled]:cursor-not-allowed data-[disabled]:border-line data-[disabled]:bg-subtle data-[disabled]:text-fg-disabled",
+      "data-checked:border-primary data-checked:bg-primary",
+      "data-indeterminate:border-primary data-indeterminate:bg-primary",
+      "data-invalid:border-error-solid",
+      "data-disabled:cursor-not-allowed data-disabled:border-line data-disabled:bg-subtle data-disabled:text-fg-disabled",
       this.className(),
     ),
   );

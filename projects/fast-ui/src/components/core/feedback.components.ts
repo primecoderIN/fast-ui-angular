@@ -1073,7 +1073,7 @@ export class FastStatGroupComponent {
             type="button"
             [attr.aria-label]="copied() ? labels().copied : labels().copy"
             (click)="copyCode()"
-            class="absolute end-1.5 top-1.5 inline-flex size-7.5 cursor-pointer items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            class="absolute inset-e-1.5 top-1.5 inline-flex size-7.5 cursor-pointer items-center justify-center rounded-md text-fg-secondary transition-colors hover:bg-surface-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
           >
             <fast-icon [icon]="copied() ? checkIcon : copyIcon" className="size-4" />
           </button>

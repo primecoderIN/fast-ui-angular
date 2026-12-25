@@ -115,7 +115,7 @@ export class FastTableRowComponent {
 
   protected readonly rowClass = computed(() =>
     cn(
-      "transition-colors duration-150 group-data-[striped]/table:in-[tbody]:even:bg-faint in-[tbody]:hover:bg-surface-hover data-[selected]:bg-selected data-[selected]:hover:bg-selected",
+      "transition-colors duration-150 group-data-striped/table:in-[tbody]:even:bg-faint in-[tbody]:hover:bg-surface-hover data-selected:bg-selected data-selected:hover:bg-selected",
       this.clickable() && "cursor-pointer",
       this.className(),
     ),
@@ -144,7 +144,7 @@ export class FastTableHeaderCellComponent {
   );
   protected readonly cellClass = computed(() =>
     cn(
-      "border-b border-line px-5 py-3 text-body-sm font-semibold tracking-[0.02em] whitespace-nowrap text-fg-body group-data-[dense]/table:px-3.5 group-data-[dense]/table:py-2",
+      "border-b border-line px-5 py-3 text-body-sm font-semibold tracking-[0.02em] whitespace-nowrap text-fg-body group-data-dense/table:px-3.5 group-data-dense/table:py-2",
       this.align() === "end" ? "text-end" : this.align() === "center" ? "text-center" : "text-start",
       this.className(),
     ),
@@ -165,7 +165,7 @@ export class FastTableCellComponent {
 
   protected readonly cellClass = computed(() =>
     cn(
-      "px-5 py-3.5 align-middle text-body-sm font-normal text-fg-body group-data-[dense]/table:px-3.5 group-data-[dense]/table:py-2",
+      "px-5 py-3.5 align-middle text-body-sm font-normal text-fg-body group-data-dense/table:px-3.5 group-data-dense/table:py-2",
       this.align() === "end" ? "text-end" : this.align() === "center" ? "text-center" : "text-start",
       this.numeric() && "tabular-nums",
       this.className(),

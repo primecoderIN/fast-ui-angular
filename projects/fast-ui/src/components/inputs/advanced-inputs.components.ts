@@ -1480,7 +1480,7 @@ export class FastCascaderComponent {
         (dragover)="onDragOver($event)"
         (dragleave)="onDragLeave($event)"
         (drop)="onDrop($event)"
-        class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center transition-colors data-[disabled]:cursor-not-allowed data-[disabled]:bg-subtle data-[disabled]:opacity-60 data-[dragging]:border-primary data-[dragging]:bg-primary-light data-[invalid]:border-error-solid"
+        class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center transition-colors data-disabled:cursor-not-allowed data-disabled:bg-subtle data-disabled:opacity-60 data-dragging:border-primary data-dragging:bg-primary-light data-invalid:border-error-solid"
       >
         <input
           #fileInput

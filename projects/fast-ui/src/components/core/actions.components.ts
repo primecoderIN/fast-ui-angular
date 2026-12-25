@@ -294,7 +294,7 @@ export class FastToggleButtonComponent {
       "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-surface font-semibold whitespace-nowrap text-fg-body outline-none select-none",
       "transition-[color,background-color,border-color] duration-150 ease-standard motion-reduce:transition-none",
       "not-disabled:hover:border-primary not-disabled:hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page",
-      "data-[pressed]:border-primary data-[pressed]:bg-primary-light data-[pressed]:text-primary-text",
+      "data-pressed:border-primary data-pressed:bg-primary-light data-pressed:text-primary-text",
       "disabled:cursor-not-allowed disabled:opacity-48",
       this.size() === "small"
         ? this.iconOnly()
@@ -381,7 +381,7 @@ export class FastToggleGroupComponent {
       "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-none border border-line bg-surface font-semibold whitespace-nowrap text-fg-body outline-none select-none not-first:-ms-px first:rounded-s-md last:rounded-e-md",
       "transition-[color,background-color,border-color] duration-150 ease-standard motion-reduce:transition-none",
       "not-disabled:hover:z-1 not-disabled:hover:border-primary not-disabled:hover:text-primary-text focus-visible:z-2 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page",
-      "data-[pressed]:z-1 data-[pressed]:border-primary data-[pressed]:bg-primary-light data-[pressed]:text-primary-text",
+      "data-pressed:z-1 data-pressed:border-primary data-pressed:bg-primary-light data-pressed:text-primary-text",
       "disabled:cursor-not-allowed disabled:opacity-48",
       size === "small"
         ? iconOnly
@@ -489,7 +489,7 @@ export class FastSegmentedControlComponent {
       "box-border inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-sm border-0 bg-transparent font-medium text-fg-secondary outline-none select-none",
       "transition-[color,background-color,box-shadow] duration-150 ease-standard motion-reduce:transition-none",
       "not-disabled:hover:text-fg focus-visible:ring-2 focus-visible:ring-focus",
-      "data-[selected]:bg-surface data-[selected]:text-primary-text data-[selected]:shadow-sm",
+      "data-selected:bg-surface data-selected:text-primary-text data-selected:shadow-sm",
       "disabled:cursor-not-allowed disabled:opacity-48",
       this.isFull() ? "flex-1 px-1.5 py-1 text-center leading-[1.25] whitespace-normal" : "whitespace-nowrap",
       this.size() === "small" ? "min-h-7 px-2.5 text-caption" : "min-h-8.5 px-2.75 text-caption",
@@ -589,7 +589,7 @@ export class FastChipComponent {
       "inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-pill border border-line bg-surface font-medium whitespace-nowrap text-fg-body outline-none select-none",
       "transition-[color,background-color,border-color] duration-150 ease-standard motion-reduce:transition-none",
       "not-disabled:hover:border-primary not-disabled:hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page",
-      "data-[checked]:border-primary data-[checked]:bg-primary-light data-[checked]:text-primary-text",
+      "data-checked:border-primary data-checked:bg-primary-light data-checked:text-primary-text",
       "disabled:cursor-not-allowed disabled:opacity-48",
       this.size() === "small" ? "h-7 px-2.5 text-caption" : "h-8.5 px-3.5 text-body-sm",
       this.removable() && "pe-7",

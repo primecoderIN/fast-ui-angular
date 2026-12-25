@@ -632,7 +632,7 @@ export class FastCheckboxGroupFieldComponent {
           [attr.data-disabled]="disabled() ? '' : null"
           (click)="toggle()"
           (blur)="blurred.emit()"
-          class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-pill border border-transparent bg-line transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-subtle data-[checked]:bg-primary data-[checked]:disabled:opacity-50"
+          class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-pill border border-transparent bg-line transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-subtle data-checked:bg-primary data-checked:disabled:opacity-50"
         >
           <span
             aria-hidden="true"
@@ -729,7 +729,7 @@ export class FastSwitchFieldComponent {
               [attr.data-checked]="value() === opt.value ? '' : null"
               [attr.data-invalid]="isInvalid() ? '' : null"
               [attr.data-disabled]="disabled() || opt.disabled ? '' : null"
-              class="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-surface transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-page hover:border-primary data-[checked]:border-primary data-[disabled]:border-line data-[disabled]:bg-subtle data-[invalid]:border-error-solid"
+              class="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-surface transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-page hover:border-primary data-checked:border-primary data-disabled:border-line data-disabled:bg-subtle data-invalid:border-error-solid"
             >
               @if (value() === opt.value) {
                 <span
@@ -834,7 +834,7 @@ export class FastRadioGroupFieldComponent {
           [attr.data-selected]="isSelected(opt.value) ? '' : null"
           [attr.data-invalid]="invalid() ? '' : null"
           (click)="toggle(opt)"
-          class="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-surface p-4 text-start transition-[border-color,background-color,box-shadow] hover:border-line-strong hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-48 data-[invalid]:border-error-solid data-[selected]:border-primary data-[selected]:bg-primary-pale data-[selected]:ring-1 data-[selected]:ring-primary"
+          class="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-surface p-4 text-start transition-[border-color,background-color,box-shadow] hover:border-line-strong hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-48 data-invalid:border-error-solid data-selected:border-primary data-selected:bg-primary-pale data-selected:ring-1 data-selected:ring-primary"
         >
           @if (multiple()) {
             <fast-checkbox-box
@@ -847,7 +847,7 @@ export class FastRadioGroupFieldComponent {
             <span
               aria-hidden="true"
               [attr.data-checked]="isSelected(opt.value) ? '' : null"
-              class="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-surface transition-colors data-[checked]:border-primary"
+              class="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-surface transition-colors data-checked:border-primary"
             >
               @if (isSelected(opt.value)) {
                 <span class="size-2 rounded-full bg-primary"></span>
