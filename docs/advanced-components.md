@@ -17,6 +17,47 @@
 scanners. It exposes `role="img"` named by `aria-label`; place the destination URL or code in readable text beside
 it too.
 
+## Programmatic dialogs, drawers and confirmations
+
+In addition to declarative `<fast-dialog [(open)]>` and `<fast-drawer [(open)]>`, inject `FastDialogService`,
+`FastDrawerService` or `FastConfirmService` to open standalone components or alert confirmations imperatively:
+
+```ts
+import { Component, inject } from "@angular/core";
+import {
+  FAST_DIALOG_DATA,
+  FAST_DIALOG_REF,
+  FastConfirmService,
+  FastDialogRef,
+  FastDialogService,
+} from "@primecoderin/fast-ui-angular";
+
+@Component({
+  template: `<button (click)="ref.close('saved')">Save {{ data.name }}</button>`,
+})
+class EditTenantBody {
+  readonly data = inject(FAST_DIALOG_DATA) as { name: string };
+  readonly ref = inject(FAST_DIALOG_REF) as FastDialogRef<string>;
+}
+
+// Inside a caller component or service:
+const confirm = inject(FastConfirmService);
+const dialogs = inject(FastDialogService);
+
+const ok = await confirm.confirm({
+  title: "Delete tenant?",
+  description: "This permanently removes all tenant data.",
+  tone: "destructive",
+});
+if (ok) {
+  const ref = dialogs.open<EditTenantBody, { name: string }, string>(EditTenantBody, {
+    title: "Edit tenant",
+    data: { name: "Acme" },
+  });
+  const result = await ref.afterClosed();
+}
+```
+
 ## Rich text
 
 The rich text editor is built on [TipTap 3](https://tiptap.dev), which an app installs only if it uses `/editor` or

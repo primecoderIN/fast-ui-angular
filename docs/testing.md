@@ -151,3 +151,22 @@ fixture.nativeElement.querySelector("button")?.click();
   `"system"`.
 - **Layout-dependent assertions** (popover geometry, scroll snap, contrast checks) need a real browser engine: run
   Playwright (as this repository does in `tests/e2e/a11y.spec.mjs`) alongside fast `TestBed` component specs.
+
+## Angular CDK Component Harnesses (`@primecoderin/fast-ui-angular/testing`)
+
+For strongly typed, refactor-proof tests that run identically in Angular `TestBed` and E2E runners, import any of the
+14 CDK `ComponentHarness` classes from `@primecoderin/fast-ui-angular/testing` (`FastButtonHarness`,
+`FastTextFieldHarness`, `FastSelectFieldHarness`, `FastCheckboxFieldHarness`, `FastSwitchFieldHarness`,
+`FastTabsHarness`, `FastDialogHarness`, `FastDrawerHarness`, `FastMenuHarness`, `FastDataTableHarness`,
+`FastAlertHarness`, `FastAccordionHarness`, `FastPaginationHarness`, `FastToasterHarness`):
+
+```ts
+import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
+import { FastButtonHarness, FastSelectFieldHarness } from "@primecoderin/fast-ui-angular/testing";
+
+const loader = TestbedHarnessEnvironment.loader(fixture);
+const select = await loader.getHarness(FastSelectFieldHarness.with({ label: "Priority" }));
+await select.selectOption("High");
+const save = await loader.getHarness(FastButtonHarness.with({ text: "Save" }));
+await save.click();
+```

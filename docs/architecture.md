@@ -1,6 +1,6 @@
 # Architecture
 
-How `@primecoderin/fast-ui-angular` is structured, how its six Angular Package Format (APF) entry points are built,
+How `@primecoderin/fast-ui-angular` is structured, how its seven Angular Package Format (APF) entry points are built,
 and what a consuming application receives.
 
 ## The repository
@@ -21,6 +21,8 @@ and what a consuming application receives.
 | `projects/fast-ui/charts/`                                    | Secondary entry `@primecoderin/fast-ui-angular/charts`: 6 pure SVG accessible charts                                                     |
 | `projects/fast-ui/editor/` & `editor-forms/`                  | Secondary entries for TipTap 3 `FastRichTextEditorComponent` and `FastFormRichTextFieldComponent`                                        |
 | `projects/fast-ui/signals/`                                   | Secondary entry `@primecoderin/fast-ui-angular/signals`: 29 SSR-safe Angular Signal primitives + 2 directives                            |
+| `projects/fast-ui/testing/`                                   | Secondary entry `@primecoderin/fast-ui-angular/testing`: 14 Angular CDK `ComponentHarness` classes                                       |
+| `projects/fast-ui/schematics/`                                | Angular CLI `ng add @primecoderin/fast-ui-angular` schematic (CommonJS-safe for ESM packages)                                            |
 | `site/`                                                       | Interactive landing page and 166-component Playground app (Angular CLI)                                                                  |
 | `tests/`                                                      | Vitest unit (`unit/`), Angular TestBed component (`components/`), Node SSR (`ssr/`) and Chromium Playwright WCAG AA (`e2e/`) suites      |
 | `mcp/`                                                        | Offline MCP documentation server (`@primecoderin/fast-ui-angular-mcp`)                                                                   |

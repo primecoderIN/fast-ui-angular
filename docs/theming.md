@@ -3,14 +3,17 @@
 `<fast-design-system-provider>` takes these inputs (and `provideFastUi(...)` accepts the same defaults except
 `toastLabels`):
 
-| Input         | Type                                | What it does                                                                                                                                             |
-| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `themeMode`   | `"light"` \| `"dark"` \| `"system"` | The colour theme. `"system"` follows the operating system's setting and changes with it. The app keeps a user's own choice; the provider stores nothing. |
-| `direction`   | `"ltr"` \| `"rtl"`                  | The text direction (`dir` on `<html>` and Angular CDK `BidiModule`).                                                                                     |
-| `theme`       | `Theme \| null`                     | A theme made with `createTheme` (below): the primary colour and any other design token.                                                                  |
-| `branding`    | `TenantBranding \| null`            | Only the primary colour, with its shades derived from it. `createTheme`'s `branding` is the same object; use one of the two.                             |
-| `toastLabels` | `ToastLabelsInput \| undefined`     | The toasts' titles and dismiss text, in the user's language. Any left out are in English.                                                                |
-| `nonce`       | `string \| undefined`               | The page's Content-Security-Policy nonce (below).                                                                                                        |
+| Input         | Type                                           | What it does                                                                                                                                             |
+| ------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `themeMode`   | `"light"` \| `"dark"` \| `"system"`            | The colour theme. `"system"` follows the operating system's setting and changes with it. The app keeps a user's own choice; the provider stores nothing. |
+| `direction`   | `"ltr"` \| `"rtl"`                             | The text direction (`dir` on `<html>` and Angular CDK `BidiModule`).                                                                                     |
+| `density`     | `"compact"` \| `"comfortable"` \| `"spacious"` | Global spacing & table density (`data-density` on `<html>`). Also configurable via `provideFastUiDensity(...)`.                                          |
+| `theme`       | `Theme \| null`                                | A theme made with `createTheme` (below): the primary colour and any other design token.                                                                  |
+| `branding`    | `TenantBranding \| null`                       | Only the primary colour, with its shades derived from it. `createTheme`'s `branding` is the same object; use one of the two.                             |
+| `locale`      | `Locale \| undefined`                          | Global default `date-fns` locale for calendars and pickers (also `provideFastUiLocale(...)`).                                                            |
+| `labels`      | `FastUiGlobalLabels \| undefined`              | Global i18n label defaults for toasts, pickers and confirm dialogs (also `provideFastUiLabels(...)`).                                                    |
+| `toastLabels` | `ToastLabelsInput \| undefined`                | The toasts' titles and dismiss text, in the user's language. Overrides `labels.toast`.                                                                   |
+| `nonce`       | `string \| undefined`                          | The page's Content-Security-Policy nonce (below).                                                                                                        |
 
 **`createTheme`** sets the primary colour and any design token, for both themes or for one. Create the theme once at
 module level (or inside a `computed()` signal when derived from tenant state) and pass it to the provider:

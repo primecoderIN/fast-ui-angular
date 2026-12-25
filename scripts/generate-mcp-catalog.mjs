@@ -15,6 +15,7 @@ const ENTRIES = [
   { entry: "editor", file: "projects/fast-ui/editor/public-api.ts", importPath: `${PACKAGE}/editor` },
   { entry: "editor-forms", file: "projects/fast-ui/editor-forms/public-api.ts", importPath: `${PACKAGE}/editor-forms` },
   { entry: "signals", file: "projects/fast-ui/signals/public-api.ts", importPath: `${PACKAGE}/signals` },
+  { entry: "testing", file: "projects/fast-ui/testing/public-api.ts", importPath: `${PACKAGE}/testing` },
 ];
 
 export const DOC_TOPICS = [
@@ -209,6 +210,8 @@ for (const { entry, file, importPath } of ENTRIES) {
       members = membersOfClass(decl);
     } else if (/Service$/.test(name)) {
       kind = "service";
+    } else if (/Harness$/.test(name)) {
+      kind = "harness";
     } else if (entry === "signals" && /^(inject|create|use|merge|clickOutside|[a-z].*Signal)/.test(name)) {
       kind = "signal";
       const type = checker.getTypeOfSymbolAtLocation(target, decl);
@@ -343,5 +346,5 @@ const catalog = {
 writeFileSync(path.join(ROOT, "mcp", "catalog.json"), `${JSON.stringify(catalog, null, 2)}\n`);
 const count = (k) => exportsList.filter((e) => e.kind === k).length;
 console.log(
-  `mcp/catalog.json: ${exportsList.length} exports (${count("component")} components, ${count("signal")} signals, ${count("service")} services, ${count("directive")} directives, ${count("function")} functions, ${count("type")} types), ${tokens.size} tokens, ${guides.length} guides`,
+  `mcp/catalog.json: ${exportsList.length} exports (${count("component")} components, ${count("signal")} signals, ${count("service")} services, ${count("directive")} directives, ${count("harness")} harnesses, ${count("function")} functions, ${count("type")} types), ${tokens.size} tokens, ${guides.length} guides`,
 );

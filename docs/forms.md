@@ -172,3 +172,9 @@ into translated user copy.
 
 The pieces to build a field of your own (`FastFieldFrameComponent`, `fieldControl`, `fieldInput`, `toErrorText` in
 the main entry, and `bindFormControl` / `buildDescribedBy` in `/forms`) are all exported.
+
+## Angular Signal Forms compatibility
+
+Plain inputs in the main entry expose writable `model()` signals (`value` or `checked`) alongside standard state
+inputs (`disabled`, `readonly`, `invalid`, `required`), aligning directly with Angular 21–22 Signal Forms'
+`FormValueControl` / `FormCheckboxControl` contracts as well as plain Signal bindings.

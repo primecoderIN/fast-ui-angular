@@ -16,6 +16,29 @@ A few components export English defaults so demos work out of the box: `ENGLISH_
 `ENGLISH_MONTH_PICKER_LABELS`, `ENGLISH_YEAR_PICKER_LABELS`, `ENGLISH_TOAST_LABELS` and `ENGLISH_EDITOR_LABELS`.
 They are English-only defaults meant to be replaced in localised apps.
 
+### Global DI locale and labels (configure once)
+
+Rather than passing `[locale]` and `[labels]` to every picker, toaster and confirmation dialog, provide them once at
+application bootstrap (per-instance inputs still override global defaults whenever supplied):
+
+```ts
+import { ApplicationConfig } from "@angular/core";
+import { de } from "date-fns/locale/de";
+import { provideFastUi, provideFastUiLabels, provideFastUiLocale } from "@primecoderin/fast-ui-angular";
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideFastUi({ themeMode: "light", direction: "ltr" }),
+    provideFastUiLocale(de, "de-DE"),
+    provideFastUiLabels({
+      toast: { titles: { success: "Erfolg", error: "Fehler" }, dismiss: "Schließen" },
+      picker: { select: "Datum wählen", today: "Heute", clear: "Löschen", done: "Fertig" },
+      confirm: { confirm: "Bestätigen", cancel: "Abbrechen" },
+    }),
+  ],
+};
+```
+
 Validation messages follow the same rule: plain fields take `[errorMessage]` in the user's language, and Reactive
 Forms fields in `/forms` take `[formatError]` to map validator keys (such as `"required"` or `"email"`) to
 translated display copy (see [Forms](forms.md)).

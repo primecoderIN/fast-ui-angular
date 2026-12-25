@@ -1,4 +1,5 @@
-export type ExportKind = "component" | "directive" | "service" | "signal" | "function" | "type" | "constant";
+export type ExportKind =
+  "component" | "directive" | "service" | "signal" | "harness" | "function" | "type" | "constant";
 
 export interface MemberDoc {
   name: string;
@@ -12,7 +13,7 @@ export interface MemberDoc {
 export interface ExportDoc {
   name: string;
   selector?: string;
-  entry: "main" | "forms" | "charts" | "editor" | "editor-forms" | "signals";
+  entry: "main" | "forms" | "charts" | "editor" | "editor-forms" | "signals" | "testing";
   import: string;
   source: string;
   kind: ExportKind;

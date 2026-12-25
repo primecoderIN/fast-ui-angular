@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   output,
   signal,
@@ -15,6 +16,7 @@ import {
   FastButtonComponent,
   FastCardComponent,
   FastCodeSnippetComponent,
+  FastConfirmService,
   FastDataTableComponent,
   FastDialogComponent,
   FastIconComponent,
@@ -30,11 +32,13 @@ import {
   FastTabsComponent,
   FastTagComponent,
   FastTextFieldComponent,
+  FastUiThemeService,
   type DataTableColumn,
   type DataTableSort,
   type StatusTone,
   type TextDirection,
   type ThemeMode,
+  type UiDensity,
 } from "@primecoderin/fast-ui-angular";
 import { FastAreaChartComponent } from "@primecoderin/fast-ui-angular/charts";
 import { injectAppToast } from "@primecoderin/fast-ui-angular/signals";
@@ -110,6 +114,12 @@ const RELEASE_ROWS: readonly ReleaseRow[] = [
               [value]="direction()"
               (valueChange)="directionChange.emit($event === 'rtl' ? 'rtl' : 'ltr')"
               [items]="dirItems"
+            />
+            <fast-segmented-control
+              aria-label="UI density"
+              [value]="themeService.density()"
+              (valueChange)="setDensity($event)"
+              [items]="densityItems"
             />
           </div>
         </div>
@@ -198,6 +208,9 @@ const RELEASE_ROWS: readonly ReleaseRow[] = [
               Trigger Toast
             </fast-button>
             <fast-button variant="secondary" size="medium" (clicked)="dialogOpen.set(true)"> Open Dialog </fast-button>
+            <fast-button variant="outline" size="medium" (clicked)="openConfirmService()">
+              Confirm Service
+            </fast-button>
           </div>
         </fast-card>
 
@@ -391,6 +404,31 @@ export class SiteMiniPlaygroundComponent {
     this.toast.success(`Saved "${slug}" with ${this.brand().label} branding (${this.densityNumber()}%).`, {
       tone: "brand",
     });
+  }
+
+  protected readonly themeService = inject(FastUiThemeService);
+  private readonly confirmService = inject(FastConfirmService);
+  protected readonly densityItems = [
+    { value: "compact", label: "Compact" },
+    { value: "comfortable", label: "Default" },
+    { value: "spacious", label: "Spacious" },
+  ];
+
+  protected setDensity(next: string): void {
+    const val: UiDensity = next === "compact" || next === "spacious" ? next : "comfortable";
+    this.themeService.setDensity(val);
+  }
+
+  protected async openConfirmService(): Promise<void> {
+    const confirmed = await this.confirmService.confirm({
+      title: "Deploy tenant theme?",
+      description: `Apply ${this.brand().label} across active sessions via FastConfirmService.`,
+      confirmLabel: "Deploy now",
+      cancelLabel: "Cancel",
+    });
+    if (confirmed) {
+      this.toast.success("Confirmed via FastConfirmService!", { tone: "brand" });
+    }
   }
 
   protected confirmDialog(): void {

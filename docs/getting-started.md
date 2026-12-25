@@ -1,8 +1,18 @@
 # Getting started
 
 ```bash
+ng add @primecoderin/fast-ui-angular
+```
+
+Or install manually:
+
+```bash
 npm install @primecoderin/fast-ui-angular @angular/cdk
 ```
+
+`ng add @primecoderin/fast-ui-angular` prompts for prebuilt `styles.css` vs Tailwind CSS 4 `foundation.css`, default
+`themeMode`, `direction`, `density`, and optional VS Code / Cursor MCP configuration, then updates `styles.css` and
+`app.config.ts` idempotently.
 
 The package needs Angular 19–22 (`@angular/core`, `@angular/common`, which an Angular app already has) and
 `@angular/cdk`. Everything else — CVA, `tailwind-merge`, `date-fns`, `lucide`, `uqr` — comes with it. Optional
@@ -11,12 +21,13 @@ bundles what they need:
 
 | You use                                                                        | Import from                                  | Also install                                                     |
 | ------------------------------------------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------------- |
-| Components, patterns, plain form fields, theming                               | `@primecoderin/fast-ui-angular`              | `@angular/cdk`                                                   |
+| Components, patterns, programmatic overlay services, theming                   | `@primecoderin/fast-ui-angular`              | `@angular/cdk`                                                   |
 | Form fields bound to Angular Reactive Forms / CVA ([Forms](forms.md))          | `@primecoderin/fast-ui-angular/forms`        | `@angular/forms`                                                 |
 | Pure SVG charts ([Charts](charts.md))                                          | `@primecoderin/fast-ui-angular/charts`       | nothing                                                          |
 | The rich text editor ([Advanced components](advanced-components.md#rich-text)) | `@primecoderin/fast-ui-angular/editor`       | `@tiptap/core @tiptap/pm @tiptap/starter-kit`, 3.35 or later 3.x |
 | The rich text editor as a Reactive Forms field                                 | `@primecoderin/fast-ui-angular/editor-forms` | the TipTap packages and `@angular/forms`                         |
 | 29 SSR-safe Angular Signal primitives and directives ([Signals](signals.md))   | `@primecoderin/fast-ui-angular/signals`      | nothing                                                          |
+| 14 Angular CDK `ComponentHarness` classes ([Testing](testing.md))              | `@primecoderin/fast-ui-angular/testing`      | nothing (uses `@angular/cdk/testing`)                            |
 
 `@angular/forms` and `@tiptap/*` are optional peer dependencies (`peerDependenciesMeta` in `package.json`): an app on
 TipTap 2 gets a peer-dependency warning from npm and must upgrade to TipTap 3 to use `/editor` or `/editor-forms`.

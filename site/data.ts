@@ -97,6 +97,12 @@ export const PACKAGE_ENTRIES: readonly PackageEntryRow[] = [
     sectionId: "signals",
   },
   {
+    importPath: `${PACKAGE_NAME}/testing`,
+    content: "14 Angular CDK ComponentHarness classes for tests",
+    peers: "@angular/cdk",
+    sectionId: "buttons-actions",
+  },
+  {
     importPath: `${PACKAGE_NAME}/styles.css`,
     content: "Ready-made CSS with Inter font, tokens & classes",
     peers: "None",

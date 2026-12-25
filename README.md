@@ -36,11 +36,19 @@ state, **Tailwind CSS 4** handles styling, **CVA** defines variants and **lucide
 ## Install
 
 ```bash
+ng add @primecoderin/fast-ui-angular
+```
+
+Or install manually:
+
+```bash
 npm install @primecoderin/fast-ui-angular @angular/cdk
 ```
 
-It needs Angular 19–22 (`@angular/core`, `@angular/common`) and `@angular/cdk`, and nothing else for the main,
-`/charts` and `/signals` entries.
+`ng add` configures `styles.css` (or Tailwind 4 `foundation.css` + `@source`), adds `provideFastUi(...)` to
+`app.config.ts`, and optionally configures the offline MCP server for VS Code or Cursor. It needs Angular 19–22
+(`@angular/core`, `@angular/common`) and `@angular/cdk`, and nothing else for the main, `/charts`, `/signals` and
+`/testing` entries.
 
 ## Quick start
 
@@ -96,6 +104,7 @@ More in [Getting started](docs/getting-started.md): the font, the six entries, S
 | `@primecoderin/fast-ui-angular/editor`         | Rich text editor (`FastRichTextEditorComponent`)                                    | `@tiptap/core @tiptap/pm @tiptap/starter-kit` |
 | `@primecoderin/fast-ui-angular/editor-forms`   | Rich text editor as a Reactive Forms / CVA field (`FastFormRichTextFieldComponent`) | the TipTap packages and `@angular/forms`      |
 | `@primecoderin/fast-ui-angular/signals`        | 29 zero-dependency, SSR-safe Angular Signal primitives and 2 template directives    | nothing                                       |
+| `@primecoderin/fast-ui-angular/testing`        | 14 Angular CDK `ComponentHarness` classes for Vitest/TestBed and E2E suites         | nothing (`@angular/cdk/testing`)              |
 | `@primecoderin/fast-ui-angular/styles.css`     | Ready-made stylesheet + self-hosted Inter variable font                             | nothing                                       |
 | `@primecoderin/fast-ui-angular/foundation.css` | Unprocessed tokens and base rules for apps running their own Tailwind CSS 4         | nothing                                       |
 

@@ -2,10 +2,11 @@
 
 > Accessible Angular 19–22 design system on Angular CDK, Signals and Tailwind CSS 4. This file holds all 22 guides, all 161 design tokens and the complete 166-component / 29-signal reference in one document.
 
-- Import from `@primecoderin/fast-ui-angular`. Reactive Forms / CVA fields come from `@primecoderin/fast-ui-angular/forms`, pure SVG charts from `@primecoderin/fast-ui-angular/charts`, the TipTap rich text editor from `@primecoderin/fast-ui-angular/editor` and `@primecoderin/fast-ui-angular/editor-forms`, and 29 SSR-safe Signal primitives from `@primecoderin/fast-ui-angular/signals`. Plain Signal fields (`FastTextFieldComponent`, `FastSelectFieldComponent`, ...) live in the main entry and need no `@angular/forms`.
-- Import `@primecoderin/fast-ui-angular/styles.css` once in global `styles.css` (or `@primecoderin/fast-ui-angular/foundation.css` when running your own Tailwind CSS 4). Configure defaults with `provideFastUi({ themeMode: "light", direction: "ltr" })` and wrap the root template in `<fast-design-system-provider>`.
+- Install with `ng add @primecoderin/fast-ui-angular` (or `npm install @primecoderin/fast-ui-angular @angular/cdk`). Import from `@primecoderin/fast-ui-angular`. Reactive Forms / CVA fields come from `@primecoderin/fast-ui-angular/forms`, pure SVG charts from `@primecoderin/fast-ui-angular/charts`, the TipTap rich text editor from `@primecoderin/fast-ui-angular/editor` and `@primecoderin/fast-ui-angular/editor-forms`, 29 SSR-safe Signal primitives from `@primecoderin/fast-ui-angular/signals`, and 14 CDK `ComponentHarness` classes from `@primecoderin/fast-ui-angular/testing`. Plain Signal fields (`FastTextFieldComponent`, `FastSelectFieldComponent`, ...) live in the main entry and need no `@angular/forms`.
+- Import `@primecoderin/fast-ui-angular/styles.css` once in global `styles.css` (or `@primecoderin/fast-ui-angular/foundation.css` when running your own Tailwind CSS 4). Configure defaults with `provideFastUi({ themeMode: "light", direction: "ltr", density: "comfortable" })` (plus optional `provideFastUiLocale(...)`, `provideFastUiLabels(...)`, `provideFastUiDensity(...)`) and wrap the root template in `<fast-design-system-provider>`.
+- For imperative modals and confirmations, inject `FastDialogService`, `FastDrawerService`, or `FastConfirmService` from `@primecoderin/fast-ui-angular` (returning typed `FastDialogRef<R>` / `Promise<boolean>`).
 - Every component is standalone, `ChangeDetectionStrategy.OnPush`, Signal-driven (`input()`, `model()`, `output()`), zoneless-ready, SSR-safe and tree-shakable (`sideEffects: ["**/*.css"]`).
-- Components hold no text of their own: pass translated strings through `label`, `hint`, `errorMessage`, `title` or `labels`. Give icon-only controls an `aria-label`.
+- Components hold no text of their own: pass translated strings through `label`, `hint`, `errorMessage`, `title`, `labels`, or global `provideFastUiLabels(...)`. Give icon-only controls an `aria-label`.
 - Bindings follow `[(value)]`, `[(checked)]`, `[(open)]`, `[(pressed)]`, `[className]` and `aria-label`. Buttons emit `(clicked)`.
 - Style with design-token utilities (`bg-primary`, `text-fg-secondary`, `border-line`), never raw hex values or Tailwind's default palette (`bg-red-500`, `text-lg`).
 - Never invent selectors or inputs: check `docs/components.md` or call the MCP server's `get_export`.
@@ -13,8 +14,18 @@
 # Getting started
 
 ```bash
+ng add @primecoderin/fast-ui-angular
+```
+
+Or install manually:
+
+```bash
 npm install @primecoderin/fast-ui-angular @angular/cdk
 ```
+
+`ng add @primecoderin/fast-ui-angular` prompts for prebuilt `styles.css` vs Tailwind CSS 4 `foundation.css`, default
+`themeMode`, `direction`, `density`, and optional VS Code / Cursor MCP configuration, then updates `styles.css` and
+`app.config.ts` idempotently.
 
 The package needs Angular 19–22 (`@angular/core`, `@angular/common`, which an Angular app already has) and
 `@angular/cdk`. Everything else — CVA, `tailwind-merge`, `date-fns`, `lucide`, `uqr` — comes with it. Optional
@@ -23,12 +34,13 @@ bundles what they need:
 
 | You use                                                                        | Import from                                  | Also install                                                     |
 | ------------------------------------------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------------- |
-| Components, patterns, plain form fields, theming                               | `@primecoderin/fast-ui-angular`              | `@angular/cdk`                                                   |
+| Components, patterns, programmatic overlay services, theming                   | `@primecoderin/fast-ui-angular`              | `@angular/cdk`                                                   |
 | Form fields bound to Angular Reactive Forms / CVA (Forms (the "Forms" section))          | `@primecoderin/fast-ui-angular/forms`        | `@angular/forms`                                                 |
 | Pure SVG charts (Charts (the "Charts" section))                                          | `@primecoderin/fast-ui-angular/charts`       | nothing                                                          |
 | The rich text editor (Advanced components (the "Advanced components" section)) | `@primecoderin/fast-ui-angular/editor`       | `@tiptap/core @tiptap/pm @tiptap/starter-kit`, 3.35 or later 3.x |
 | The rich text editor as a Reactive Forms field                                 | `@primecoderin/fast-ui-angular/editor-forms` | the TipTap packages and `@angular/forms`                         |
 | 29 SSR-safe Angular Signal primitives and directives (Signals (the "Signals" section))   | `@primecoderin/fast-ui-angular/signals`      | nothing                                                          |
+| 14 Angular CDK `ComponentHarness` classes (Testing (the "Testing with Playwright and Vitest" section))              | `@primecoderin/fast-ui-angular/testing`      | nothing (uses `@angular/cdk/testing`)                            |
 
 `@angular/forms` and `@tiptap/*` are optional peer dependencies (`peerDependenciesMeta` in `package.json`): an app on
 TipTap 2 gets a peer-dependency warning from npm and must upgrade to TipTap 3 to use `/editor` or `/editor-forms`.
@@ -196,14 +208,17 @@ For `themeMode="system"`, the server cannot know the visitor's OS preference. A 
 `<fast-design-system-provider>` takes these inputs (and `provideFastUi(...)` accepts the same defaults except
 `toastLabels`):
 
-| Input         | Type                                | What it does                                                                                                                                             |
-| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `themeMode`   | `"light"` \| `"dark"` \| `"system"` | The colour theme. `"system"` follows the operating system's setting and changes with it. The app keeps a user's own choice; the provider stores nothing. |
-| `direction`   | `"ltr"` \| `"rtl"`                  | The text direction (`dir` on `<html>` and Angular CDK `BidiModule`).                                                                                     |
-| `theme`       | `Theme \| null`                     | A theme made with `createTheme` (below): the primary colour and any other design token.                                                                  |
-| `branding`    | `TenantBranding \| null`            | Only the primary colour, with its shades derived from it. `createTheme`'s `branding` is the same object; use one of the two.                             |
-| `toastLabels` | `ToastLabelsInput \| undefined`     | The toasts' titles and dismiss text, in the user's language. Any left out are in English.                                                                |
-| `nonce`       | `string \| undefined`               | The page's Content-Security-Policy nonce (below).                                                                                                        |
+| Input         | Type                                           | What it does                                                                                                                                             |
+| ------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `themeMode`   | `"light"` \| `"dark"` \| `"system"`            | The colour theme. `"system"` follows the operating system's setting and changes with it. The app keeps a user's own choice; the provider stores nothing. |
+| `direction`   | `"ltr"` \| `"rtl"`                             | The text direction (`dir` on `<html>` and Angular CDK `BidiModule`).                                                                                     |
+| `density`     | `"compact"` \| `"comfortable"` \| `"spacious"` | Global spacing & table density (`data-density` on `<html>`). Also configurable via `provideFastUiDensity(...)`.                                          |
+| `theme`       | `Theme \| null`                                | A theme made with `createTheme` (below): the primary colour and any other design token.                                                                  |
+| `branding`    | `TenantBranding \| null`                       | Only the primary colour, with its shades derived from it. `createTheme`'s `branding` is the same object; use one of the two.                             |
+| `locale`      | `Locale \| undefined`                          | Global default `date-fns` locale for calendars and pickers (also `provideFastUiLocale(...)`).                                                            |
+| `labels`      | `FastUiGlobalLabels \| undefined`              | Global i18n label defaults for toasts, pickers and confirm dialogs (also `provideFastUiLabels(...)`).                                                    |
+| `toastLabels` | `ToastLabelsInput \| undefined`                | The toasts' titles and dismiss text, in the user's language. Overrides `labels.toast`.                                                                   |
+| `nonce`       | `string \| undefined`                          | The page's Content-Security-Policy nonce (below).                                                                                                        |
 
 **`createTheme`** sets the primary colour and any design token, for both themes or for one. Create the theme once at
 module level (or inside a `computed()` signal when derived from tenant state) and pass it to the provider:
@@ -855,6 +870,12 @@ into translated user copy.
 The pieces to build a field of your own (`FastFieldFrameComponent`, `fieldControl`, `fieldInput`, `toErrorText` in
 the main entry, and `bindFormControl` / `buildDescribedBy` in `/forms`) are all exported.
 
+## Angular Signal Forms compatibility
+
+Plain inputs in the main entry expose writable `model()` signals (`value` or `checked`) alongside standard state
+inputs (`disabled`, `readonly`, `invalid`, `required`), aligning directly with Angular 21–22 Signal Forms'
+`FormValueControl` / `FormCheckboxControl` contracts as well as plain Signal bindings.
+
 ---
 
 # Dates, files and data
@@ -1021,6 +1042,47 @@ export class OrdersChartComponent {
 `FastQrCodeComponent` always draws dark modules on a white background, because inverted QR codes fail on many
 scanners. It exposes `role="img"` named by `aria-label`; place the destination URL or code in readable text beside
 it too.
+
+## Programmatic dialogs, drawers and confirmations
+
+In addition to declarative `<fast-dialog [(open)]>` and `<fast-drawer [(open)]>`, inject `FastDialogService`,
+`FastDrawerService` or `FastConfirmService` to open standalone components or alert confirmations imperatively:
+
+```ts
+import { Component, inject } from "@angular/core";
+import {
+  FAST_DIALOG_DATA,
+  FAST_DIALOG_REF,
+  FastConfirmService,
+  FastDialogRef,
+  FastDialogService,
+} from "@primecoderin/fast-ui-angular";
+
+@Component({
+  template: `<button (click)="ref.close('saved')">Save {{ data.name }}</button>`,
+})
+class EditTenantBody {
+  readonly data = inject(FAST_DIALOG_DATA) as { name: string };
+  readonly ref = inject(FAST_DIALOG_REF) as FastDialogRef<string>;
+}
+
+// Inside a caller component or service:
+const confirm = inject(FastConfirmService);
+const dialogs = inject(FastDialogService);
+
+const ok = await confirm.confirm({
+  title: "Delete tenant?",
+  description: "This permanently removes all tenant data.",
+  tone: "destructive",
+});
+if (ok) {
+  const ref = dialogs.open<EditTenantBody, { name: string }, string>(EditTenantBody, {
+    title: "Edit tenant",
+    data: { name: "Acme" },
+  });
+  const result = await ref.afterClosed();
+}
+```
 
 ## Rich text
 
@@ -1323,6 +1385,29 @@ A few components export English defaults so demos work out of the box: `ENGLISH_
 `ENGLISH_MONTH_PICKER_LABELS`, `ENGLISH_YEAR_PICKER_LABELS`, `ENGLISH_TOAST_LABELS` and `ENGLISH_EDITOR_LABELS`.
 They are English-only defaults meant to be replaced in localised apps.
 
+### Global DI locale and labels (configure once)
+
+Rather than passing `[locale]` and `[labels]` to every picker, toaster and confirmation dialog, provide them once at
+application bootstrap (per-instance inputs still override global defaults whenever supplied):
+
+```ts
+import { ApplicationConfig } from "@angular/core";
+import { de } from "date-fns/locale/de";
+import { provideFastUi, provideFastUiLabels, provideFastUiLocale } from "@primecoderin/fast-ui-angular";
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideFastUi({ themeMode: "light", direction: "ltr" }),
+    provideFastUiLocale(de, "de-DE"),
+    provideFastUiLabels({
+      toast: { titles: { success: "Erfolg", error: "Fehler" }, dismiss: "Schließen" },
+      picker: { select: "Datum wählen", today: "Heute", clear: "Löschen", done: "Fertig" },
+      confirm: { confirm: "Bestätigen", cancel: "Abbrechen" },
+    }),
+  ],
+};
+```
+
 Validation messages follow the same rule: plain fields take `[errorMessage]` in the user's language, and Reactive
 Forms fields in `/forms` take `[formatError]` to map validator keys (such as `"required"` or `"email"`) to
 translated display copy (see Forms (the "Forms" section)).
@@ -1528,6 +1613,25 @@ fixture.nativeElement.querySelector("button")?.click();
 - **Layout-dependent assertions** (popover geometry, scroll snap, contrast checks) need a real browser engine: run
   Playwright (as this repository does in `tests/e2e/a11y.spec.mjs`) alongside fast `TestBed` component specs.
 
+## Angular CDK Component Harnesses (`@primecoderin/fast-ui-angular/testing`)
+
+For strongly typed, refactor-proof tests that run identically in Angular `TestBed` and E2E runners, import any of the
+14 CDK `ComponentHarness` classes from `@primecoderin/fast-ui-angular/testing` (`FastButtonHarness`,
+`FastTextFieldHarness`, `FastSelectFieldHarness`, `FastCheckboxFieldHarness`, `FastSwitchFieldHarness`,
+`FastTabsHarness`, `FastDialogHarness`, `FastDrawerHarness`, `FastMenuHarness`, `FastDataTableHarness`,
+`FastAlertHarness`, `FastAccordionHarness`, `FastPaginationHarness`, `FastToasterHarness`):
+
+```ts
+import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
+import { FastButtonHarness, FastSelectFieldHarness } from "@primecoderin/fast-ui-angular/testing";
+
+const loader = TestbedHarnessEnvironment.loader(fixture);
+const select = await loader.getHarness(FastSelectFieldHarness.with({ label: "Priority" }));
+await select.selectOption("High");
+const save = await loader.getHarness(FastButtonHarness.with({ text: "Save" }));
+await save.click();
+```
+
 ---
 
 # Accessibility
@@ -1642,7 +1746,7 @@ configured browserlist.
 
 # Architecture
 
-How `@primecoderin/fast-ui-angular` is structured, how its six Angular Package Format (APF) entry points are built,
+How `@primecoderin/fast-ui-angular` is structured, how its seven Angular Package Format (APF) entry points are built,
 and what a consuming application receives.
 
 ## The repository
@@ -1663,6 +1767,8 @@ and what a consuming application receives.
 | `projects/fast-ui/charts/`                                    | Secondary entry `@primecoderin/fast-ui-angular/charts`: 6 pure SVG accessible charts                                                     |
 | `projects/fast-ui/editor/` & `editor-forms/`                  | Secondary entries for TipTap 3 `FastRichTextEditorComponent` and `FastFormRichTextFieldComponent`                                        |
 | `projects/fast-ui/signals/`                                   | Secondary entry `@primecoderin/fast-ui-angular/signals`: 29 SSR-safe Angular Signal primitives + 2 directives                            |
+| `projects/fast-ui/testing/`                                   | Secondary entry `@primecoderin/fast-ui-angular/testing`: 14 Angular CDK `ComponentHarness` classes                                       |
+| `projects/fast-ui/schematics/`                                | Angular CLI `ng add @primecoderin/fast-ui-angular` schematic (CommonJS-safe for ESM packages)                                            |
 | `site/`                                                       | Interactive landing page and 166-component Playground app (Angular CLI)                                                                  |
 | `tests/`                                                      | Vitest unit (`unit/`), Angular TestBed component (`components/`), Node SSR (`ssr/`) and Chromium Playwright WCAG AA (`e2e/`) suites      |
 | `mcp/`                                                        | Offline MCP documentation server (`@primecoderin/fast-ui-angular-mcp`)                                                                   |
@@ -2316,8 +2422,8 @@ import { FastCalendarComponent } from "@primecoderin/fast-ui-angular";
 | `[mode]` | input | `"single" \| "range"` | `"single"` |  |
 | `[min]` | input | `string` |  |  |
 | `[max]` | input | `string` |  |  |
-| `[labels]` | input | `CalendarLabels` | `ENGLISH_CALENDAR_LABELS` | Localised labels for every user-facing string in this control. |
-| `[locale]` | input | `Locale` | `enUS` |  |
+| `[labels]` | input | `CalendarLabels` |  | Localised labels for every user-facing string in this control. |
+| `[locale]` | input | `Locale` |  |  |
 | `[defaultMonth]` | input | `string` |  |  |
 | `[compact]` | input | `boolean` | `false` |  |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
@@ -2742,7 +2848,7 @@ import { FastDateInputComponent } from "@primecoderin/fast-ui-angular";
 | `[showCalendar]` | input | `boolean` | `true` |  |
 | `[clearable]` | input | `boolean` | `false` |  |
 | `[labels]` | input | `DateInputLabels` | `ENGLISH_DATE_INPUT_LABELS` | Localised labels for every user-facing string in this control. |
-| `[locale]` | input | `Locale` | `enUS` |  |
+| `[locale]` | input | `Locale` |  |  |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[invalid]` | input | `boolean` | `false` | Marks the control invalid (`aria-invalid`). |
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
@@ -2771,7 +2877,7 @@ import { FastDateRangePickerComponent } from "@primecoderin/fast-ui-angular";
 | `[max]` | input | `string` |  |  |
 | `[placeholder]` | input | `string` |  | Placeholder text shown while empty. |
 | `[labels]` | input | `DateRangePickerLabels` | `ENGLISH_RANGE_LABELS` | Localised labels for every user-facing string in this control. |
-| `[locale]` | input | `Locale` | `enUS` |  |
+| `[locale]` | input | `Locale` |  |  |
 | `[size]` | input | `FieldSize` | `"medium"` | Visual size variant. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[invalid]` | input | `boolean` | `false` | Marks the control invalid (`aria-invalid`). |
@@ -2805,8 +2911,8 @@ import { FastDateTimePickerComponent } from "@primecoderin/fast-ui-angular";
 | `[showNow]` | input | `boolean` | `true` |  |
 | `[display]` | input | `"full" \| "dayMonth"` | `"full"` |  |
 | `[placeholder]` | input | `string` |  | Placeholder text shown while empty. |
-| `[labels]` | input | `DateTimePickerLabels` | `ENGLISH_PICKER_LABELS` | Localised labels for every user-facing string in this control. |
-| `[locale]` | input | `Locale` | `enUS` |  |
+| `[labels]` | input | `DateTimePickerLabels` |  | Localised labels for every user-facing string in this control. |
+| `[locale]` | input | `Locale` |  |  |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[invalid]` | input | `boolean` | `false` | Marks the control invalid (`aria-invalid`). |
 | `[size]` | input | `FieldSize` | `"medium"` | Visual size variant. |
@@ -2840,7 +2946,7 @@ import { FastDescriptionListComponent } from "@primecoderin/fast-ui-angular";
 
 Selector: `<fast-design-system-provider>`
 
-Root wrapper mirroring React's `<DesignSystemProvider>`. Synchronizes `themeMode`, `direction`, `branding`, `theme`, and CSP `nonce` into `FastUiThemeService`, provides CDK `BidiModule` directionality, and hosts `<fast-app-toaster>`.
+Root wrapper mirroring React's `<DesignSystemProvider>`. Synchronizes `themeMode`, `direction`, `density`, `branding`, `theme`, `locale`, `labels`, and CSP `nonce` into `FastUiThemeService`, provides CDK `BidiModule` directionality, and hosts `<fast-app-toaster>`.
 
 ```ts
 import { FastDesignSystemProviderComponent } from "@primecoderin/fast-ui-angular";
@@ -2850,9 +2956,13 @@ import { FastDesignSystemProviderComponent } from "@primecoderin/fast-ui-angular
 | --- | --- | --- | --- | --- |
 | `[themeMode]` | input | `ThemePreference` | `"light"` |  |
 | `[direction]` | input | `TextDirection` | `"ltr"` |  |
+| `[density]` | input | `UiDensity` |  |  |
 | `[branding]` | input | `TenantBranding \| null` | `null` |  |
 | `[theme]` | input | `Theme \| null` | `null` |  |
 | `[toastLabels]` | input | `ToastLabelsInput` |  |  |
+| `[locale]` | input | `Locale` |  |  |
+| `[intlLocale]` | input | `string` |  |  |
+| `[labels]` | input | `FastUiGlobalLabels` |  | Localised labels for every user-facing string in this control. |
 | `[nonce]` | input | `string` |  |  |
 
 ### FastDialogComponent
@@ -3505,7 +3615,7 @@ import { FastMonthPickerComponent } from "@primecoderin/fast-ui-angular";
 | `[min]` | input | `string` |  |  |
 | `[max]` | input | `string` |  |  |
 | `[defaultYear]` | input | `number` |  |  |
-| `[locale]` | input | `Locale` | `enUS` |  |
+| `[locale]` | input | `Locale` |  |  |
 | `[labels]` | input | `MonthPickerLabels` | `ENGLISH_MONTH_PICKER_LABELS` | Localised labels for every user-facing string in this control. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
@@ -5873,7 +5983,7 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `hydratedSignal` | signal | `signals` | SSR-safe signal: `false` on server and initial render, `true` after browser hydration. |
 | `injectAppToast` | signal | `signals` | Injects `FastUiToastService` for raising application toasts. |
 | `injectHotkeys` | signal | `signals` | Registers global keyboard shortcuts on `window` and cleans up automatically via `DestroyRef`. |
-| `injectTheme` | signal | `signals` | Reads live theme, direction and tenant branding signals from `FastUiThemeService`. |
+| `injectTheme` | signal | `signals` | Reads live theme, direction, density, branding, locale, and global label signals from `FastUiThemeService`. |
 | `intersectionSignal` | signal | `signals` | Tracks viewport/root intersection via `IntersectionObserver`, freezing cleanly without observer churn. |
 | `localStorageSignal` | signal | `signals` | SSR- and hydration-safe `localStorage` signal with same-tab and cross-tab synchronization. |
 | `mediaQuerySignal` | signal | `signals` | SSR- and hydration-safe CSS media query signal powered by `window.matchMedia`. |
@@ -5888,10 +5998,32 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `viewportSizeSignal` | signal | `signals` | SSR- and hydration-safe viewport dimensions signal (`window.innerWidth` / `window.innerHeight`). |
 | `windowScrollSignal` | signal | `signals` | SSR- and hydration-safe window scroll offset signal plus a safe `scrollTo` helper. |
 
+## CDK Component Harnesses (14)
+
+| Export | Kind | Selector / Entry | What it is |
+| --- | --- | --- | --- |
+| `FastAccordionHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-accordion>`. |
+| `FastAlertHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-alert>`. |
+| `FastButtonHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-button>`. |
+| `FastCheckboxFieldHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-checkbox-field>`. |
+| `FastDataTableHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-data-table>`. |
+| `FastDialogHarness` | harness | `testing` | Angular CDK `ComponentHarness` for declarative `<fast-dialog>` and programmatic `FastDialogService` dialogs. |
+| `FastDrawerHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-drawer>` and `FastDrawerService` drawers. |
+| `FastMenuHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-menu>`. |
+| `FastPaginationHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-pagination>`. |
+| `FastSelectFieldHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-select-field>`. |
+| `FastSwitchFieldHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-switch-field>`. |
+| `FastTabsHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-tabs>`. |
+| `FastTextFieldHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-text-field>` and `<fast-form-text-field>`. |
+| `FastToasterHarness` | harness | `testing` | Angular CDK `ComponentHarness` for `<fast-app-toaster>`. |
+
 ## Services & Directives
 
 | Export | Kind | Selector / Entry | What it is |
 | --- | --- | --- | --- |
+| `FastConfirmService` | service | `main` | One-line programmatic confirmation service built on `FastDialogService`. |
+| `FastDialogService` | service | `main` | Programmatic dialog service built on `@angular/cdk/overlay`. |
+| `FastDrawerService` | service | `main` | Programmatic drawer service built on `@angular/cdk/overlay`. |
 | `FastUiThemeService` | service | `main` | Application-wide design system state service powered by Angular Signals. |
 | `FastUiToastService` | service | `main` | Signal-backed application toast service. |
 | `FastClickOutsideDirective` | directive | `<[fastClickOutside]>` (`signals`) | Standalone template directive for outside-click detection (`(fastClickOutside)="close()"`). |
@@ -5931,10 +6063,14 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `ENGLISH_TIME_INPUT_LABELS` | constant | `main` | — |
 | `ENGLISH_TOAST_LABELS` | constant | `main` | — |
 | `ENGLISH_YEAR_PICKER_LABELS` | constant | `main` | — |
+| `FAST_DIALOG_DATA` | constant | `main` | Injection token carrying typed payload data inside a programmatically opened dialog or drawer component. |
+| `FAST_DIALOG_REF` | constant | `main` | Injection token supplying the active `FastDialogRef` inside a programmatically opened dialog or drawer component. |
 | `FAST_ICONS` | constant | `main` | Shared foundation icons matching `@primecoderin/fast-ui-react`'s `FAST_ICONS`. |
 | `FAST_MENU_CONTROLLER` | constant | `main` | — |
 | `FAST_MENU_RADIO_GROUP` | constant | `main` | — |
 | `FAST_UI_CONFIG` | constant | `main` | — |
+| `FAST_UI_CONFIG_OVERRIDES` | constant | `main` | — |
+| `FastDialogRef` | constant | `main` | Handle returned by `FastDialogService.open(...)` and `FastDrawerService.open(...)`. |
 | `fieldChip` | constant | `main` | — |
 | `fieldChipRemove` | constant | `main` | — |
 | `fieldChipsBox` | constant | `main` | — |
@@ -5957,7 +6093,11 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `parseHex` | function | `main` | — |
 | `parseMask` | function | `main` | — |
 | `popup` | constant | `main` | — |
-| `provideFastUi` | function | `main` | Provides default Fast UI theme, direction, branding, and CSP nonce at application bootstrap. |
+| `provideFastUi` | function | `main` | Provides default Fast UI theme, direction, density, branding, locale, labels, and CSP nonce at application bootstrap. |
+| `provideFastUiDefaults` | function | `main` | Composable provider setting default component sizing (`fieldSize`, `buttonSize`). |
+| `provideFastUiDensity` | function | `main` | Composable provider setting the default UI density (`"compact" \| "comfortable" \| "spacious"`). |
+| `provideFastUiLabels` | function | `main` | Composable provider supplying global i18n label overrides for toasts, pickers, confirm dialogs, and composite controls. |
+| `provideFastUiLocale` | function | `main` | Composable provider setting the global `date-fns` locale and optional BCP 47 `intlLocale` string. |
 | `qrPath` | function | `main` | Builds a compact SVG path for dark QR code modules with optional margin offset. |
 | `readInternationalPhone` | function | `main` | — |
 | `restoreThemeAttribute` | function | `main` | — |

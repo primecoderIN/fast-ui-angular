@@ -19,6 +19,19 @@ All notable changes to `@primecoderin/fast-ui-angular` are documented in this fi
   166-Component Playground (`https://primecoderin.github.io/fast-ui-angular/`).
 - Automated production bundle tree-shaking verification (`tests/unit/tree-shaking.test.ts`) and `/* @__PURE__ */`
   annotations across library modules to guarantee unused components are eliminated by bundlers.
+- **Tier 1 Angular-Native DX & Enterprise Foundations**:
+  - Programmatic overlay services (`FastDialogService`, `FastDrawerService`, `FastConfirmService`, `FastDialogRef`,
+    `FAST_DIALOG_DATA`, `FAST_DIALOG_REF`) built on `@angular/cdk/overlay` with focus trapping, scroll lock,
+    RTL-aware logical drawer edges, and typed `afterClosed()` promises + signals.
+  - Global DI density, locale, component defaults and i18n label providers (`provideFastUiDensity`,
+    `provideFastUiLocale`, `provideFastUiLabels`, `provideFastUiDefaults`) with automatic fallbacks in
+    `<fast-app-toaster>`, calendars/pickers, and `FastConfirmService`.
+  - New `@primecoderin/fast-ui-angular/testing` secondary APF entry shipping 14 Angular CDK `ComponentHarness`
+    classes (`FastButtonHarness`, `FastTextFieldHarness`, `FastSelectFieldHarness`, `FastCheckboxFieldHarness`,
+    `FastSwitchFieldHarness`, `FastTabsHarness`, `FastDialogHarness`, `FastDrawerHarness`, `FastMenuHarness`,
+    `FastDataTableHarness`, `FastAlertHarness`, `FastAccordionHarness`, `FastPaginationHarness`, `FastToasterHarness`).
+  - Angular CLI `ng add @primecoderin/fast-ui-angular` schematic with interactive prompts for prebuilt vs Tailwind 4
+    styles, theme, direction, density, and optional VS Code / Cursor MCP config.
 
 ## 1.0.0 - 2026-12-24
 

@@ -119,7 +119,7 @@ server.registerTool(
   "get_overview",
   {
     title: "Overview and setup",
-    description: `Overview, install steps, 6 APF entries, and tool usage for ${catalog.package}. Call this first.`,
+    description: `Overview, install steps, 7 APF entries, and tool usage for ${catalog.package}. Call this first.`,
     annotations: READ_ONLY,
   },
   () =>
@@ -131,18 +131,20 @@ server.registerTool(
         "",
         "## Install",
         "```bash",
+        `ng add ${catalog.package}`,
+        "# or manually:",
         `npm install ${catalog.package} @angular/cdk`,
         "```",
         "",
         "## Quick setup",
         `1. Import \`${catalog.package}/styles.css\` once in global \`styles.css\` (or \`foundation.css\` if running your own Tailwind CSS 4).`,
-        "2. Add `provideFastUi({ themeMode: 'light', direction: 'ltr' })` in `app.config.ts`.",
+        "2. Add `provideFastUi({ themeMode: 'light', direction: 'ltr', density: 'comfortable' })` in `app.config.ts` (plus optional `provideFastUiLocale(...)` and `provideFastUiLabels(...)`).",
         "3. Wrap your root template in `<fast-design-system-provider>`.",
         "",
         "## Entries",
         ...catalog.entries.map((e) => `- \`${e.importPath}\` (${e.entry})`),
         "",
-        `Catalog: ${catalog.exports.length} exports (${catalog.exports.filter((e) => e.kind === "component").length} components, ${catalog.exports.filter((e) => e.kind === "signal").length} signal primitives), ${catalog.tokens.length} design tokens, ${catalog.guides.length} guides.`,
+        `Catalog: ${catalog.exports.length} exports (${catalog.exports.filter((e) => e.kind === "component").length} components, ${catalog.exports.filter((e) => e.kind === "signal").length} signal primitives, ${catalog.exports.filter((e) => e.kind === "harness").length} CDK test harnesses), ${catalog.tokens.length} design tokens, ${catalog.guides.length} guides.`,
         "",
         "Use `get_export` for exact selectors and inputs/models/outputs, `list_tokens` for design-token utilities, and `list_guides` / `get_guide` for full guides.",
       ].join("\n"),
@@ -153,10 +155,13 @@ server.registerTool(
   "list_exports",
   {
     title: "List exports",
-    description: "List components, signals, services, directives, functions, types or constants by entry or kind.",
+    description:
+      "List components, signals, services, directives, harnesses, functions, types or constants by entry or kind.",
     inputSchema: {
-      kind: z.enum(["component", "directive", "service", "signal", "function", "type", "constant"]).optional(),
-      entry: z.enum(["main", "forms", "charts", "editor", "editor-forms", "signals"]).optional(),
+      kind: z
+        .enum(["component", "directive", "service", "signal", "harness", "function", "type", "constant"])
+        .optional(),
+      entry: z.enum(["main", "forms", "charts", "editor", "editor-forms", "signals", "testing"]).optional(),
     },
     annotations: READ_ONLY,
   },
