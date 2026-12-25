@@ -1,0 +1,645 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  input,
+  model,
+  output,
+  signal,
+  viewChild,
+} from "@angular/core";
+import { CircleCheck, Eye, EyeOff, Pencil, Search, X } from "lucide";
+import { applyMask, caretAfterSlots, countSlotsBefore, maskPlaceholder } from "../../helpers/mask-engine";
+import { FastIconComponent } from "../../icons/icon.component";
+import type { FastIconName, FastIconNode } from "../../icons/icons";
+import { cn } from "../../utils/cn";
+import { fieldControl, fieldInput } from "../../utils/field-styles";
+import type { FieldOrientation, FieldSize } from "../../utils/field-types";
+import { focusSoon, restoreFocus } from "../../utils/first-field";
+import { FastButtonComponent } from "../button/button.component";
+import { FastFieldFrameComponent } from "../shared/field-frame.component";
+
+let nextFieldUid = 0;
+
+/** Single-line text input with full ARIA description wiring, validation state, icons, prefix/suffix, and password reveal. */
+@Component({
+  selector: "fast-text-field",
+  imports: [FastFieldFrameComponent, FastIconComponent, FastButtonComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <fast-field-frame
+      [label]="label()"
+      [hideLabel]="hideLabel()"
+      [hint]="hint()"
+      [errorMessage]="errorMessage()"
+      [successMessage]="successMessage()"
+      [invalid]="isInvalid()"
+      [required]="required()"
+      [disabled]="disabled()"
+      [touched]="touched()"
+      [dirty]="dirty()"
+      [size]="size()"
+      [orientation]="orientation()"
+      [controlId]="controlId"
+      [hintId]="hint() ? hintId : undefined"
+      [errorId]="errorMessage() ? errorId : undefined"
+      [successId]="!errorMessage() && successMessage() ? successId : undefined"
+      [className]="className()"
+    >
+      <div
+        [attr.data-invalid]="isInvalid() ? '' : null"
+        [attr.data-success]="successMessage() && !isInvalid() ? '' : null"
+        [attr.data-disabled]="disabled() ? '' : null"
+        [attr.class]="controlClass()"
+      >
+        @if (leadingIcon()) {
+          <fast-icon [icon]="leadingIcon()" className="size-4 text-fg-tertiary" />
+        }
+        @if (prefix()) {
+          <span class="shrink-0 text-fg-tertiary select-none">{{ prefix() }}</span>
+        }
+        <input
+          #inputEl
+          [attr.id]="controlId"
+          [attr.name]="name() ?? null"
+          [attr.type]="effectiveType()"
+          [attr.placeholder]="placeholder() ?? null"
+          [attr.maxlength]="maxLength() ?? null"
+          [attr.autocomplete]="autoComplete() ?? null"
+          [attr.inputmode]="inputMode() ?? null"
+          [attr.aria-label]="ariaLabel() ?? null"
+          [attr.aria-invalid]="isInvalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-describedby]="describedBy()"
+          [disabled]="disabled()"
+          [readOnly]="readonly()"
+          [value]="value()"
+          (input)="onInput($event)"
+          (blur)="blurred.emit($event)"
+          [attr.class]="fieldInput"
+        />
+        @if (suffix()) {
+          <span class="shrink-0 text-fg-tertiary select-none">{{ suffix() }}</span>
+        }
+        @if (successMessage() && !isInvalid()) {
+          <span class="inline-flex shrink-0 text-success-solid" aria-hidden="true">
+            <fast-icon [icon]="checkCircleIcon" className="size-3.5" />
+          </span>
+        }
+        @if (passwordReveal() && type() === "password") {
+          <fast-button
+            variant="subtle"
+            size="small"
+            [iconOnly]="true"
+            className="-me-1.5"
+            [disabled]="disabled()"
+            [aria-label]="revealed() ? hidePasswordLabel() : showPasswordLabel()"
+            [icon]="revealed() ? eyeOffIcon : eyeIcon"
+            (clicked)="revealed.set(!revealed())"
+          />
+        } @else if (trailingIcon()) {
+          <fast-icon [icon]="trailingIcon()" className="size-4 text-fg-tertiary" />
+        }
+      </div>
+    </fast-field-frame>
+  `,
+})
+export class FastTextFieldComponent {
+  protected readonly fieldInput = fieldInput;
+  protected readonly checkCircleIcon = CircleCheck;
+  protected readonly eyeIcon = Eye;
+  protected readonly eyeOffIcon = EyeOff;
+  private readonly uid = ++nextFieldUid;
+  protected readonly controlId = `fast-tf-${this.uid}`;
+  protected readonly errorId = `fast-tf-err-${this.uid}`;
+  protected readonly hintId = `fast-tf-hint-${this.uid}`;
+  protected readonly successId = `fast-tf-ok-${this.uid}`;
+  protected readonly revealed = signal(false);
+
+  private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
+
+  readonly value = model<string>("");
+  readonly label = input<string | undefined>(undefined);
+  readonly hideLabel = input<boolean>(false);
+  readonly name = input<string | undefined>(undefined);
+  readonly hint = input<string | undefined>(undefined);
+  readonly errorMessage = input<string | undefined>(undefined);
+  readonly successMessage = input<string | undefined>(undefined);
+  readonly placeholder = input<string | undefined>(undefined);
+  readonly type = input<"text" | "email" | "password" | "url" | "tel" | "search">("text");
+  readonly passwordReveal = input<boolean>(false);
+  readonly showPasswordLabel = input<string>("Show password");
+  readonly hidePasswordLabel = input<string>("Hide password");
+  readonly acceptInput = input<((next: string) => boolean) | undefined>(undefined);
+  readonly autoComplete = input<string | undefined>(undefined);
+  readonly inputMode = input<string | undefined>(undefined);
+  readonly size = input<FieldSize>("medium");
+  readonly orientation = input<FieldOrientation>("vertical");
+  readonly invalid = input<boolean>(false);
+  readonly required = input<boolean>(false);
+  readonly disabled = input<boolean>(false);
+  readonly readonly = input<boolean>(false);
+  readonly touched = input<boolean>(false);
+  readonly dirty = input<boolean>(false);
+  readonly leadingIcon = input<FastIconNode | FastIconName | null | undefined>(null);
+  readonly trailingIcon = input<FastIconNode | FastIconName | null | undefined>(null);
+  readonly prefix = input<string | undefined>(undefined);
+  readonly suffix = input<string | undefined>(undefined);
+  readonly maxLength = input<number | undefined>(undefined);
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  readonly className = input<string>("");
+
+  readonly blurred = output<FocusEvent>();
+
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly effectiveType = computed(() =>
+    this.type() === "password" && this.passwordReveal() && this.revealed() ? "text" : this.type(),
+  );
+  protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
+  protected readonly describedBy = computed(() => {
+    const ids: string[] = [];
+    if (this.errorMessage()) ids.push(this.errorId);
+    else if (this.successMessage()) ids.push(this.successId);
+    if (this.hint()) ids.push(this.hintId);
+    return ids.length > 0 ? ids.join(" ") : null;
+  });
+
+  focus(): void {
+    this.inputEl()?.nativeElement.focus();
+  }
+
+  protected onInput(event: Event): void {
+    const el = event.target as HTMLInputElement;
+    const filter = this.acceptInput();
+    if (filter && !filter(el.value)) {
+      el.value = this.value();
+      return;
+    }
+    this.value.set(el.value);
+  }
+}
+
+const RESIZE_CLS: Record<"none" | "vertical" | "horizontal" | "both", string> = {
+  none: "resize-none",
+  vertical: "resize-y",
+  horizontal: "resize-x",
+  both: "resize",
+};
+
+/** Multi-line textarea field with ARIA description wiring, resize control, and optional character counter. */
+@Component({
+  selector: "fast-text-area-field",
+  imports: [FastFieldFrameComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <fast-field-frame
+      [label]="label()"
+      [hideLabel]="hideLabel()"
+      [hint]="hint()"
+      [errorMessage]="errorMessage()"
+      [successMessage]="successMessage()"
+      [invalid]="isInvalid()"
+      [required]="required()"
+      [disabled]="disabled()"
+      [touched]="touched()"
+      [dirty]="dirty()"
+      [size]="size()"
+      [orientation]="orientation()"
+      [controlId]="controlId"
+      [hintId]="hint() ? hintId : undefined"
+      [errorId]="errorMessage() ? errorId : undefined"
+      [successId]="!errorMessage() && successMessage() ? successId : undefined"
+      [className]="className()"
+    >
+      <div
+        [attr.data-invalid]="isInvalid() ? '' : null"
+        [attr.data-success]="successMessage() && !isInvalid() ? '' : null"
+        [attr.data-disabled]="disabled() ? '' : null"
+        [attr.class]="cn(controlClass(), 'items-stretch py-2.5')"
+      >
+        <textarea
+          #textareaEl
+          [attr.id]="controlId"
+          [attr.name]="name() ?? null"
+          [attr.rows]="rows()"
+          [attr.placeholder]="placeholder() ?? null"
+          [attr.maxlength]="maxLength() ?? null"
+          [attr.autocomplete]="autoComplete() ?? null"
+          [attr.aria-label]="ariaLabel() ?? null"
+          [attr.aria-invalid]="isInvalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-describedby]="describedBy()"
+          [disabled]="disabled()"
+          [readOnly]="readonly()"
+          [value]="value()"
+          (input)="onInput($event)"
+          (blur)="blurred.emit($event)"
+          [attr.class]="cn(fieldInput, 'min-h-19', resizeClass())"
+        ></textarea>
+      </div>
+      @if (showCount() && maxLength()) {
+        <div class="mt-1 text-end text-micro text-fg-tertiary tabular-nums">
+          {{ value().length }} / {{ maxLength() }}
+        </div>
+      }
+    </fast-field-frame>
+  `,
+})
+export class FastTextAreaFieldComponent {
+  protected readonly cn = cn;
+  protected readonly fieldInput = fieldInput;
+  private readonly uid = ++nextFieldUid;
+  protected readonly controlId = `fast-ta-${this.uid}`;
+  protected readonly errorId = `fast-ta-err-${this.uid}`;
+  protected readonly hintId = `fast-ta-hint-${this.uid}`;
+  protected readonly successId = `fast-ta-ok-${this.uid}`;
+
+  private readonly textareaEl = viewChild<ElementRef<HTMLTextAreaElement>>("textareaEl");
+
+  readonly value = model<string>("");
+  readonly label = input<string | undefined>(undefined);
+  readonly hideLabel = input<boolean>(false);
+  readonly name = input<string | undefined>(undefined);
+  readonly hint = input<string | undefined>(undefined);
+  readonly errorMessage = input<string | undefined>(undefined);
+  readonly successMessage = input<string | undefined>(undefined);
+  readonly placeholder = input<string | undefined>(undefined);
+  readonly rows = input<number>(4);
+  readonly resize = input<"none" | "vertical" | "horizontal" | "both">("vertical");
+  readonly maxLength = input<number | undefined>(undefined);
+  readonly showCount = input<boolean>(false);
+  readonly autoComplete = input<string | undefined>(undefined);
+  readonly size = input<FieldSize>("medium");
+  readonly orientation = input<FieldOrientation>("vertical");
+  readonly invalid = input<boolean>(false);
+  readonly required = input<boolean>(false);
+  readonly disabled = input<boolean>(false);
+  readonly readonly = input<boolean>(false);
+  readonly touched = input<boolean>(false);
+  readonly dirty = input<boolean>(false);
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  readonly className = input<string>("");
+
+  readonly blurred = output<FocusEvent>();
+
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
+  protected readonly resizeClass = computed(() => RESIZE_CLS[this.resize()]);
+  protected readonly describedBy = computed(() => {
+    const ids: string[] = [];
+    if (this.errorMessage()) ids.push(this.errorId);
+    else if (this.successMessage()) ids.push(this.successId);
+    if (this.hint()) ids.push(this.hintId);
+    return ids.length > 0 ? ids.join(" ") : null;
+  });
+
+  focus(): void {
+    this.textareaEl()?.nativeElement.focus();
+  }
+
+  protected onInput(event: Event): void {
+    this.value.set((event.target as HTMLTextAreaElement).value);
+  }
+}
+
+/**
+ * Pattern-formatted text field (`9` digit, `a` letter, `*` alphanumeric) backed by `applyMask`,
+ * preserving mid-string caret position via `countSlotsBefore`/`caretAfterSlots` and emitting `completed`.
+ */
+@Component({
+  selector: "fast-masked-text-field",
+  imports: [FastFieldFrameComponent, FastIconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <fast-field-frame
+      [label]="label()"
+      [hideLabel]="hideLabel()"
+      [hint]="hint()"
+      [errorMessage]="errorMessage()"
+      [successMessage]="successMessage()"
+      [invalid]="isInvalid()"
+      [required]="required()"
+      [disabled]="disabled()"
+      [touched]="touched()"
+      [dirty]="dirty()"
+      [size]="size()"
+      [orientation]="orientation()"
+      [controlId]="controlId"
+      [hintId]="hint() ? hintId : undefined"
+      [errorId]="errorMessage() ? errorId : undefined"
+      [successId]="!errorMessage() && successMessage() ? successId : undefined"
+      [className]="className()"
+    >
+      <div
+        [attr.data-invalid]="isInvalid() ? '' : null"
+        [attr.data-success]="successMessage() && !isInvalid() ? '' : null"
+        [attr.data-disabled]="disabled() ? '' : null"
+        [attr.class]="controlClass()"
+      >
+        <input
+          #inputEl
+          [attr.id]="controlId"
+          [attr.name]="name() ?? null"
+          type="text"
+          [attr.placeholder]="placeholder() ?? computedPlaceholder()"
+          [attr.aria-label]="ariaLabel() ?? null"
+          [attr.aria-invalid]="isInvalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-describedby]="describedBy()"
+          [disabled]="disabled()"
+          [readOnly]="readonly()"
+          [value]="displayValue()"
+          (input)="onInput($event)"
+          (blur)="blurred.emit($event)"
+          [attr.class]="fieldInput"
+        />
+        @if (successMessage() && !isInvalid()) {
+          <span class="inline-flex shrink-0 text-success-solid" aria-hidden="true">
+            <fast-icon [icon]="checkCircleIcon" className="size-3.5" />
+          </span>
+        }
+      </div>
+    </fast-field-frame>
+  `,
+})
+export class FastMaskedTextFieldComponent {
+  protected readonly cn = cn;
+  protected readonly fieldInput = fieldInput;
+  protected readonly checkCircleIcon = CircleCheck;
+  private readonly uid = ++nextFieldUid;
+  protected readonly controlId = `fast-mask-${this.uid}`;
+  protected readonly errorId = `fast-mask-err-${this.uid}`;
+  protected readonly hintId = `fast-mask-hint-${this.uid}`;
+  protected readonly successId = `fast-mask-ok-${this.uid}`;
+
+  private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
+
+  readonly value = model<string>("");
+  readonly mask = input.required<string>();
+  readonly placeholderChar = input<string>("_");
+  readonly valueMode = input<"masked" | "unmasked">("masked");
+  readonly label = input<string | undefined>(undefined);
+  readonly hideLabel = input<boolean>(false);
+  readonly name = input<string | undefined>(undefined);
+  readonly hint = input<string | undefined>(undefined);
+  readonly errorMessage = input<string | undefined>(undefined);
+  readonly successMessage = input<string | undefined>(undefined);
+  readonly placeholder = input<string | undefined>(undefined);
+  readonly size = input<FieldSize>("medium");
+  readonly orientation = input<FieldOrientation>("vertical");
+  readonly invalid = input<boolean>(false);
+  readonly required = input<boolean>(false);
+  readonly disabled = input<boolean>(false);
+  readonly readonly = input<boolean>(false);
+  readonly touched = input<boolean>(false);
+  readonly dirty = input<boolean>(false);
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  readonly className = input<string>("");
+
+  readonly blurred = output<FocusEvent>();
+  readonly completed = output<string>();
+
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
+  protected readonly computedPlaceholder = computed(() => maskPlaceholder(this.mask(), this.placeholderChar()));
+  protected readonly displayValue = computed(() => applyMask(this.value(), this.mask()).masked);
+  protected readonly describedBy = computed(() => {
+    const ids: string[] = [];
+    if (this.errorMessage()) ids.push(this.errorId);
+    else if (this.successMessage()) ids.push(this.successId);
+    if (this.hint()) ids.push(this.hintId);
+    return ids.length > 0 ? ids.join(" ") : null;
+  });
+
+  focus(): void {
+    this.inputEl()?.nativeElement.focus();
+  }
+
+  protected onInput(event: Event): void {
+    const inputEl = event.target as HTMLInputElement;
+    const raw = inputEl.value;
+    const pattern = this.mask();
+    const caret = inputEl.selectionStart ?? raw.length;
+    const slotsBefore = countSlotsBefore(raw, caret, pattern);
+    const wasComplete = applyMask(this.value(), pattern).complete;
+    const result = applyMask(raw, pattern);
+    inputEl.value = result.masked;
+    const nextCaret = caretAfterSlots(result.masked, slotsBefore, pattern);
+    try {
+      inputEl.setSelectionRange(nextCaret, nextCaret);
+    } catch {
+      // Ignore environments where selectionRange is unsupported.
+    }
+    const nextVal = this.valueMode() === "unmasked" ? result.unmasked : result.masked;
+    this.value.set(nextVal);
+    if (result.complete && !wasComplete) {
+      this.completed.emit(nextVal);
+    }
+  }
+}
+
+/** Search input with leading magnifying glass icon, hidden native cancel button, and focus-restoring clear button. */
+@Component({
+  selector: "fast-search-input",
+  imports: [FastIconComponent, FastButtonComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <div [attr.data-disabled]="disabled() ? '' : null" [attr.class]="cn(controlClass(), className())">
+      <fast-icon [icon]="searchIcon" className="size-4 text-fg-tertiary" />
+      <input
+        #inputEl
+        type="search"
+        [attr.placeholder]="placeholder() ?? null"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [disabled]="disabled()"
+        [value]="value()"
+        (input)="onInput($event)"
+        (blur)="blurred.emit($event)"
+        (keydown.enter)="submitted.emit(value())"
+        [attr.class]="cn(fieldInput, '[&::-webkit-search-cancel-button]:appearance-none')"
+      />
+      @if (value().length > 0 && !disabled()) {
+        <fast-button
+          variant="subtle"
+          size="small"
+          [iconOnly]="true"
+          className="-me-1.5"
+          [aria-label]="clearLabel()"
+          [icon]="closeIcon"
+          (clicked)="clear()"
+        />
+      }
+    </div>
+  `,
+})
+export class FastSearchInputComponent {
+  protected readonly cn = cn;
+  protected readonly fieldInput = fieldInput;
+  protected readonly searchIcon = Search;
+  protected readonly closeIcon = X;
+
+  private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
+
+  readonly value = model<string>("");
+  readonly placeholder = input<string | undefined>(undefined);
+  readonly clearLabel = input<string>("Clear search");
+  readonly size = input<FieldSize>("medium");
+  readonly disabled = input<boolean>(false);
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  readonly className = input<string>("");
+
+  readonly submitted = output<string>();
+  readonly blurred = output<FocusEvent>();
+
+  protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
+
+  protected onInput(event: Event): void {
+    this.value.set((event.target as HTMLInputElement).value);
+  }
+
+  protected clear(): void {
+    this.value.set("");
+    focusSoon(() => this.inputEl()?.nativeElement);
+  }
+}
+
+const EDITABLE_SIZE: Record<"small" | "medium" | "large", string> = {
+  small: "text-caption",
+  medium: "text-body",
+  large: "text-h4 font-semibold",
+};
+
+/**
+ * Seamless inline click-to-edit text confirming on Enter (Ctrl/Cmd+Enter for multiline) or blur,
+ * cancelling on Escape, auto-focusing & selecting on open, and restoring focus on exit.
+ */
+@Component({
+  selector: "fast-editable-text",
+  imports: [FastIconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    @if (editing()) {
+      @if (multiline()) {
+        <textarea
+          #editorEl
+          rows="3"
+          [attr.maxlength]="maxLength() ?? null"
+          [attr.aria-label]="inputLabel() ?? editLabel()"
+          [value]="draft()"
+          (input)="draft.set($any($event.target).value)"
+          (blur)="commit(false)"
+          (keydown)="onKeydown($event)"
+          [attr.class]="cn(fieldControl({ size: 'small' }), 'min-h-18 py-1.5', sizeClass(), className())"
+        ></textarea>
+      } @else {
+        <input
+          #editorEl
+          type="text"
+          [attr.maxlength]="maxLength() ?? null"
+          [attr.aria-label]="inputLabel() ?? editLabel()"
+          [value]="draft()"
+          (input)="draft.set($any($event.target).value)"
+          (blur)="commit(false)"
+          (keydown)="onKeydown($event)"
+          [attr.class]="cn(fieldControl({ size: size() === 'large' ? 'medium' : 'small' }), sizeClass(), className())"
+        />
+      }
+    } @else {
+      <button
+        #displayBtn
+        type="button"
+        [disabled]="disabled()"
+        [attr.aria-label]="(value() || placeholder()) + ' — ' + editLabel()"
+        (click)="startEdit()"
+        [attr.class]="
+          cn(
+            'group inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-sm border border-transparent px-1.5 py-0.5 text-start text-fg transition-colors not-disabled:hover:border-line not-disabled:hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-48',
+            sizeClass(),
+            !value() && 'text-fg-tertiary',
+            className()
+          )
+        "
+      >
+        <span class="truncate">{{ value() || placeholder() }}</span>
+        @if (!disabled()) {
+          <fast-icon
+            [icon]="pencilIcon"
+            className="size-3.5 shrink-0 text-fg-tertiary opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          />
+        }
+      </button>
+    }
+  `,
+})
+export class FastEditableTextComponent {
+  protected readonly cn = cn;
+  protected readonly fieldControl = fieldControl;
+  protected readonly pencilIcon = Pencil;
+  protected readonly editing = signal(false);
+  protected readonly draft = signal("");
+  private cancelled = false;
+
+  private readonly editorEl = viewChild<ElementRef<HTMLInputElement | HTMLTextAreaElement>>("editorEl");
+  private readonly displayBtn = viewChild<ElementRef<HTMLButtonElement>>("displayBtn");
+
+  readonly value = model<string>("");
+  readonly placeholder = input<string>("Click to edit");
+  readonly multiline = input<boolean>(false);
+  readonly size = input<"small" | "medium" | "large">("medium");
+  readonly allowEmpty = input<boolean>(false);
+  readonly maxLength = input<number | undefined>(undefined);
+  readonly disabled = input<boolean>(false);
+  readonly editLabel = input<string>("Edit value");
+  readonly inputLabel = input<string | undefined>(undefined);
+  readonly className = input<string>("");
+
+  protected readonly sizeClass = computed(() => EDITABLE_SIZE[this.size()]);
+
+  protected startEdit(): void {
+    if (this.disabled()) return;
+    this.cancelled = false;
+    this.draft.set(this.value());
+    this.editing.set(true);
+    focusSoon(() => {
+      const el = this.editorEl()?.nativeElement;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+      return null;
+    });
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.cancel();
+    } else if (event.key === "Enter" && (!this.multiline() || event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      this.commit(true);
+    }
+  }
+
+  protected commit(restore: boolean): void {
+    if (!this.editing() || this.cancelled) return;
+    const trimmed = this.draft().trim();
+    if (trimmed !== "" || this.allowEmpty()) {
+      this.value.set(this.draft());
+    }
+    this.editing.set(false);
+    if (restore) restoreFocus(this.displayBtn()?.nativeElement);
+  }
+
+  protected cancel(): void {
+    this.cancelled = true;
+    this.editing.set(false);
+    restoreFocus(this.displayBtn()?.nativeElement);
+  }
+}
