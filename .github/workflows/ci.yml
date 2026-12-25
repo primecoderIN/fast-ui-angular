@@ -1,4 +1,4 @@
-# Runs on every push to master and every pull request: formatting, typechecking, 6-entry APF build,
+# Runs on every push to master and every pull request: formatting, typechecking, 7-entry APF build,
 # docs & MCP integrity, tree-shaking bundle verification, unit/component/SSR suites, and Chromium Playwright WCAG AA.
 name: CI
 
@@ -31,7 +31,7 @@ jobs:
       - name: Format check
         run: npm run format:check
 
-      - name: Build 6 APF entries, CSS, and fonts
+      - name: Build 7 APF entries, CSS, fonts, and schematics
         run: npm run build
 
       - name: Build MCP catalog and server
@@ -60,5 +60,5 @@ jobs:
 
       - name: Verify npm pack outputs
         run: |
-          npm pack --dry-run ./dist/fast-ui
+          (cd dist/fast-ui && npm pack --dry-run)
           npm pack --dry-run -w mcp --ignore-scripts
