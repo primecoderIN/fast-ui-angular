@@ -26,7 +26,8 @@ jobs:
           node-version: 24
           cache: npm
 
-      - run: npm ci
+      # Use npm install instead of npm ci to avoid npm 11 cross-OS optional @emnapi/wasm32 lockfile mismatches.
+      - run: npm install --no-audit --no-fund
 
       - name: Format check
         run: npm run format:check
