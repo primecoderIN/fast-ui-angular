@@ -2,7 +2,20 @@
 // runtime theming, 161 tokens, icons, and pure helpers. Zero optional peer dependencies (`@angular/forms`, `@tiptap/*`).
 
 export { FastDesignSystemProviderComponent } from "./provider/design-system-provider.component";
-export { FAST_UI_CONFIG, FastUiThemeService, provideFastUi, type FastUiConfig } from "./provider/design-system.service";
+export {
+  FAST_UI_CONFIG,
+  FAST_UI_CONFIG_OVERRIDES,
+  FastUiThemeService,
+  provideFastUi,
+  provideFastUiDefaults,
+  provideFastUiDensity,
+  provideFastUiLabels,
+  provideFastUiLocale,
+  type ConfirmDialogLabels,
+  type FastUiComponentDefaults,
+  type FastUiConfig,
+  type FastUiGlobalLabels,
+} from "./provider/design-system.service";
 export { FastAppToasterComponent } from "./provider/app-toaster.component";
 export {
   ENGLISH_TOAST_LABELS,
@@ -54,7 +67,7 @@ export {
 } from "./utils/field-styles";
 export type { FieldOrientation, FieldSize } from "./utils/field-types";
 export { toErrorText } from "./utils/error-message";
-export type { TextDirection, ThemeMode, ThemePreference } from "./types/direction";
+export type { TextDirection, ThemeMode, ThemePreference, UiDensity } from "./types/direction";
 export type { ToneName } from "./types/tone";
 
 export { hexToHsv, hsvToHex, parseHex, type Hsv } from "./helpers/color-value";

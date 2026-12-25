@@ -272,3 +272,26 @@
 .fast-scroll-area::-webkit-scrollbar-thumb:hover {
   background-color: var(--fast-fg-tertiary);
 }
+
+/* Global UI density scaling controlled by provideFastUi({ density }) / <fast-design-system-provider [density]> */
+:root[data-density="compact"] {
+  --fast-text-body: 0.875rem;
+  --fast-text-body-sm: 0.8125rem;
+  --fast-size-header: 3rem;
+}
+
+:root[data-density="compact"] table th,
+:root[data-density="compact"] table td {
+  padding-block: 0.375rem;
+}
+
+:root[data-density="spacious"] {
+  --fast-text-body: 1rem;
+  --fast-text-body-sm: 0.9375rem;
+  --fast-size-header: 4rem;
+}
+
+:root[data-density="spacious"] table th,
+:root[data-density="spacious"] table td {
+  padding-block: 0.875rem;
+}

@@ -470,8 +470,14 @@ export class FastCalendarComponent {
   readonly value = model<string | DateRangeValue | null>(null);
   readonly min = input<string | undefined>(undefined);
   readonly max = input<string | undefined>(undefined);
-  readonly labels = input<CalendarLabels>(ENGLISH_CALENDAR_LABELS);
-  readonly locale = input<Locale>(enUS);
+  readonly labelsInput = input<CalendarLabels | undefined>(undefined, { alias: "labels" });
+  readonly localeInput = input<Locale | undefined>(undefined, { alias: "locale" });
+  protected readonly labels = computed<CalendarLabels>(() => ({
+    ...ENGLISH_CALENDAR_LABELS,
+    ...this.theme.labels().picker,
+    ...this.labelsInput(),
+  }));
+  protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.theme.locale() ?? enUS);
   readonly defaultMonth = input<string | undefined>(undefined);
   readonly compact = input<boolean>(false);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -708,6 +714,7 @@ export class FastCalendarComponent {
   `,
 })
 export class FastDateRangePickerComponent {
+  private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly fieldControl = fieldControl;
@@ -724,7 +731,8 @@ export class FastDateRangePickerComponent {
   readonly max = input<string | undefined>(undefined);
   readonly placeholder = input<string | undefined>(undefined);
   readonly labels = input<DateRangePickerLabels>(ENGLISH_RANGE_LABELS);
-  readonly locale = input<Locale>(enUS);
+  readonly localeInput = input<Locale | undefined>(undefined, { alias: "locale" });
+  protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.theme.locale() ?? enUS);
   readonly size = input<FieldSize>("medium");
   readonly disabled = input<boolean>(false);
   readonly invalid = input<boolean>(false);
@@ -927,6 +935,7 @@ export class FastDateRangePickerComponent {
   `,
 })
 export class FastDateTimePickerComponent {
+  private readonly theme = inject(FastUiThemeService);
   private readonly platformId = inject(PLATFORM_ID);
 
   protected readonly cn = cn;
@@ -952,8 +961,14 @@ export class FastDateTimePickerComponent {
   readonly showNow = input<boolean>(true);
   readonly display = input<"full" | "dayMonth">("full");
   readonly placeholder = input<string | undefined>(undefined);
-  readonly labels = input<DateTimePickerLabels>(ENGLISH_PICKER_LABELS);
-  readonly locale = input<Locale>(enUS);
+  readonly labelsInput = input<DateTimePickerLabels | undefined>(undefined, { alias: "labels" });
+  readonly localeInput = input<Locale | undefined>(undefined, { alias: "locale" });
+  protected readonly labels = computed<DateTimePickerLabels>(() => ({
+    ...ENGLISH_PICKER_LABELS,
+    ...this.theme.labels().picker,
+    ...this.labelsInput(),
+  }));
+  protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.theme.locale() ?? enUS);
   readonly disabled = input<boolean>(false);
   readonly invalid = input<boolean>(false);
   readonly size = input<FieldSize>("medium");
@@ -1194,7 +1209,9 @@ export class FastDateInputComponent {
   readonly showCalendar = input<boolean>(true);
   readonly clearable = input<boolean>(false);
   readonly labels = input<DateInputLabels>(ENGLISH_DATE_INPUT_LABELS);
-  readonly locale = input<Locale>(enUS);
+  readonly localeInput = input<Locale | undefined>(undefined, { alias: "locale" });
+  private readonly themeForLocale = inject(FastUiThemeService);
+  protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.themeForLocale.locale() ?? enUS);
   readonly disabled = input<boolean>(false);
   readonly invalid = input<boolean>(false);
   readonly required = input<boolean>(false);
@@ -1909,7 +1926,9 @@ export class FastMonthPickerComponent {
   readonly min = input<string | undefined>(undefined);
   readonly max = input<string | undefined>(undefined);
   readonly defaultYear = input<number | undefined>(undefined);
-  readonly locale = input<Locale>(enUS);
+  readonly localeInput = input<Locale | undefined>(undefined, { alias: "locale" });
+  private readonly themeForMonth = inject(FastUiThemeService);
+  protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.themeForMonth.locale() ?? enUS);
   readonly labels = input<MonthPickerLabels>(ENGLISH_MONTH_PICKER_LABELS);
   readonly disabled = input<boolean>(false);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });

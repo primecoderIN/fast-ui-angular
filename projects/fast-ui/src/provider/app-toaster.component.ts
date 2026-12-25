@@ -15,6 +15,7 @@ import { FastIconComponent } from "../icons/icon.component";
 import type { FastIconNode } from "../icons/icons";
 import { cn } from "../utils/cn";
 import { restoreFocus } from "../utils/first-field";
+import { FastUiThemeService } from "./design-system.service";
 import {
   ENGLISH_TOAST_LABELS,
   FastUiToastService,
@@ -105,6 +106,7 @@ const BRAND_TONE = {
 })
 export class FastAppToasterComponent {
   protected readonly toastService = inject(FastUiToastService);
+  private readonly themeService = inject(FastUiThemeService);
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
@@ -117,11 +119,12 @@ export class FastAppToasterComponent {
   readonly labels = input<ToastLabelsInput | undefined>(undefined);
 
   protected readonly resolvedLabels = computed<ToastLabels>(() => {
+    const globalToast = this.themeService.labels().toast;
     const inputLabels = this.labels();
     return {
-      titles: { ...ENGLISH_TOAST_LABELS.titles, ...inputLabels?.titles },
-      dismiss: inputLabels?.dismiss ?? ENGLISH_TOAST_LABELS.dismiss,
-      region: inputLabels?.region ?? ENGLISH_TOAST_LABELS.region,
+      titles: { ...ENGLISH_TOAST_LABELS.titles, ...globalToast?.titles, ...inputLabels?.titles },
+      dismiss: inputLabels?.dismiss ?? globalToast?.dismiss ?? ENGLISH_TOAST_LABELS.dismiss,
+      region: inputLabels?.region ?? globalToast?.region ?? ENGLISH_TOAST_LABELS.region,
     };
   });
 
