@@ -1,5 +1,14 @@
 export type ExportKind = "component" | "directive" | "service" | "signal" | "function" | "type" | "constant";
 
+export interface MemberDoc {
+  name: string;
+  kind: "input" | "model" | "output";
+  type: string;
+  required: boolean;
+  default?: string;
+  description: string;
+}
+
 export interface ExportDoc {
   name: string;
   selector?: string;
@@ -8,13 +17,27 @@ export interface ExportDoc {
   source: string;
   kind: ExportKind;
   description: string;
+  members?: MemberDoc[];
+  signatures?: string[];
+  declaration?: string;
+  relatedTypes?: string[];
 }
 
 export interface TokenDoc {
   name: string;
   cssVariable: string;
+  group: string;
+  utilities: string[];
   light?: string;
   dark?: string;
+  rtl?: string;
+  description?: string;
+}
+
+export interface GuideDoc {
+  topic: string;
+  title: string;
+  content: string;
 }
 
 export interface Catalog {
@@ -23,4 +46,5 @@ export interface Catalog {
   entries: { entry: string; importPath: string }[];
   exports: ExportDoc[];
   tokens: TokenDoc[];
+  guides: GuideDoc[];
 }

@@ -1,7 +1,73 @@
 # @primecoderin/fast-ui-angular-mcp
 
-MCP server serving component exports, selectors, design tokens, and setup instructions for `@primecoderin/fast-ui-angular`.
+An [MCP](https://modelcontextprotocol.io) server that teaches coding assistants (Claude Code, Cursor, VS Code
+Copilot, Windsurf, and any MCP client) how to use **@primecoderin/fast-ui-angular**: what to import from each of its
+six Angular Package Format entries, every component's selector and Signal inputs/models/outputs, all 29 `/signals`
+primitives, all 161 `--fast-*` design tokens, and all 22 guides. Everything it serves is generated from the
+library's TypeScript source and `docs/`, so it matches the version it ships with.
+
+## Add it to your assistant
+
+It runs via `npx`; nothing to install in your Angular app.
+
+**Claude Code**
 
 ```bash
-npx -y @primecoderin/fast-ui-angular-mcp
+claude mcp add fast-ui-angular -- npx -y @primecoderin/fast-ui-angular-mcp
 ```
+
+**Cursor** (`.cursor/mcp.json`) and **Windsurf** (`~/.codeium/windsurf/mcp_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "fast-ui-angular": {
+      "command": "npx",
+      "args": ["-y", "@primecoderin/fast-ui-angular-mcp"]
+    }
+  }
+}
+```
+
+**VS Code** (`.vscode/mcp.json`)
+
+```json
+{
+  "servers": {
+    "fast-ui-angular": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@primecoderin/fast-ui-angular-mcp"]
+    }
+  }
+}
+```
+
+Then ask your assistant, for example: "Add a filter drawer with a status select to this standalone Angular component
+using fast-ui-angular", or "Theme the app for tenant Acme with primary #6d28d9 and 10px corners".
+
+## What it offers
+
+| Tool                       | Answers                                                                                                                                      |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_overview`             | What the library is, how to install and configure `provideFastUi`, its 6 APF entries, and how to use these tools.                            |
+| `list_exports`             | Every component, signal primitive, service, directive, function, type and constant, with selector and entry import path.                     |
+| `get_export`               | One export in full: import statement, selector, description, Signal `input()` / `model()` / `output()` members with types and defaults.      |
+| `list_tokens`              | All 161 `--fast-*` design tokens with group, light, dark and right-to-left values and the Tailwind CSS 4 utilities that read each token.     |
+| `list_guides`, `get_guide` | All 22 Markdown guides (getting started, SSR & zoneless, theming, forms, signals, charts, customization, testing, accessibility, FAQ, etc.). |
+| `search_docs`              | Keyword search across exports, guides and design tokens.                                                                                     |
+
+Every tool is read-only and works offline. All guides are also exposed as MCP resources
+(`fast-ui://guides/<topic>`).
+
+## Develop
+
+From the repository root: `npm run mcp:build` writes `mcp/catalog.json` from the library's source and `docs/` and
+compiles the server to `mcp/dist/`. `npm test` builds it and runs its tests (`tests/unit/mcp*.test.ts`), including
+a stdio MCP client integration test. Inspect it interactively with the MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector node mcp/dist/server.js
+```
+
+Publish with `npm publish -w mcp --access public` using the same version as `@primecoderin/fast-ui-angular`.

@@ -1,86 +1,311 @@
-// Generates docs/components.md, llms.txt, and llms-full.txt from mcp/catalog.json.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Generates docs/components.md, llms.txt, and llms-full.txt from mcp/catalog.json and docs/*.md.
+//
+//   node scripts/generate-docs.mjs          write the three generated files
+//   node scripts/generate-docs.mjs --check  fail without writing if any file is out of date
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const ROOT = path.join(import.meta.dirname, "..");
-const catalog = JSON.parse(readFileSync(path.join(ROOT, "mcp", "catalog.json"), "utf8"));
+const CHECK = process.argv.includes("--check");
+const read = (file) => readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/g, "\n");
+
+const catalog = JSON.parse(read("mcp/catalog.json"));
+const libPkg = JSON.parse(read("projects/fast-ui/package.json"));
 const PACKAGE = catalog.package;
+const REPOSITORY = libPkg.repository.url.replace(/^git\+/, "").replace(/\.git$/, "");
+const HOMEPAGE = libPkg.homepage;
+const onGitHub = (file) => `${REPOSITORY}/blob/master/${file}`;
+
+/** All guides in docs/ in reading order, each paired with its one-line summary for llms.txt. */
+const GUIDES = [
+  [
+    "getting-started",
+    "Install, import styles.css and Inter font, configure provideFastUi and <fast-design-system-provider>; optional peers per entry.",
+  ],
+  ["ssr", "Angular SSR (@angular/ssr), hydration safety, zoneless change detection, and avoiding theme flash."],
+  [
+    "theming",
+    "Brand colours (createTheme), fonts, dark mode, white-label tenants, CSP nonce, and apps running their own Tailwind CSS 4.",
+  ],
+  [
+    "conventions",
+    "Selectors (fast-*), class names (Fast*Component), model() two-way bindings, aria-label, className and no built-in text.",
+  ],
+  [
+    "design-principles",
+    "Angular CDK + Signals + Tailwind CSS 4 tokens, CVA variants, data-* states, presentation only and responsive behaviour.",
+  ],
+  [
+    "customization",
+    "Styling a component: theme, CSS variables, className + cn(), CVA variants, data-* states and composing.",
+  ],
+  ["icons", "Lucide icons, FastIconComponent (<fast-icon>), FAST_ICONS, and flipping directional icons in RTL."],
+  [
+    "typescript",
+    "Signal input/model types, strictTemplates, exactOptionalPropertyTypes, typed Reactive Forms and token types.",
+  ],
+  ["forms", "Plain Signal fields in the main entry, and 28 Reactive Forms & ControlValueAccessor fields in /forms."],
+  [
+    "dates-files-data",
+    "Calendar, date range, date and time pickers, file upload, tables, trees, timelines and carousel.",
+  ],
+  ["charts", "The /charts entry: 6 pure SVG accessible charts with zero extra chart peer dependencies."],
+  [
+    "advanced-components",
+    "Command palette, resizable panels, transfer list, cascader, tree select, mentions, tour, QR code and TipTap rich text editor.",
+  ],
+  ["signals", "The /signals entry: 29 zero-dependency, SSR-safe Angular Signal primitives and 2 template directives."],
+  [
+    "layout-and-navigation",
+    "Stack, grid, container, app shell, side nav, menus, toolbars, tabs, breadcrumbs, accordion and stepper.",
+  ],
+  [
+    "internationalization",
+    "Translating labels, right to left (@angular/cdk/bidi), locales for numbers and dates, and fonts.",
+  ],
+  ["testing", "Testing Angular apps with Playwright locators and Vitest + Angular TestBed."],
+  ["accessibility", "What is built in, how Light/Dark/RTL WCAG AA is verified, and honest limits."],
+  ["browser-support", "Supported browsers (Tailwind CSS 4 floor), Angular 19–22 peer support and FESM2022 output."],
+  ["architecture", "Repository structure, 6 APF entries, tree-shaking, build outputs and generated files."],
+  [
+    "faq",
+    "Troubleshooting: missing styles, Tailwind tokens, SSR, zoneless, optional peer dependencies and tree-shaking.",
+  ],
+  ["ai-assistants", "The offline MCP server (@primecoderin/fast-ui-angular-mcp), llms.txt and llms-full.txt."],
+  ["releasing", "Semantic versioning rules and publish steps for maintainers."],
+];
+
+const guideSource = (topic) => read(`docs/${topic}.md`);
+const titleOf = (markdown) => markdown.match(/^# (.+)\n/)?.[1].trim() ?? "";
+const guideTitle = new Map(GUIDES.map(([topic]) => [topic, titleOf(guideSource(topic))]));
+
+const oneLine = (text) => (text ?? "").replace(/\s+/g, " ").trim();
+const firstSentence = (text) => {
+  const flat = oneLine(text);
+  const end = flat.search(/(?<!\be\.g|\bi\.e)\.(\s|$)/);
+  return end === -1 ? flat : flat.slice(0, end + 1);
+};
+const cell = (text) => oneLine(text).replaceAll("|", "\\|");
+const code = (text) => `\`${oneLine(text).replaceAll("`", "'").replaceAll("|", "\\|")}\``;
+
+// ---------------------------------------------------------------- docs/components.md
+
+const ENTRY_TITLES = {
+  main: `Main entry: \`${PACKAGE}\``,
+  forms: `Reactive Forms & CVA fields: \`${PACKAGE}/forms\``,
+  charts: `Pure SVG charts: \`${PACKAGE}/charts\``,
+  editor: `Rich text editor: \`${PACKAGE}/editor\``,
+  "editor-forms": `Rich text Reactive Forms field: \`${PACKAGE}/editor-forms\``,
+  signals: `Angular Signal primitives: \`${PACKAGE}/signals\``,
+};
 
 const components = catalog.exports.filter((e) => e.kind === "component");
 const signals = catalog.exports.filter((e) => e.kind === "signal");
-const services = catalog.exports.filter((e) => e.kind === "service" || e.kind === "directive");
+const servicesAndDirectives = catalog.exports.filter((e) => e.kind === "service" || e.kind === "directive");
+const functionsAndConstants = catalog.exports.filter((e) => e.kind === "function" || e.kind === "constant");
+const byName = (a, b) => a.name.localeCompare(b.name);
 
-const byEntry = (entry) => components.filter((c) => c.entry === entry);
+const membersTable = (members) => {
+  if (!members || members.length === 0) return "This component takes no inputs.\n";
+  const lines = ["| Binding | Kind | Type | Default | Description |", "| --- | --- | --- | --- | --- |"];
+  for (const m of members) {
+    const binding = m.kind === "model" ? `[(${m.name})]` : m.kind === "output" ? `(${m.name})` : `[${m.name}]`;
+    lines.push(
+      `| \`${binding}\`${m.required ? " *" : ""} | ${m.kind} | ${code(m.type)} | ${m.default ? code(m.default) : ""} | ${cell(m.description)} |`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
+};
 
-const tableOf = (items) =>
+const componentSection = (c) =>
   [
-    "| Export | Selector | Import | Description |",
+    `### ${c.name}`,
+    "",
+    c.selector ? `Selector: \`<${c.selector}>\`` : "",
+    "",
+    oneLine(c.description) || "_Standalone Angular component._",
+    "",
+    `\`\`\`ts\n${c.import}\n\`\`\``,
+    "",
+    membersTable(c.members ?? []),
+  ]
+    .filter((line, idx, arr) => !(line === "" && arr[idx - 1] === ""))
+    .join("\n");
+
+const componentsIndex = () => {
+  const lines = [];
+  for (const { entry } of catalog.entries) {
+    const inEntry = components.filter((c) => c.entry === entry).toSorted(byName);
+    if (inEntry.length === 0) continue;
+    lines.push(
+      `**${ENTRY_TITLES[entry]} (${inEntry.length})**`,
+      "",
+      inEntry.map((c) => `[${c.name}](#${c.name.toLowerCase()})`).join(" · "),
+      "",
+    );
+  }
+  return lines.join("\n");
+};
+
+const componentsReference = () => {
+  const parts = [];
+  for (const { entry } of catalog.entries) {
+    const inEntry = components.filter((c) => c.entry === entry).toSorted(byName);
+    if (inEntry.length === 0) continue;
+    parts.push(`## ${ENTRY_TITLES[entry]}`, "");
+    parts.push(...inEntry.map(componentSection));
+  }
+  return parts.join("\n");
+};
+
+const summaryTable = (items) =>
+  [
+    "| Export | Kind | Selector / Entry | What it is |",
     "| --- | --- | --- | --- |",
-    ...items.map(
-      (i) =>
-        `| \`${i.name}\` | ${i.selector ? `\`<${i.selector}>\`` : "—"} | \`${i.entry === "main" ? PACKAGE : `${PACKAGE}/${i.entry}`}\` | ${(i.description || "—").replace(/\|/g, "\\|").replace(/\s+/g, " ")} |`,
-    ),
+    ...items
+      .toSorted((a, b) => a.entry.localeCompare(b.entry) || a.name.localeCompare(b.name))
+      .map(
+        (e) =>
+          `| \`${e.name}\` | ${e.kind} | ${e.selector ? `\`<${e.selector}>\` (\`${e.entry}\`)` : `\`${e.entry}\``} | ${cell(firstSentence(e.description) || "—")} |`,
+      ),
   ].join("\n");
+
+const refNote = `A star (\`*\`) after a binding means it is required. \`[(name)]\` marks a two-way Angular \`model()\` binding (also usable as \`[name]\` + \`(nameChange)\`), \`[name]\` an \`input()\`, and \`(name)\` an \`output()\`. User-facing strings always arrive through inputs (see [Prop conventions](conventions.md)).`;
 
 const componentsMd = `# Components & Signal Primitives
 
-<!-- Generated by scripts/generate-docs.mjs. Do not edit by hand. -->
+<!-- Generated by scripts/generate-docs.mjs (npm run docs) from the source's doc comments. Do not edit by hand. -->
 
-\`${PACKAGE}\` ${catalog.version}: **${components.length} components** and **${signals.length} signal primitives** across 6 modular entries.
+\`${PACKAGE}\` ${catalog.version}: **${components.length} components** and **${signals.length} signal primitives** across 6 modular Angular Package Format entries. ${refNote}
 
-## Main entry (\`${PACKAGE}\` — ${byEntry("main").length} components)
-
-${tableOf(byEntry("main"))}
-
-## Reactive Forms (\`${PACKAGE}/forms\` — ${byEntry("forms").length} components)
-
-${tableOf(byEntry("forms"))}
-
-## Pure SVG Charts (\`${PACKAGE}/charts\` — ${byEntry("charts").length} components)
-
-${tableOf(byEntry("charts"))}
-
-## Rich Text Editor (\`${PACKAGE}/editor\` & \`${PACKAGE}/editor-forms\` — ${byEntry("editor").length + byEntry("editor-forms").length} components)
-
-${tableOf([...byEntry("editor"), ...byEntry("editor-forms")])}
-
+${componentsIndex()}
+${componentsReference()}
 ## Signal Primitives (\`${PACKAGE}/signals\` — ${signals.length} utilities)
 
-${tableOf(signals)}
+${summaryTable(signals)}
 
 ## Services & Directives
 
-${tableOf(services)}
+${summaryTable(servicesAndDirectives)}
+
+## Functions & Constants
+
+${summaryTable(functionsAndConstants)}
+
+For exported TypeScript interfaces and live interactive lookups, use the [MCP server](ai-assistants.md) or browse the [Full Playground](${HOMEPAGE}#playground/all).
 `;
+
+// ---------------------------------------------------------------- llms.txt
+
+const RULES = `- Import from \`${PACKAGE}\`. Reactive Forms / CVA fields come from \`${PACKAGE}/forms\`, pure SVG charts from \`${PACKAGE}/charts\`, the TipTap rich text editor from \`${PACKAGE}/editor\` and \`${PACKAGE}/editor-forms\`, and 29 SSR-safe Signal primitives from \`${PACKAGE}/signals\`. Plain Signal fields (\`FastTextFieldComponent\`, \`FastSelectFieldComponent\`, ...) live in the main entry and need no \`@angular/forms\`.
+- Import \`${PACKAGE}/styles.css\` once in global \`styles.css\` (or \`${PACKAGE}/foundation.css\` when running your own Tailwind CSS 4). Configure defaults with \`provideFastUi({ themeMode: "light", direction: "ltr" })\` and wrap the root template in \`<fast-design-system-provider>\`.
+- Every component is standalone, \`ChangeDetectionStrategy.OnPush\`, Signal-driven (\`input()\`, \`model()\`, \`output()\`), zoneless-ready, SSR-safe and tree-shakable (\`sideEffects: ["**/*.css"]\`).
+- Components hold no text of their own: pass translated strings through \`label\`, \`hint\`, \`errorMessage\`, \`title\` or \`labels\`. Give icon-only controls an \`aria-label\`.
+- Bindings follow \`[(value)]\`, \`[(checked)]\`, \`[(open)]\`, \`[(pressed)]\`, \`[className]\` and \`aria-label\`. Buttons emit \`(clicked)\`.
+- Style with design-token utilities (\`bg-primary\`, \`text-fg-secondary\`, \`border-line\`), never raw hex values or Tailwind's default palette (\`bg-red-500\`, \`text-lg\`).
+- Never invent selectors or inputs: check \`docs/components.md\` or call the MCP server's \`get_export\`.`;
 
 const llmsTxt = `# ${PACKAGE}
 
-> Accessible Angular 19-22 design system on Angular CDK, Signals, and Tailwind CSS 4: ${catalog.tokens.length} design tokens (light, dark, RTL, runtime tenant branding), ${components.length} standalone components, and ${signals.length} SSR-safe signal primitives across 6 entries.
+> Accessible Angular 19–22 design system on Angular CDK, Angular Signals and Tailwind CSS 4: ${catalog.tokens.length} design tokens (light, dark, RTL, runtime tenant branding), ${components.length} standalone components and ${signals.length} SSR-safe signal primitives across 6 APF entries. Version ${catalog.version}.
 
-## Rules
+Things to know before writing code with it:
 
-- Import \`${PACKAGE}/styles.css\` once in \`styles.css\` (or \`${PACKAGE}/foundation.css\` when using your own Tailwind CSS 4).
-- Configure defaults with \`provideFastUi({ themeMode: "light", direction: "ltr" })\` or wrap your root template in \`<fast-design-system-provider>\`.
-- Components use Angular Signals (\`input()\`, \`model()\`, \`output()\`), \`ChangeDetectionStrategy.OnPush\`, and work zoneless and under Angular SSR.
-- Main entry exports plain controlled components (\`[(value)]\`, \`[(checked)]\`, \`[(open)]\`); \`/forms\` adds 28 Angular Reactive Forms \`Form*Field\` wrappers; \`/charts\` ships 6 pure SVG charts; \`/editor\` and \`/editor-forms\` wrap TipTap; \`/signals\` ships 29 SSR-safe signal primitives.
-- Style with design tokens (\`bg-primary\`, \`text-fg-secondary\`, \`border-line\`), never raw hex values or Tailwind's default palette.
+${RULES}
+
+These files are plain Markdown and ship inside the npm package (\`node_modules/${PACKAGE}/llms.txt\`, with all guides under \`docs/\`). \`llms-full.txt\` combines every guide, all ${catalog.tokens.length} tokens and the full component reference into one file.
+
+## Guides
+
+${GUIDES.map(([topic, description]) => `- [${guideTitle.get(topic)}](docs/${topic}.md): ${description}`).join("\n")}
 
 ## Reference
 
-- [Components & Signals Reference](docs/components.md)
-- [Full Documentation](llms-full.txt)
-- [Roadmap](ROADMAP.md)
-- [Changelog](CHANGELOG.md)
+- [Website](${HOMEPAGE}): package overview, features and live preview.
+- [Full 166-Component Playground](${HOMEPAGE}#playground/all): every component and signal running live in Light, Dark, RTL and custom tenant themes.
+- [Components & Signal Primitives](docs/components.md): every component with its selector, import and inputs/models/outputs.
+- [Everything in one file](llms-full.txt): all guides, tokens and component reference combined.
+
+## Optional
+
+- [MCP server](${onGitHub("mcp/README.md")}): offline stdio MCP server (\`@primecoderin/fast-ui-angular-mcp\`) for looking up selectors, inputs, signals, tokens and guides on demand.
+- [Changelog](CHANGELOG.md): what changed in each version.
+- [Roadmap](${onGitHub("ROADMAP.md")}): what is planned next.
+- [Contributing](${onGitHub("CONTRIBUTING.md")}): developing the repository itself.
 `;
 
-const llmsFull = `${llmsTxt}\n\n---\n\n${componentsMd}\n\n---\n\n# Design Tokens (${catalog.tokens.length})\n\n${catalog.tokens
-  .map((t) => `- \`${t.cssVariable}\`: light \`${t.light ?? ""}\`${t.dark ? `, dark \`${t.dark}\`` : ""}`)
-  .join("\n")}\n`;
+// ---------------------------------------------------------------- llms-full.txt
+
+const inline = (markdown) =>
+  markdown
+    .replace(/\[([^\]]+)\]\(components\.md(?:#[a-z0-9-]+)?\)/g, "$1 (the Components reference below)")
+    .replace(/\[([^\]]+)\]\(([a-z-]+)\.md(?:#[a-z0-9-]+)?\)/g, (_match, text, topic) =>
+      guideTitle.has(topic) ? `${text} (the "${guideTitle.get(topic)}" section)` : text,
+    )
+    .replace(/\[([^\]]+)\]\(\.\.\/[^)]+\)/g, "$1");
+
+const tokenLines = catalog.tokens.map(
+  (t) =>
+    `- \`${t.cssVariable}\` (${t.group || "token"})${t.utilities?.length ? `: ${t.utilities.join(", ")}` : ""}${t.light ? `. Light \`${t.light}\`${t.dark ? `, dark \`${t.dark}\`` : ""}${t.rtl ? `, RTL \`${t.rtl}\`` : ""}` : ""}`,
+);
+
+const llmsFull = `# ${PACKAGE} ${catalog.version}: full documentation
+
+> Accessible Angular 19–22 design system on Angular CDK, Signals and Tailwind CSS 4. This file holds all ${GUIDES.length} guides, all ${catalog.tokens.length} design tokens and the complete ${components.length}-component / ${signals.length}-signal reference in one document.
+
+${RULES}
+
+${GUIDES.map(([topic]) => inline(guideSource(topic).trim())).join("\n\n---\n\n")}
+
+---
+
+# Design tokens (${catalog.tokens.length})
+
+The CSS custom properties configurable through \`createTheme\` and the Tailwind CSS 4 utilities that read them.
+
+${tokenLines.join("\n")}
+
+---
+
+# Components & Signal Primitives reference
+
+${refNote.replace("(see [Prop conventions](conventions.md))", '(see the "Prop conventions" section)')}
+
+${componentsReference()}
+## Signal Primitives (${signals.length})
+
+${summaryTable(signals)}
+
+## Services & Directives
+
+${summaryTable(servicesAndDirectives)}
+
+## Functions & Constants
+
+${summaryTable(functionsAndConstants)}
+`;
+
+// ---------------------------------------------------------------- write or check
 
 mkdirSync(path.join(ROOT, "docs"), { recursive: true });
-writeFileSync(path.join(ROOT, "docs", "components.md"), `${componentsMd.trim()}\n`);
-writeFileSync(path.join(ROOT, "llms.txt"), `${llmsTxt.trim()}\n`);
-writeFileSync(path.join(ROOT, "llms-full.txt"), `${llmsFull.trim()}\n`);
-console.log(
-  `Generated docs/components.md (${components.length} components, ${signals.length} signals), llms.txt, llms-full.txt`,
-);
+const FILES = [
+  ["docs/components.md", componentsMd],
+  ["llms.txt", llmsTxt],
+  ["llms-full.txt", llmsFull],
+];
+
+let stale = 0;
+for (const [file, content] of FILES) {
+  const text = `${content.trim()}\n`;
+  const target = path.join(ROOT, file);
+  if (CHECK) {
+    if (!existsSync(target) || readFileSync(target, "utf8").replace(/\r\n/g, "\n") !== text) {
+      console.error(`${file} is out of date: run \`npm run docs\``);
+      stale++;
+    }
+  } else {
+    writeFileSync(target, text);
+    console.log(`${file}: ${Math.round(text.length / 1024)} KB`);
+  }
+}
+if (stale > 0) process.exit(1);

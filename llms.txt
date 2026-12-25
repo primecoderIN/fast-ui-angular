@@ -1,18 +1,54 @@
 # @primecoderin/fast-ui-angular
 
-> Accessible Angular 19-22 design system on Angular CDK, Signals, and Tailwind CSS 4: 161 design tokens (light, dark, RTL, runtime tenant branding), 166 standalone components, and 29 SSR-safe signal primitives across 6 entries.
+> Accessible Angular 19–22 design system on Angular CDK, Angular Signals and Tailwind CSS 4: 161 design tokens (light, dark, RTL, runtime tenant branding), 166 standalone components and 29 SSR-safe signal primitives across 6 APF entries. Version 1.0.0.
 
-## Rules
+Things to know before writing code with it:
 
-- Import `@primecoderin/fast-ui-angular/styles.css` once in `styles.css` (or `@primecoderin/fast-ui-angular/foundation.css` when using your own Tailwind CSS 4).
-- Configure defaults with `provideFastUi({ themeMode: "light", direction: "ltr" })` or wrap your root template in `<fast-design-system-provider>`.
-- Components use Angular Signals (`input()`, `model()`, `output()`), `ChangeDetectionStrategy.OnPush`, and work zoneless and under Angular SSR.
-- Main entry exports plain controlled components (`[(value)]`, `[(checked)]`, `[(open)]`); `/forms` adds 28 Angular Reactive Forms `Form*Field` wrappers; `/charts` ships 6 pure SVG charts; `/editor` and `/editor-forms` wrap TipTap; `/signals` ships 29 SSR-safe signal primitives.
-- Style with design tokens (`bg-primary`, `text-fg-secondary`, `border-line`), never raw hex values or Tailwind's default palette.
+- Import from `@primecoderin/fast-ui-angular`. Reactive Forms / CVA fields come from `@primecoderin/fast-ui-angular/forms`, pure SVG charts from `@primecoderin/fast-ui-angular/charts`, the TipTap rich text editor from `@primecoderin/fast-ui-angular/editor` and `@primecoderin/fast-ui-angular/editor-forms`, and 29 SSR-safe Signal primitives from `@primecoderin/fast-ui-angular/signals`. Plain Signal fields (`FastTextFieldComponent`, `FastSelectFieldComponent`, ...) live in the main entry and need no `@angular/forms`.
+- Import `@primecoderin/fast-ui-angular/styles.css` once in global `styles.css` (or `@primecoderin/fast-ui-angular/foundation.css` when running your own Tailwind CSS 4). Configure defaults with `provideFastUi({ themeMode: "light", direction: "ltr" })` and wrap the root template in `<fast-design-system-provider>`.
+- Every component is standalone, `ChangeDetectionStrategy.OnPush`, Signal-driven (`input()`, `model()`, `output()`), zoneless-ready, SSR-safe and tree-shakable (`sideEffects: ["**/*.css"]`).
+- Components hold no text of their own: pass translated strings through `label`, `hint`, `errorMessage`, `title` or `labels`. Give icon-only controls an `aria-label`.
+- Bindings follow `[(value)]`, `[(checked)]`, `[(open)]`, `[(pressed)]`, `[className]` and `aria-label`. Buttons emit `(clicked)`.
+- Style with design-token utilities (`bg-primary`, `text-fg-secondary`, `border-line`), never raw hex values or Tailwind's default palette (`bg-red-500`, `text-lg`).
+- Never invent selectors or inputs: check `docs/components.md` or call the MCP server's `get_export`.
+
+These files are plain Markdown and ship inside the npm package (`node_modules/@primecoderin/fast-ui-angular/llms.txt`, with all guides under `docs/`). `llms-full.txt` combines every guide, all 161 tokens and the full component reference into one file.
+
+## Guides
+
+- [Getting started](docs/getting-started.md): Install, import styles.css and Inter font, configure provideFastUi and <fast-design-system-provider>; optional peers per entry.
+- [SSR and zoneless](docs/ssr.md): Angular SSR (@angular/ssr), hydration safety, zoneless change detection, and avoiding theme flash.
+- [Theme, branding and tokens](docs/theming.md): Brand colours (createTheme), fonts, dark mode, white-label tenants, CSP nonce, and apps running their own Tailwind CSS 4.
+- [Prop conventions](docs/conventions.md): Selectors (fast-*), class names (Fast*Component), model() two-way bindings, aria-label, className and no built-in text.
+- [Design principles](docs/design-principles.md): Angular CDK + Signals + Tailwind CSS 4 tokens, CVA variants, data-* states, presentation only and responsive behaviour.
+- [Styling and customization](docs/customization.md): Styling a component: theme, CSS variables, className + cn(), CVA variants, data-* states and composing.
+- [Icons](docs/icons.md): Lucide icons, FastIconComponent (<fast-icon>), FAST_ICONS, and flipping directional icons in RTL.
+- [TypeScript](docs/typescript.md): Signal input/model types, strictTemplates, exactOptionalPropertyTypes, typed Reactive Forms and token types.
+- [Forms](docs/forms.md): Plain Signal fields in the main entry, and 28 Reactive Forms & ControlValueAccessor fields in /forms.
+- [Dates, files and data](docs/dates-files-data.md): Calendar, date range, date and time pickers, file upload, tables, trees, timelines and carousel.
+- [Charts](docs/charts.md): The /charts entry: 6 pure SVG accessible charts with zero extra chart peer dependencies.
+- [Advanced components](docs/advanced-components.md): Command palette, resizable panels, transfer list, cascader, tree select, mentions, tour, QR code and TipTap rich text editor.
+- [Signals](docs/signals.md): The /signals entry: 29 zero-dependency, SSR-safe Angular Signal primitives and 2 template directives.
+- [Layout and navigation](docs/layout-and-navigation.md): Stack, grid, container, app shell, side nav, menus, toolbars, tabs, breadcrumbs, accordion and stepper.
+- [Internationalization](docs/internationalization.md): Translating labels, right to left (@angular/cdk/bidi), locales for numbers and dates, and fonts.
+- [Testing with Playwright and Vitest](docs/testing.md): Testing Angular apps with Playwright locators and Vitest + Angular TestBed.
+- [Accessibility](docs/accessibility.md): What is built in, how Light/Dark/RTL WCAG AA is verified, and honest limits.
+- [Browser support](docs/browser-support.md): Supported browsers (Tailwind CSS 4 floor), Angular 19–22 peer support and FESM2022 output.
+- [Architecture](docs/architecture.md): Repository structure, 6 APF entries, tree-shaking, build outputs and generated files.
+- [Troubleshooting and FAQ](docs/faq.md): Troubleshooting: missing styles, Tailwind tokens, SSR, zoneless, optional peer dependencies and tree-shaking.
+- [AI coding assistants](docs/ai-assistants.md): The offline MCP server (@primecoderin/fast-ui-angular-mcp), llms.txt and llms-full.txt.
+- [Releasing](docs/releasing.md): Semantic versioning rules and publish steps for maintainers.
 
 ## Reference
 
-- [Components & Signals Reference](docs/components.md)
-- [Full Documentation](llms-full.txt)
-- [Roadmap](ROADMAP.md)
-- [Changelog](CHANGELOG.md)
+- [Website](https://primecoderin.github.io/fast-ui-angular/): package overview, features and live preview.
+- [Full 166-Component Playground](https://primecoderin.github.io/fast-ui-angular/#playground/all): every component and signal running live in Light, Dark, RTL and custom tenant themes.
+- [Components & Signal Primitives](docs/components.md): every component with its selector, import and inputs/models/outputs.
+- [Everything in one file](llms-full.txt): all guides, tokens and component reference combined.
+
+## Optional
+
+- [MCP server](https://github.com/primecoderIN/fast-ui-angular/blob/master/mcp/README.md): offline stdio MCP server (`@primecoderin/fast-ui-angular-mcp`) for looking up selectors, inputs, signals, tokens and guides on demand.
+- [Changelog](CHANGELOG.md): what changed in each version.
+- [Roadmap](https://github.com/primecoderIN/fast-ui-angular/blob/master/ROADMAP.md): what is planned next.
+- [Contributing](https://github.com/primecoderIN/fast-ui-angular/blob/master/CONTRIBUTING.md): developing the repository itself.

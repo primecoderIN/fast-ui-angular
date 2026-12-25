@@ -1,15 +1,50 @@
 {
   "name": "@primecoderin/fast-ui-angular-mcp",
   "version": "1.0.0",
-  "description": "MCP documentation server for @primecoderin/fast-ui-angular — components, signal primitives, design tokens, and guides for AI coding assistants.",
+  "description": "MCP documentation server for @primecoderin/fast-ui-angular — gives Claude Code, Cursor, Copilot, Windsurf and MCP clients exact selectors, Signal inputs/models/outputs, 29 signal primitives, 161 design tokens and 22 guides.",
   "author": {
     "name": "primecoderin",
     "url": "https://github.com/primecoderIN"
   },
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/primecoderIN/fast-ui-angular.git",
+    "directory": "mcp"
+  },
+  "bugs": {
+    "url": "https://github.com/primecoderIN/fast-ui-angular/issues"
+  },
+  "homepage": "https://github.com/primecoderIN/fast-ui-angular/tree/master/mcp#readme",
   "publishConfig": {
     "access": "public"
   },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai",
+    "ai-assistant",
+    "coding-assistant",
+    "llm",
+    "design-system",
+    "angular",
+    "angular-19",
+    "angular-20",
+    "angular-21",
+    "angular-22",
+    "angular-signals",
+    "angular-cdk",
+    "tailwindcss",
+    "claude",
+    "claude-code",
+    "cursor",
+    "copilot",
+    "windsurf",
+    "fast-ui",
+    "fast-ui-angular",
+    "primecoderin"
+  ],
   "type": "module",
   "bin": {
     "fast-ui-angular-mcp": "./dist/server.js"
@@ -20,6 +55,12 @@
     "README.md",
     "LICENSE"
   ],
+  "engines": {
+    "node": ">=20.10.0"
+  },
+  "scripts": {
+    "prepack": "node ../scripts/generate-mcp-catalog.mjs && tsc -p tsconfig.json"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.27.1",
     "zod": "^3.25.0"

@@ -33,27 +33,38 @@ describe("MCP server over stdio (@primecoderin/fast-ui-angular-mcp)", () => {
     expect(bin).not.toContain("\r");
   });
 
-  it("exposes all 5 read-only documentation tools", async () => {
+  it("exposes all 7 read-only documentation tools and guide resources", async () => {
     expect(client.getServerVersion()?.name).toBe("fast-ui-angular");
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
       "get_export",
+      "get_guide",
       "get_overview",
       "list_exports",
+      "list_guides",
       "list_tokens",
       "search_docs",
     ]);
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
     }
+
+    const { resources } = await client.listResources();
+    expect(resources.length).toBe(22);
+    expect(resources.some((r) => r.uri === "fast-ui://guides/getting-started")).toBe(true);
+
+    const readRes = await client.readResource({ uri: "fast-ui://guides/getting-started" });
+    const firstContent = readRes.contents[0] as { text?: string } | undefined;
+    expect(firstContent?.text).toContain("# Getting started");
   });
 
-  it("answers get_overview, list_exports, get_export, list_tokens, and search_docs accurately", async () => {
+  it("answers all 7 tools accurately including inputs/models/outputs and guides", async () => {
     const overview = await call("get_overview");
     expect(overview.isError).toBe(false);
     expect(overview.text).toContain("@primecoderin/fast-ui-angular");
     expect(overview.text).toContain("166 components");
     expect(overview.text).toContain("161 design tokens");
+    expect(overview.text).toContain("22 guides");
 
     const forms = await call("list_exports", { kind: "component", entry: "forms" });
     expect(forms.isError).toBe(false);
@@ -62,10 +73,27 @@ describe("MCP server over stdio (@primecoderin/fast-ui-angular-mcp)", () => {
     const drawer = await call("get_export", { name: "FastDrawerComponent" });
     expect(drawer.isError).toBe(false);
     expect(drawer.text).toContain("<fast-drawer>");
+    expect(drawer.text).toContain("[(open)]");
+
+    const bySelector = await call("get_export", { name: "fast-button" });
+    expect(bySelector.isError).toBe(false);
+    expect(bySelector.text).toContain("FastButtonComponent");
+    expect(bySelector.text).toContain("(clicked)");
 
     const tokens = await call("list_tokens", { query: "primary" });
     expect(tokens.isError).toBe(false);
     expect(tokens.text).toContain("--fast-primary");
+    expect(tokens.text).toContain("bg-primary");
+
+    const guides = await call("list_guides");
+    expect(guides.isError).toBe(false);
+    expect(guides.text).toContain("22 guides:");
+    expect(guides.text).toContain("getting-started");
+    expect(guides.text).toContain("signals");
+
+    const ssrGuide = await call("get_guide", { topic: "zoneless" });
+    expect(ssrGuide.isError).toBe(false);
+    expect(ssrGuide.text).toContain("# SSR and zoneless");
 
     const search = await call("search_docs", { query: "hotkey" });
     expect(search.isError).toBe(false);
