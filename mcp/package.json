@@ -1,0 +1,27 @@
+{
+  "name": "@primecoderin/fast-ui-angular-mcp",
+  "version": "1.0.0",
+  "description": "MCP documentation server for @primecoderin/fast-ui-angular — components, signal primitives, design tokens, and guides for AI coding assistants.",
+  "author": {
+    "name": "primecoderin",
+    "url": "https://github.com/primecoderIN"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "bin": {
+    "fast-ui-angular-mcp": "./dist/server.js"
+  },
+  "files": [
+    "dist",
+    "catalog.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "zod": "^3.25.0"
+  }
+}

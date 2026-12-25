@@ -1,0 +1,18 @@
+# @primecoderin/fast-ui-angular
+
+> Accessible Angular 19-22 design system on Angular CDK, Signals, and Tailwind CSS 4: 161 design tokens (light, dark, RTL, runtime tenant branding), 166 standalone components, and 29 SSR-safe signal primitives across 6 entries.
+
+## Rules
+
+- Import `@primecoderin/fast-ui-angular/styles.css` once in `styles.css` (or `@primecoderin/fast-ui-angular/foundation.css` when using your own Tailwind CSS 4).
+- Configure defaults with `provideFastUi({ themeMode: "light", direction: "ltr" })` or wrap your root template in `<fast-design-system-provider>`.
+- Components use Angular Signals (`input()`, `model()`, `output()`), `ChangeDetectionStrategy.OnPush`, and work zoneless and under Angular SSR.
+- Main entry exports plain controlled components (`[(value)]`, `[(checked)]`, `[(open)]`); `/forms` adds 28 Angular Reactive Forms `Form*Field` wrappers; `/charts` ships 6 pure SVG charts; `/editor` and `/editor-forms` wrap TipTap; `/signals` ships 29 SSR-safe signal primitives.
+- Style with design tokens (`bg-primary`, `text-fg-secondary`, `border-line`), never raw hex values or Tailwind's default palette.
+
+## Reference
+
+- [Components & Signals Reference](docs/components.md)
+- [Full Documentation](llms-full.txt)
+- [Roadmap](ROADMAP.md)
+- [Changelog](CHANGELOG.md)

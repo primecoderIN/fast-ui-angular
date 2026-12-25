@@ -1,0 +1,25 @@
+# `@primecoderin/fast-ui-angular` Roadmap
+
+1:1 Angular 19–22 Standalone + Signals + CDK + Tailwind CSS 4 equivalent of `@primecoderin/fast-ui-react`.
+
+## Parity Targets
+
+| Area                                                                          | Target Count                             | Entry                                   |
+| ----------------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------- |
+| Design tokens (`--fast-*`, Light/Dark/RTL, runtime white-label `createTheme`) | 161 tokens                               | `styles.css` / `foundation.css`         |
+| Core, Layout, Navigation, Feedback, Display, Overlays, Plain Inputs, Pickers  | 130 components                           | `@primecoderin/fast-ui-angular`         |
+| Reactive Forms typed field wrappers (`Form*Field`)                            | 28 components                            | `@primecoderin/fast-ui-angular/forms`   |
+| Pure SVG theme-aware accessible charts                                        | 6 components                             | `@primecoderin/fast-ui-angular/charts`  |
+| TipTap rich text editor + Reactive Forms wrapper                              | 2 components                             | `/editor`, `/editor-forms`              |
+| SSR-safe Signal & Injection primitives (1:1 parity with React `/hooks`)       | 29 utilities                             | `@primecoderin/fast-ui-angular/signals` |
+| **Total**                                                                     | **166 components + 29 signal utilities** | **6 entries**                           |
+
+## Phases
+
+- **Phase 0 — Foundation & Build Pipeline**: Repo scaffold, 6 `ng-packagr` APF entries, 161 `--fast-*` tokens, Tailwind CSS 4 theme & base stylesheet, Inter self-hosted font generator, `createTheme`, `applyTenantBranding`, `applyThemePreference`, `cn()`, `FastIconComponent` + `FAST_ICONS`, `FastUiThemeService` + `provideFastUi`, `FastDesignSystemProviderComponent`, `FastUiToastService` + `FastAppToasterComponent`, and all shared pure math/logic engines.
+- **Phase 1 — Signals Entry (`/signals`)**: All 29 SSR-safe Angular Signal primitives (`injectTheme`, `injectAppToast`, `createDisclosure`, `controllableSignal`, `debouncedSignal`, `createDebouncedCallback`, `throttledSignal`, `toggleSignal`, `previousSignal`, `localStorageSignal`, `sessionStorageSignal`, `createClipboard`, `mediaQuerySignal`, `breakpointSignal`, `reducedMotionSignal`, `colorSchemeSignal`, `onlineSignal`, `useDocumentTitle`, `injectHotkeys`, `clickOutside`, `elementSizeSignal`, `viewportSizeSignal`, `intersectionSignal`, `windowScrollSignal`, `hoverSignal`, `mergeElementRefs`, `hydratedSignal`, `createInterval`, `createTimeout`).
+- **Phase 2 — Core Primitives, Layout, Feedback & Display**: Buttons (`Button`, `ButtonGroup`, `SplitButton`, `ToggleButton`, `ToggleGroup`, `SegmentedControl`, `Chip`, `ChipGroup`, `Link`, `FloatingActionButton`), Layout (`Stack`, `Grid`, `Container`, `Separator`, `ScrollArea`, `AspectRatio`, `Accordion`, `Collapsible`, `AppShell`, `ResizablePanels`), Typography/Marks/Feedback (`Typography`, `Tag`, `TagGroup`, `StatusBadge`, `IconTile`, `StateIcon`, `Avatar`, `AvatarGroup`, `Image`, `Indicator`, `Alert`, `Spinner`, `ProgressBar`, `ProgressCircle`, `SkeletonItem`, `SkeletonText`, `SkeletonCard`, `SkeletonTable`, `EmptyState`, `Result`, `LoadingOverlay`, `NotificationList`, `Card`, `Stat`, `StatGroup`, `CodeSnippet`, `Kbd`, `QRCode`, `InlineError`, `FieldFrame`, `CheckboxBox`).
+- **Phase 3 — Plain Form Fields, Inputs & Pickers**: `TextField`, `TextAreaField`, `MaskedTextField`, `SelectField`, `CheckboxField`, `CheckboxGroupField`, `SwitchField`, `RadioGroupField`, `CardChoice`, `PhoneField`, `NumberField`, `Slider`, `Rating`, `OtpInput`, `ColorPicker`, `SearchInput`, `Combobox`, `Autocomplete`, `MultiSelect`, `TagsInput`, `TreeSelect`, `Cascader`, `FileUpload`, `MentionsInput`, `EditableText`, `Calendar`, `DateRangePicker`, `DateTimePicker`, `DateInput`, `TimeInput`, `MonthPicker`, `YearPicker`.
+- **Phase 4 — Overlays, Navigation & Data Display**: `Dialog`, `Drawer`, `Popover`, `HoverPopover`, `Popconfirm`, `Tooltip`, `Menu` (+ 8 sub-components), `ContextMenu`, `CommandPalette`, `Tour`, `Tabs`, `Breadcrumbs`, `Pagination`, `Stepper`, `Toolbar` (+ 2 sub-components), `Menubar` (+ `MenubarMenu`), `NavigationMenu`, `SideNav`, `Table` (+ 7 sub-components), `DataTable`, `List`, `TreeView`, `DescriptionList`, `Timeline`, `Carousel`, `TransferList`.
+- **Phase 5 — Optional Entries (`/forms`, `/charts`, `/editor`, `/editor-forms`)**: All 28 Angular Reactive Forms `Form*Field` components, all 6 pure SVG charts with accessible data tables, and TipTap `RichTextEditor` + `FormRichTextField`.
+- **Phase 6 — Verification, Docs, MCP Server & Playground**: Full APF build, unit & component tests, MCP server (`@primecoderin/fast-ui-angular-mcp`), `docs/components.md`, `llms.txt`, `llms-full.txt`, and live Playground app.

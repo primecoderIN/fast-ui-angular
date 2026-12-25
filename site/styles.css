@@ -1,0 +1,32 @@
+@import "../projects/fast-ui/src/styles/index.css";
+
+/* Scan the landing & playground sources in addition to projects/fast-ui so every utility is emitted. */
+@source "../site";
+
+@layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+/* Subtle hero grid & brand-reactive radial glow; both follow --fast-primary and --fast-line live. */
+.site-hero-backdrop {
+  background-image:
+    radial-gradient(64% 58% at 50% 0%, color-mix(in srgb, var(--fast-primary) 16%, transparent) 0%, transparent 72%),
+    linear-gradient(to right, color-mix(in srgb, var(--fast-line) 42%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--fast-line) 42%, transparent) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    44px 44px,
+    44px 44px;
+  background-position:
+    center top,
+    center top,
+    center top;
+}
+
+.site-section-tint {
+  background: linear-gradient(180deg, var(--fast-canvas) 0%, var(--fast-bg) 100%);
+}
