@@ -1,0 +1,572 @@
+import { OverlayModule } from "@angular/cdk/overlay";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injectable,
+  input,
+  model,
+  output,
+  signal,
+  viewChild,
+} from "@angular/core";
+import { AlertTriangle, Info, X } from "lucide";
+import { FastIconComponent } from "../../icons/icon.component";
+import { cn } from "../../utils/cn";
+import { focusSoon, restoreFocus } from "../../utils/first-field";
+import {
+  placementPositions,
+  sideAlignPositions,
+  type OverlayAlign,
+  type OverlayPlacement,
+  type OverlaySide,
+} from "../../utils/overlay-positions";
+import * as popup from "../../utils/popup";
+import { FastButtonComponent } from "../button/button.component";
+
+export type PopoverPlacement = OverlayPlacement;
+export type PopconfirmTone = "warning" | "destructive" | "danger" | "info";
+
+let popupUid = 0;
+
+/** Shared warmup service so hovering adjacent tooltips opens instantly without repeating delay. */
+@Injectable({ providedIn: "root" })
+class FastTooltipWarmupService {
+  private lastClosedAt = 0;
+  private readonly activeCount = signal(0);
+
+  isWarm(): boolean {
+    return this.activeCount() > 0 || Date.now() - this.lastClosedAt < 300;
+  }
+
+  markOpen(): void {
+    this.activeCount.update((c) => c + 1);
+  }
+
+  markClosed(): void {
+    this.activeCount.update((c) => Math.max(0, c - 1));
+    this.lastClosedAt = Date.now();
+  }
+}
+
+/**
+ * Anchored floating panel portaled via CDK Overlay with collision flipping, click-outside & Escape dismissal,
+ * focus entry into the panel, and focus restoration to the trigger on close.
+ */
+@Component({
+  selector: "fast-popover",
+  imports: [OverlayModule, FastIconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <span #triggerWrap cdkOverlayOrigin #origin="cdkOverlayOrigin" class="inline-flex">
+      <span (click)="toggle()" class="inline-flex">
+        <ng-content select="[slot=trigger]" />
+      </span>
+    </span>
+
+    <ng-template
+      cdkConnectedOverlay
+      [cdkConnectedOverlayOrigin]="origin"
+      [cdkConnectedOverlayOpen]="open()"
+      [cdkConnectedOverlayPositions]="positions()"
+      [cdkConnectedOverlayViewportMargin]="8"
+      [cdkConnectedOverlayPush]="true"
+      (overlayOutsideClick)="onOutsideClick($event)"
+      (overlayKeydown)="onOverlayKeydown($event)"
+    >
+      <div
+        #panelEl
+        role="dialog"
+        tabindex="-1"
+        [attr.aria-label]="ariaLabel() ?? title() ?? 'Popover'"
+        [attr.class]="cn(popup.popup, 'min-w-56 p-3.5 outline-none', className())"
+      >
+        @if (title() || closeLabel()) {
+          <div class="mb-2 flex items-center justify-between gap-2">
+            @if (title()) {
+              <div class="text-body-sm font-semibold text-fg">{{ title() }}</div>
+            }
+            @if (closeLabel()) {
+              <button
+                type="button"
+                [attr.aria-label]="closeLabel()"
+                (click)="close(true)"
+                class="inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-fg-tertiary hover:bg-subtle hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+              >
+                <fast-icon [icon]="closeIcon" className="size-3.5" />
+              </button>
+            }
+          </div>
+        }
+        <ng-content />
+      </div>
+    </ng-template>
+  `,
+})
+export class FastPopoverComponent {
+  protected readonly cn = cn;
+  protected readonly popup = popup;
+  protected readonly closeIcon = X;
+
+  private readonly triggerWrap = viewChild<ElementRef<HTMLSpanElement>>("triggerWrap");
+  private readonly panelEl = viewChild<ElementRef<HTMLDivElement>>("panelEl");
+
+  readonly open = model<boolean>(false);
+  readonly placement = input<PopoverPlacement>("bottom-start");
+  readonly title = input<string | undefined>(undefined);
+  readonly closeLabel = input<string | undefined>(undefined);
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  readonly className = input<string>("");
+
+  protected readonly positions = computed(() => placementPositions(this.placement(), 6));
+
+  protected toggle(): void {
+    const next = !this.open();
+    this.open.set(next);
+    if (next) {
+      focusSoon(() => {
+        const panel = this.panelEl()?.nativeElement;
+        return panel?.querySelector<HTMLElement>("input, button, [href], [tabindex]:not([tabindex='-1'])") ?? panel;
+      });
+    }
+  }
+
+  protected close(restore: boolean): void {
+    this.open.set(false);
+    if (restore) {
+      const trigger =
+        this.triggerWrap()?.nativeElement.querySelector<HTMLElement>("button, [href], [tabindex]") ??
+        this.triggerWrap()?.nativeElement;
+      restoreFocus(trigger);
+    }
+  }
+
+  protected onOutsideClick(event: MouseEvent): void {
+    if (this.triggerWrap()?.nativeElement.contains(event.target as Node)) return;
+    this.close(false);
+  }
+
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.close(true);
+    }
+  }
+}
+
+/**
+ * Rich preview popover portaled via CDK Overlay with hover-bridge delay cancellation, `role="dialog"`,
+ * Escape dismissal, keyboard Enter/Space toggle, and `DestroyRef` timer cleanup.
+ */
+@Component({
+  selector: "fast-hover-popover",
+  imports: [OverlayModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <span
+      #triggerWrap
+      cdkOverlayOrigin
+      #origin="cdkOverlayOrigin"
+      class="inline-flex"
+      (mouseenter)="scheduleOpen()"
+      (mouseleave)="scheduleClose()"
+      (keydown)="onTriggerKeydown($event)"
+    >
+      <ng-content select="[slot=trigger]" />
+    </span>
+
+    <ng-template
+      cdkConnectedOverlay
+      [cdkConnectedOverlayOrigin]="origin"
+      [cdkConnectedOverlayOpen]="open()"
+      [cdkConnectedOverlayPositions]="positions()"
+      [cdkConnectedOverlayViewportMargin]="8"
+      [cdkConnectedOverlayPush]="true"
+      (overlayOutsideClick)="open.set(false)"
+      (overlayKeydown)="onOverlayKeydown($event)"
+    >
+      <div
+        role="dialog"
+        [attr.aria-label]="ariaLabel() ?? 'Preview'"
+        (mouseenter)="cancelClose()"
+        (mouseleave)="scheduleClose()"
+        [attr.class]="cn(popup.popup, 'min-w-56 rounded-lg p-3', className())"
+      >
+        <ng-content />
+      </div>
+    </ng-template>
+  `,
+})
+export class FastHoverPopoverComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly cn = cn;
+  protected readonly popup = popup;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly open = model<boolean>(false);
+  readonly openDelayMs = input<number>(100);
+  readonly closeDelayMs = input<number>(150);
+  readonly placement = input<PopoverPlacement>("bottom-start");
+  readonly side = input<OverlaySide | undefined>(undefined);
+  readonly align = input<OverlayAlign>("center");
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  readonly className = input<string>("");
+
+  protected readonly positions = computed(() =>
+    this.side() ? sideAlignPositions(this.side()!, this.align(), 4) : placementPositions(this.placement(), 4),
+  );
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearTimer());
+  }
+
+  private clearTimer(): void {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+  }
+
+  protected cancelClose(): void {
+    this.clearTimer();
+  }
+
+  protected scheduleOpen(): void {
+    this.clearTimer();
+    this.timer = setTimeout(() => this.open.set(true), this.openDelayMs());
+  }
+
+  protected scheduleClose(): void {
+    this.clearTimer();
+    this.timer = setTimeout(() => this.open.set(false), this.closeDelayMs());
+  }
+
+  protected onTriggerKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      this.clearTimer();
+      this.open.set(false);
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      this.clearTimer();
+      this.open.set(!this.open());
+    }
+  }
+
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.clearTimer();
+      this.open.set(false);
+    }
+  }
+}
+
+/**
+ * Compact CDK-portaled confirmation bubble with initial focus on Cancel (safe against accidental Enter),
+ * click-outside & Escape dismissal locked during async loading, and Promise-safe confirmation handling.
+ */
+@Component({
+  selector: "fast-popconfirm",
+  imports: [OverlayModule, FastButtonComponent, FastIconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <span #triggerWrap cdkOverlayOrigin #origin="cdkOverlayOrigin" class="inline-flex">
+      <span (click)="toggle()" class="inline-flex">
+        <ng-content select="[slot=trigger]" />
+      </span>
+    </span>
+
+    <ng-template
+      cdkConnectedOverlay
+      [cdkConnectedOverlayOrigin]="origin"
+      [cdkConnectedOverlayOpen]="open() && !disabled()"
+      [cdkConnectedOverlayPositions]="positions()"
+      [cdkConnectedOverlayViewportMargin]="8"
+      [cdkConnectedOverlayPush]="true"
+      (overlayOutsideClick)="onOutsideClick($event)"
+      (overlayKeydown)="onOverlayKeydown($event)"
+    >
+      <div
+        #panelEl
+        role="alertdialog"
+        [attr.data-tone]="tone()"
+        [attr.aria-labelledby]="titleId"
+        [attr.aria-describedby]="description() ? descId : null"
+        [attr.class]="cn(popup.popup, 'w-72 max-w-[calc(100vw-2rem)] p-3.5 text-start', className())"
+      >
+        <div class="flex items-start gap-2.5">
+          <fast-icon
+            [icon]="tone() === 'info' ? infoIcon : warnIcon"
+            [className]="
+              cn(
+                'mt-0.5 size-4.5 shrink-0',
+                isDanger() ? 'text-error-solid' : tone() === 'warning' ? 'text-warning-solid' : 'text-info-solid'
+              )
+            "
+          />
+          <div class="min-w-0 flex-1">
+            <div [attr.id]="titleId" class="text-body-sm font-semibold text-fg">{{ title() }}</div>
+            @if (description()) {
+              <p [attr.id]="descId" class="m-0 mt-1 text-caption text-fg-secondary">{{ description() }}</p>
+            }
+          </div>
+        </div>
+        <div class="mt-3.5 flex items-center justify-end gap-2">
+          <fast-button
+            data-popconfirm-cancel=""
+            variant="secondary"
+            size="small"
+            [disabled]="isBusy()"
+            (clicked)="cancel()"
+          >
+            {{ cancelLabel() }}
+          </fast-button>
+          <fast-button
+            [variant]="isDanger() ? 'destructive' : 'primary'"
+            size="small"
+            [isLoading]="isBusy()"
+            (clicked)="confirm()"
+          >
+            {{ confirmLabel() }}
+          </fast-button>
+        </div>
+      </div>
+    </ng-template>
+  `,
+})
+export class FastPopconfirmComponent {
+  protected readonly cn = cn;
+  protected readonly popup = popup;
+  protected readonly warnIcon = AlertTriangle;
+  protected readonly infoIcon = Info;
+  private readonly uid = ++popupUid;
+  protected readonly titleId = `fast-pc-t-${this.uid}`;
+  protected readonly descId = `fast-pc-d-${this.uid}`;
+
+  private readonly triggerWrap = viewChild<ElementRef<HTMLSpanElement>>("triggerWrap");
+  private readonly panelEl = viewChild<ElementRef<HTMLDivElement>>("panelEl");
+  private readonly internalPending = signal(false);
+
+  readonly open = model<boolean>(false);
+  readonly title = input.required<string>();
+  readonly description = input<string | undefined>(undefined);
+  readonly tone = input<PopconfirmTone>("warning");
+  readonly confirmLabel = input.required<string>();
+  readonly cancelLabel = input.required<string>();
+  readonly placement = input<PopoverPlacement>("top-center");
+  readonly side = input<OverlaySide | undefined>(undefined);
+  readonly align = input<OverlayAlign>("center");
+  readonly disabled = input<boolean>(false);
+  readonly loading = input<boolean>(false);
+  readonly onConfirmAction = input<(() => void | Promise<void>) | undefined>(undefined);
+  readonly className = input<string>("");
+
+  readonly confirmed = output<void>();
+  readonly cancelled = output<void>();
+
+  protected readonly isDanger = computed(() => this.tone() === "destructive" || this.tone() === "danger");
+  protected readonly isBusy = computed(() => this.loading() || this.internalPending());
+  protected readonly positions = computed(() =>
+    this.side() ? sideAlignPositions(this.side()!, this.align(), 8) : placementPositions(this.placement(), 8),
+  );
+
+  protected toggle(): void {
+    if (this.disabled()) return;
+    const next = !this.open();
+    this.open.set(next);
+    if (next) {
+      focusSoon(() => this.panelEl()?.nativeElement.querySelector<HTMLElement>("[data-popconfirm-cancel] button"));
+    }
+  }
+
+  private close(restore: boolean): void {
+    this.open.set(false);
+    if (restore) {
+      const trigger =
+        this.triggerWrap()?.nativeElement.querySelector<HTMLElement>("button, [href], [tabindex]") ??
+        this.triggerWrap()?.nativeElement;
+      restoreFocus(trigger);
+    }
+  }
+
+  protected async confirm(): Promise<void> {
+    if (this.isBusy()) return;
+    const action = this.onConfirmAction();
+    if (action) {
+      this.internalPending.set(true);
+      try {
+        await action();
+        this.close(true);
+      } catch {
+        // Stay open if confirmation rejects so caller can report error.
+      } finally {
+        this.internalPending.set(false);
+      }
+      return;
+    }
+    this.confirmed.emit();
+    queueMicrotask(() => {
+      if (!this.loading()) this.close(true);
+    });
+  }
+
+  protected cancel(): void {
+    if (this.isBusy()) return;
+    this.close(true);
+    this.cancelled.emit();
+  }
+
+  protected onOutsideClick(event: MouseEvent): void {
+    if (this.isBusy()) return;
+    if (this.triggerWrap()?.nativeElement.contains(event.target as Node)) return;
+    this.close(false);
+    this.cancelled.emit();
+  }
+
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape" && !this.isBusy()) {
+      event.preventDefault();
+      this.cancel();
+    }
+  }
+}
+
+/**
+ * Accessible hover/focus tooltip portaled via CDK Overlay (eliminates RTL centering & overflow clipping),
+ * with `aria-describedby`, hoverable WCAG 1.4.13 content, shared group warmup, and timer cleanup.
+ */
+@Component({
+  selector: "fast-tooltip",
+  imports: [OverlayModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <span
+      cdkOverlayOrigin
+      #origin="cdkOverlayOrigin"
+      class="inline-flex"
+      [attr.aria-describedby]="isVisible() ? tooltipId : null"
+      (mouseenter)="scheduleShow()"
+      (mouseleave)="scheduleHide()"
+      (focusin)="showImmediate()"
+      (focusout)="hideImmediate()"
+      (keydown.escape)="hideImmediate()"
+    >
+      <ng-content />
+    </span>
+
+    <ng-template
+      cdkConnectedOverlay
+      [cdkConnectedOverlayOrigin]="origin"
+      [cdkConnectedOverlayOpen]="isVisible()"
+      [cdkConnectedOverlayPositions]="positions()"
+      [cdkConnectedOverlayViewportMargin]="8"
+      [cdkConnectedOverlayPush]="true"
+    >
+      <span
+        role="tooltip"
+        [attr.id]="tooltipId"
+        (mouseenter)="cancelHide()"
+        (mouseleave)="scheduleHide()"
+        [attr.class]="
+          cn(
+            'fast-popup-enter block w-max max-w-70 rounded-sm bg-fg px-2 py-1.5 text-caption font-medium text-surface shadow-md',
+            className()
+          )
+        "
+      >
+        {{ content() }}
+      </span>
+    </ng-template>
+  `,
+})
+export class FastTooltipComponent {
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly warmup = inject(FastTooltipWarmupService);
+  protected readonly cn = cn;
+  protected readonly tooltipId = `fast-tip-${++popupUid}`;
+  protected readonly visible = signal(false);
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private hideTimer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly content = input.required<string>();
+  readonly placement = input<"top" | "bottom" | "start" | "end">("top");
+  readonly side = input<OverlaySide | undefined>(undefined);
+  readonly delayMs = input<number>(400);
+  readonly disabled = input<boolean>(false);
+  readonly className = input<string>("");
+
+  protected readonly isVisible = computed(() => this.visible() && !this.disabled() && Boolean(this.content()));
+
+  protected readonly positions = computed(() => {
+    const s = this.side();
+    if (s) return sideAlignPositions(s, "center", 8);
+    const p = this.placement();
+    const mapped: OverlaySide = p === "start" ? "inline-start" : p === "end" ? "inline-end" : p;
+    return sideAlignPositions(mapped, "center", 8);
+  });
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.clearTimers();
+      if (this.visible()) this.warmup.markClosed();
+    });
+  }
+
+  private clearTimers(): void {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (this.hideTimer !== null) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = null;
+    }
+  }
+
+  protected cancelHide(): void {
+    if (this.hideTimer !== null) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = null;
+    }
+  }
+
+  protected scheduleShow(): void {
+    if (this.disabled()) return;
+    this.clearTimers();
+    const delay = this.warmup.isWarm() ? 0 : this.delayMs();
+    if (delay <= 0) {
+      this.showImmediate();
+    } else {
+      this.timer = setTimeout(() => this.showImmediate(), delay);
+    }
+  }
+
+  protected showImmediate(): void {
+    if (this.disabled()) return;
+    this.clearTimers();
+    if (!this.visible()) {
+      this.visible.set(true);
+      this.warmup.markOpen();
+    }
+  }
+
+  protected scheduleHide(): void {
+    this.clearTimers();
+    this.hideTimer = setTimeout(() => this.hideImmediate(), 80);
+  }
+
+  protected hideImmediate(): void {
+    this.clearTimers();
+    if (this.visible()) {
+      this.visible.set(false);
+      this.warmup.markClosed();
+    }
+  }
+}
