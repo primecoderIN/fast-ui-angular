@@ -7,6 +7,7 @@ interface TypeStyle {
   text: string;
 }
 
+// Each class name appears verbatim in the source so Tailwind CSS 4 emits every typography utility.
 const STYLES: readonly TypeStyle[] = [
   { className: "text-title", spec: "28 / 700 / 1.2", use: "Page title", text: "Page title" },
   { className: "text-dialog-title", spec: "23 / 700 / 1.5", use: "Dialog title", text: "Dialog title" },
@@ -41,8 +42,13 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component:
-          "The font is self-hosted **Inter** (100–900 variable WOFF2); in right to left it falls back to **Arial** via `--fast-font-family`. Each utility sets font size, line height, and (for headings, buttons, labels, and captions) weight.",
+        component: [
+          "The font is self-hosted **Inter** (100–900 variable WOFF2); in right to left it falls back to **Arial** —",
+          "switch the toolbar's **Direction** to preview it. Both come from `--fast-font-family`.",
+          "\n\nEach size utility sets font size, line height, and (for headings, buttons, labels, and captions) weight.",
+          "Body sizes carry no weight: add `font-normal`, `font-medium`, or `font-semibold`. Use `<fast-typography>`",
+          "with `[variant]` for the type scale, and apply `text-title`, `text-dialog-title`, or `text-section` directly.",
+        ].join(" "),
       },
       canvas: { sourceState: "none" },
     },
@@ -52,6 +58,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+/** Full type scale from display figures and page titles down to captions, labels, and micro text. */
 export const Scale: Story = {
   render: () => ({
     props: { styles: STYLES },

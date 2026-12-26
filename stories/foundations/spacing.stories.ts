@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@analogjs/storybook-angular";
 
+// Every utility class is written verbatim so Tailwind CSS 4 emits each spacing, radius, and shadow sample.
 const SPACING = [
   { name: "1", px: 4, bar: "w-1" },
   { name: "2", px: 8, bar: "w-2" },
@@ -60,8 +61,12 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component:
-          "Spacing uses Tailwind's 4px scale (`p-2` = 8px, `gap-4` = 16px, `p-6` = 24px). Always use logical utilities (`ps-*`, `pe-*`, `ms-*`, `me-*`) for RTL mirroring. Teal shadows mix dynamically from `--fast-primary` so brand updates carry through automatically.",
+        component: [
+          "Spacing uses Tailwind's 4px scale: `p-2` is 8px, `gap-4` 16px, `p-6` 24px. Always use logical forms",
+          "(`ps-*`, `pe-*`, `ms-*`, `me-*`) for anything at the start or end so layouts mirror cleanly in right to left.",
+          "\n\nCards rest on a border with almost no shadow; elevation grows with how far a surface floats above the",
+          "page. Primary glows mix dynamically from `--fast-primary`, so tenant branding carries through automatically.",
+        ].join(" "),
       },
       canvas: { sourceState: "none" },
     },
@@ -71,6 +76,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+/** Visual reference of the 4px spacing scale, border-radius tokens, and elevation shadows. */
 export const Scales: Story = {
   render: () => ({
     props: { spacing: SPACING, radius: RADIUS, shadows: SHADOWS },
@@ -78,7 +84,7 @@ export const Scales: Story = {
       <div class="flex flex-col gap-8 text-fg">
         <section>
           <h3 class="mb-3 text-body font-semibold text-fg">Spacing</h3>
-          <ul class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-5">
+          <ul class="m-0 flex list-none flex-col gap-2 rounded-lg border border-line bg-surface p-5">
             @for (item of spacing; track item.name) {
               <li class="grid grid-cols-[48px_56px_1fr] items-center gap-3">
                 <code class="text-caption">{{ item.name }}</code>
@@ -90,7 +96,7 @@ export const Scales: Story = {
         </section>
         <section>
           <h3 class="mb-3 text-body font-semibold text-fg">Radius</h3>
-          <ul class="flex flex-wrap gap-6 rounded-lg border border-line bg-surface p-6">
+          <ul class="m-0 flex list-none flex-wrap gap-6 rounded-lg border border-line bg-surface p-6">
             @for (item of radius; track item.name) {
               <li class="flex w-28 flex-col items-center gap-2">
                 <div [class]="item.cls"></div>
@@ -102,7 +108,7 @@ export const Scales: Story = {
         </section>
         <section>
           <h3 class="mb-3 text-body font-semibold text-fg">Shadows</h3>
-          <ul class="grid grid-cols-2 gap-8 rounded-lg bg-canvas p-8 sm:grid-cols-5">
+          <ul class="m-0 grid list-none grid-cols-2 gap-8 rounded-lg bg-canvas p-8 sm:grid-cols-5">
             @for (item of shadows; track item.name) {
               <li class="flex flex-col items-center gap-3">
                 <div [class]="item.cls"></div>

@@ -1,6 +1,19 @@
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { ShieldCheck, Sparkles, Zap } from "lucide";
-import { FastIconComponent, FastIconTileComponent } from "@primecoderin/fast-ui-angular";
+import { FastIconComponent, FastIconTileComponent, type IconTileTone } from "@primecoderin/fast-ui-angular";
+
+const TONES: readonly IconTileTone[] = [
+  "brand",
+  "accent",
+  "sky",
+  "success",
+  "warning",
+  "error",
+  "info",
+  "neutral",
+  "pending",
+  "reserved",
+];
 
 const meta: Meta<FastIconTileComponent> = {
   title: "Components/IconTile",
@@ -8,7 +21,7 @@ const meta: Meta<FastIconTileComponent> = {
   decorators: [moduleMetadata({ imports: [FastIconComponent, FastIconTileComponent] })],
   args: { tone: "brand", size: "medium" },
   argTypes: {
-    tone: { control: "select", options: ["brand", "success", "warning", "error", "info", "neutral", "reserved"] },
+    tone: { control: "select", options: [...TONES] },
     size: { control: "select", options: ["small", "medium", "large"] },
   },
   render: (args) => ({
@@ -20,19 +33,50 @@ const meta: Meta<FastIconTileComponent> = {
 export default meta;
 type Story = StoryObj<FastIconTileComponent>;
 
+/** Tinted rounded square holding a decorative foundation icon (`aria-hidden="true"`). */
 export const Playground: Story = {};
 
-export const TonesAndIcon: Story = {
-  render: () => ({
-    props: { zapIcon: Zap, shieldIcon: ShieldCheck, sparklesIcon: Sparkles },
+/** All ten semantic and brand tones paired with matching border and foreground tokens. */
+export const Tones: Story = {
+  render: (args) => ({
+    props: { ...args, zapIcon: Zap, tones: TONES },
     template: `
-      <div class="flex flex-wrap items-center gap-3">
-        <fast-icon-tile [icon]="zapIcon" tone="brand" />
-        <fast-icon-tile [icon]="shieldIcon" tone="success" />
-        <fast-icon-tile [icon]="sparklesIcon" tone="info" />
-        <fast-icon-tile [icon]="zapIcon" tone="warning" />
-        <fast-icon-tile [icon]="zapIcon" tone="error" />
-        <fast-icon [icon]="sparklesIcon" className="size-6 text-primary-text" />
+      <div class="flex flex-wrap gap-3">
+        @for (t of tones; track t) {
+          <div class="flex flex-col items-center gap-1.5">
+            <fast-icon-tile [icon]="zapIcon" [size]="size" [tone]="t" />
+            <span class="text-caption text-fg-secondary">{{ t }}</span>
+          </div>
+        }
+      </div>
+    `,
+  }),
+};
+
+/** Small (32px) heads a list row, medium (38px) a section heading, large (42px) a dialog header. */
+export const Sizes: Story = {
+  render: (args) => ({
+    props: { ...args, zapIcon: Zap },
+    template: `
+      <div class="flex items-end gap-3">
+        <fast-icon-tile [icon]="zapIcon" [tone]="tone" size="small" />
+        <fast-icon-tile [icon]="zapIcon" [tone]="tone" size="medium" />
+        <fast-icon-tile [icon]="zapIcon" [tone]="tone" size="large" />
+      </div>
+    `,
+  }),
+};
+
+/** `FastIconComponent` also renders standalone Lucide nodes or named `FAST_ICONS` entries directly. */
+export const StandaloneIcon: Story = {
+  render: () => ({
+    props: { shieldIcon: ShieldCheck, sparklesIcon: Sparkles },
+    template: `
+      <div class="flex items-center gap-4 text-primary-text">
+        <fast-icon icon="dashboard" className="size-5" />
+        <fast-icon icon="bolt" className="size-5" />
+        <fast-icon [icon]="shieldIcon" className="size-5" />
+        <fast-icon [icon]="sparklesIcon" className="size-6" />
       </div>
     `,
   }),

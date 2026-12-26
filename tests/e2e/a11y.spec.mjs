@@ -197,8 +197,13 @@ try {
     await sbPage.locator("nav, #storybook-explorer-tree").first().waitFor({ state: "visible", timeout: 10000 });
 
     const sbChecks = [
+      ["components-button--docs", "docs"],
       ["components-button--playground", "story"],
+      ["components-button--interactions", "story"],
       ["foundations-colors--palette", "story"],
+      ["patterns-datatable--playground", "story"],
+      ["patterns-datetimepicker--time", "story"],
+      ["patterns-datetimepicker--time-interactions", "story"],
       ["signals-overview--theme-and-environment", "story"],
       ["patterns-charts-areachart--playground", "story"],
       ["patterns-form-fields-formtextfield--playground", "story"],

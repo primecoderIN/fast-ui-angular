@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, signal, viewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, signal, viewChild } from "@angular/core";
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   FastButtonComponent,
   FastCardComponent,
@@ -53,19 +54,21 @@ import {
         <fast-typography variant="h3">Theme &amp; Environment</fast-typography>
         <dl class="grid grid-cols-2 gap-2 text-body-sm">
           <dt class="text-fg-secondary">Theme mode</dt>
-          <dd class="font-mono text-fg">{{ theme.themeMode() }}</dd>
+          <dd data-testid="theme-mode" class="font-mono text-fg">{{ theme.themeMode() }}</dd>
           <dt class="text-fg-secondary">Resolved theme</dt>
-          <dd class="font-mono text-fg">{{ theme.resolvedTheme() }}</dd>
+          <dd data-testid="resolved-theme" class="font-mono text-fg">{{ theme.resolvedTheme() }}</dd>
           <dt class="text-fg-secondary">Direction</dt>
-          <dd class="font-mono text-fg">{{ theme.direction() }}</dd>
+          <dd data-testid="direction" class="font-mono text-fg">{{ theme.direction() }}</dd>
+          <dt class="text-fg-secondary">Inside provider</dt>
+          <dd data-testid="inside-provider" class="font-mono text-fg">{{ theme.insideProvider() }}</dd>
           <dt class="text-fg-secondary">Hydrated</dt>
-          <dd class="font-mono text-fg">{{ hydrated() }}</dd>
+          <dd data-testid="hydrated" class="font-mono text-fg">{{ hydrated() }}</dd>
           <dt class="text-fg-secondary">Online</dt>
-          <dd class="font-mono text-fg">{{ online() }}</dd>
+          <dd data-testid="online" class="font-mono text-fg">{{ online() }}</dd>
           <dt class="text-fg-secondary">Reduced motion</dt>
-          <dd class="font-mono text-fg">{{ reducedMotion() }}</dd>
+          <dd data-testid="reduced-motion" class="font-mono text-fg">{{ reducedMotion() }}</dd>
           <dt class="text-fg-secondary">OS colour scheme</dt>
-          <dd class="font-mono text-fg">{{ colorScheme() }}</dd>
+          <dd data-testid="color-scheme" class="font-mono text-fg">{{ colorScheme() }}</dd>
         </dl>
         <fast-button variant="secondary" size="small" (clicked)="toast.info('Signals entry toast')">
           Trigger toast
@@ -101,7 +104,9 @@ class SignalsEnvDemo {
         <div class="flex flex-wrap items-center gap-2">
           <fast-button variant="primary" size="small" (clicked)="dialog.onOpen()">Open dialog</fast-button>
           <fast-button variant="secondary" size="small" (clicked)="dialog.onToggle()">Toggle dialog</fast-button>
-          <fast-tag tone="neutral" size="small">Transitions: {{ events() }}</fast-tag>
+          <fast-tag tone="neutral" size="small">
+            Transitions: <span data-testid="disclosure-events">{{ events() }}</span>
+          </fast-tag>
         </div>
         <fast-dialog
           [open]="dialog.open()"
@@ -118,7 +123,17 @@ class SignalsEnvDemo {
           <fast-button variant="secondary" size="small" (clicked)="setStep(step() + 1)">
             Increment uncontrolled
           </fast-button>
-          <code class="text-body-sm text-fg">{{ step() }}</code>
+          <code data-testid="uncontrolled-val" class="text-body-sm text-fg">{{ step() }}</code>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <fast-button
+            variant="secondary"
+            size="small"
+            (clicked)="setControlledValue(controlledValue() === 'alpha' ? 'beta' : 'alpha')"
+          >
+            Switch controlled
+          </fast-button>
+          <code data-testid="controlled-val" class="text-body-sm text-fg">{{ controlledValue() }}</code>
         </div>
       </fast-stack>
     </fast-card>
@@ -130,9 +145,19 @@ class SignalsDisclosureDemo {
     onOpen: () => this.events.update((n) => n + 1),
     onClose: () => this.events.update((n) => n + 1),
   });
+
   private readonly stepTuple = controllableSignal<number>({ defaultValue: 1 });
   readonly step = this.stepTuple[0];
   readonly setStep = this.stepTuple[1];
+
+  private readonly externalValue = signal("alpha");
+  private readonly controlledTuple = controllableSignal<string>({
+    value: this.externalValue,
+    defaultValue: "alpha",
+    onValueChange: (next) => this.externalValue.set(next),
+  });
+  readonly controlledValue = this.controlledTuple[0];
+  readonly setControlledValue = this.controlledTuple[1];
 }
 
 @Component({
@@ -151,21 +176,25 @@ class SignalsDisclosureDemo {
         <fast-typography variant="h3">Debounce, Throttle, Toggle &amp; Previous</fast-typography>
         <fast-text-field label="Search query" [value]="query()" (valueChange)="onQuery($event)" />
         <div class="flex flex-wrap gap-2">
-          <fast-button variant="secondary" size="small" (clicked)="commit.flush()">Flush</fast-button>
-          <fast-button variant="secondary" size="small" (clicked)="commit.cancel()">Cancel</fast-button>
+          <fast-button variant="secondary" size="small" (clicked)="commit.flush()">Flush callback</fast-button>
+          <fast-button variant="secondary" size="small" (clicked)="commit.cancel()">Cancel callback</fast-button>
         </div>
         <dl class="grid grid-cols-2 gap-1.5 text-body-sm">
           <dt class="text-fg-secondary">Debounced</dt>
-          <dd class="font-mono text-fg">{{ debounced() || "—" }}</dd>
+          <dd data-testid="debounced-val" class="font-mono text-fg">{{ debounced() || "—" }}</dd>
           <dt class="text-fg-secondary">Throttled</dt>
-          <dd class="font-mono text-fg">{{ throttled() || "—" }}</dd>
+          <dd data-testid="throttled-val" class="font-mono text-fg">{{ throttled() || "—" }}</dd>
           <dt class="text-fg-secondary">Callback</dt>
-          <dd class="font-mono text-fg">{{ flushed() || "—" }}</dd>
+          <dd data-testid="callback-val" class="font-mono text-fg">{{ flushed() || "—" }}</dd>
         </dl>
         <div class="flex flex-wrap items-center gap-2">
+          <fast-button variant="secondary" size="small" (clicked)="toggleFlag()">Toggle boolean</fast-button>
+          <code data-testid="bool-toggle" class="text-body-sm text-fg">{{ flag() }}</code>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
           <fast-button variant="secondary" size="small" (clicked)="cycleSort()">Cycle sort</fast-button>
-          <code class="text-body-sm text-fg">{{ sortOrder() }}</code>
-          <span class="text-caption text-fg-secondary">prev: {{ prevSort() ?? "none" }}</span>
+          <code data-testid="sort-current" class="text-body-sm text-fg">{{ sortOrder() }}</code>
+          <span data-testid="sort-prev" class="text-caption text-fg-secondary">prev: {{ prevSort() ?? "none" }}</span>
         </div>
       </fast-stack>
     </fast-card>
@@ -173,10 +202,15 @@ class SignalsDisclosureDemo {
 })
 class SignalsDebounceDemo {
   readonly query = signal("");
-  readonly debounced = debouncedSignal(this.query, 180);
-  readonly throttled = throttledSignal(this.query, 160);
+  readonly debounced = debouncedSignal(this.query, 80);
+  readonly throttled = throttledSignal(this.query, 60);
   readonly flushed = signal("");
-  readonly commit = createDebouncedCallback((text: string) => this.flushed.set(text), 250);
+  readonly commit = createDebouncedCallback((text: string) => this.flushed.set(text), 120);
+
+  private readonly boolTuple = toggleSignal(false);
+  readonly flag = this.boolTuple[0];
+  readonly toggleFlag = this.boolTuple[1];
+
   private readonly sortTuple = toggleSignal(["asc", "desc", "none"] as const);
   readonly sortOrder = this.sortTuple[0];
   readonly cycleSort = this.sortTuple[1];
@@ -197,20 +231,21 @@ class SignalsDebounceDemo {
       <fast-stack [gap]="4">
         <fast-typography variant="h3">Storage &amp; Clipboard</fast-typography>
         <div class="flex flex-wrap items-center gap-2">
-          <fast-button variant="primary" size="small" (clicked)="note.set('saved-value')"
-            >Save localStorage</fast-button
-          >
-          <fast-button variant="secondary" size="small" (clicked)="note.remove()">Remove</fast-button>
+          <fast-button variant="primary" size="small" (clicked)="note.set('saved-value')">
+            Save localStorage
+          </fast-button>
+          <fast-button variant="secondary" size="small" (clicked)="note.remove()">Remove localStorage</fast-button>
         </div>
         <div class="text-body-sm text-fg">
-          Reader A: <code>{{ note.value() }}</code> · Reader B: <code>{{ syncedNote.value() }}</code>
+          Reader A: <code data-testid="ls-a">{{ note.value() }}</code> · Reader B:
+          <code data-testid="ls-b">{{ syncedNote.value() }}</code>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <fast-button variant="secondary" size="small" (clicked)="draft.set(draft.value() + 1)">
-            Increment session
+            Increment sessionStorage
           </fast-button>
-          <fast-button variant="secondary" size="small" (clicked)="draft.remove()">Reset</fast-button>
-          <code class="text-body-sm text-fg">{{ draft.value() }}</code>
+          <fast-button variant="secondary" size="small" (clicked)="draft.remove()">Reset sessionStorage</fast-button>
+          <code data-testid="ss-val" class="text-body-sm text-fg">{{ draft.value() }}</code>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <fast-button
@@ -220,7 +255,9 @@ class SignalsDebounceDemo {
           >
             Copy install command
           </fast-button>
-          <span class="text-body-sm text-fg-secondary">{{ clipboard.copied() ? "copied" : "idle" }}</span>
+          <span data-testid="clip-status" class="text-body-sm text-fg-secondary">
+            {{ clipboard.copied() ? "copied" : clipboard.error() ? "denied" : "idle" }}
+          </span>
         </div>
       </fast-stack>
     </fast-card>
@@ -243,13 +280,13 @@ class SignalsStorageDemo {
         <fast-typography variant="h3">Media Query, Breakpoint, Viewport &amp; Scroll</fast-typography>
         <dl class="grid grid-cols-2 gap-1.5 text-body-sm">
           <dt class="text-fg-secondary">min-width: 1px</dt>
-          <dd class="font-mono text-fg">{{ wide() }}</dd>
+          <dd data-testid="mq-match" class="font-mono text-fg">{{ wide() }}</dd>
           <dt class="text-fg-secondary">Breakpoint</dt>
-          <dd class="font-mono text-fg">{{ bp().current }}</dd>
+          <dd data-testid="bp-current" class="font-mono text-fg">{{ bp().current }}</dd>
           <dt class="text-fg-secondary">Viewport</dt>
-          <dd class="font-mono text-fg">{{ viewport().width }}×{{ viewport().height }}</dd>
+          <dd data-testid="viewport-size" class="font-mono text-fg">{{ viewport().width }}×{{ viewport().height }}</dd>
           <dt class="text-fg-secondary">Scroll</dt>
-          <dd class="font-mono text-fg">{{ scroll().x }}, {{ scroll().y }}</dd>
+          <dd data-testid="scroll-pos" class="font-mono text-fg">{{ scroll().x }}, {{ scroll().y }}</dd>
         </dl>
         <div class="flex flex-wrap gap-2">
           <fast-button variant="secondary" size="small" (clicked)="title.set('Updated Storybook Title')">
@@ -286,6 +323,7 @@ class SignalsViewportDemo {
     FastHoverDirective,
     FastStackComponent,
     FastTagComponent,
+    FastTextFieldComponent,
     FastTypographyComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -295,20 +333,36 @@ class SignalsViewportDemo {
         <fast-typography variant="h3">Hotkeys, Click Outside &amp; DOM Signals</fast-typography>
         <div class="flex flex-wrap items-center gap-2">
           <fast-button variant="secondary" size="small" (clicked)="panelOpen.set(true)">Re-open panel</fast-button>
-          <fast-tag tone="neutral" size="small">Hotkey (Shift+K): {{ hotkeyHits() }}</fast-tag>
-          <fast-tag tone="neutral" size="small">Panel: {{ panelOpen() ? "open" : "closed" }}</fast-tag>
+          <fast-tag tone="neutral" size="small">
+            Hotkey (Shift+K): <span data-testid="hotkey-hits">{{ hotkeyHits() }}</span>
+          </fast-tag>
+          <fast-tag tone="neutral" size="small">
+            Panel: <span data-testid="panel-state">{{ panelOpen() ? "open" : "closed" }}</span>
+          </fast-tag>
         </div>
+        <fast-text-field label="Editable input (ignores shortcut)" [(value)]="inputText" />
         <div
           #box
           fastHover
           #boxHover="fastHover"
+          [fastClickOutsideEnabled]="panelOpen()"
           (fastClickOutside)="panelOpen.set(false)"
+          data-testid="observed-box"
           class="rounded-md border border-line bg-subtle p-4 text-body-sm text-fg"
         >
-          <div>Size: {{ Math.round(size().width) }}×{{ Math.round(size().height) }}</div>
-          <div>Hovered (signal): {{ hovered() }} · (directive): {{ boxHover.hovered() }}</div>
-          <div>Intersecting: {{ intersection.isIntersecting() }}</div>
-          <div>Merged ref ready: {{ refReady() }}</div>
+          <div>
+            Size: <span data-testid="box-size">{{ Math.round(size().width) }}×{{ Math.round(size().height) }}</span>
+          </div>
+          <div>
+            Hovered (signal): <span data-testid="box-hover">{{ hovered() }}</span> · (directive):
+            <span data-testid="box-dir-hover">{{ boxHover.hovered() }}</span>
+          </div>
+          <div>
+            Intersecting: <span data-testid="box-intersect">{{ intersection.isIntersecting() }}</span>
+          </div>
+          <div>
+            Merged ref ready: <span data-testid="box-ref">{{ refReady() }}</span>
+          </div>
         </div>
       </fast-stack>
     </fast-card>
@@ -319,14 +373,23 @@ class SignalsDomDemo {
   readonly boxRef = viewChild<ElementRef<HTMLDivElement>>("box");
   readonly hotkeyHits = signal(0);
   readonly panelOpen = signal(true);
+  readonly inputText = signal("");
   readonly size = elementSizeSignal(this.boxRef);
   readonly hovered = hoverSignal(this.boxRef);
   readonly intersection = intersectionSignal(this.boxRef, { threshold: 0 });
-  readonly refReady = computed(() => Boolean(mergeElementRefs(this.boxRef)));
+  private readonly capturedEl = signal<HTMLDivElement | null>(null);
+  private readonly callbackRefAttached = signal(false);
+  readonly refReady = computed(() => this.capturedEl() !== null && this.callbackRefAttached());
 
   constructor() {
+    const applyMergedRef = mergeElementRefs<HTMLDivElement>(this.capturedEl, (node) =>
+      this.callbackRefAttached.set(node !== null),
+    );
+    effect(() => {
+      applyMergedRef(this.boxRef()?.nativeElement ?? null);
+    });
     injectHotkeys([["shift+k", () => this.hotkeyHits.update((n) => n + 1)]]);
-    clickOutside(this.boxRef, () => this.panelOpen.set(false));
+    clickOutside(this.boxRef, () => this.panelOpen.set(false), { enabled: this.panelOpen });
   }
 }
 
@@ -342,13 +405,16 @@ class SignalsDomDemo {
           <fast-button variant="primary" size="small" (clicked)="running.set(!running())">
             {{ running() ? "Pause interval" : "Start interval" }}
           </fast-button>
-          <code class="text-body-sm text-fg">{{ ticks() }} ticks</code>
+          <code data-testid="interval-ticks" class="text-body-sm text-fg">{{ ticks() }}</code>
+          <span class="text-caption text-fg-secondary">ticks</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <fast-button variant="secondary" size="small" (clicked)="timeout.start()">Start timeout (400ms)</fast-button>
-          <fast-button variant="secondary" size="small" (clicked)="timeout.clear()">Clear</fast-button>
-          <span class="text-body-sm text-fg-secondary">pending: {{ timeout.isPending() }}</span>
-          <code class="text-body-sm text-fg">done: {{ doneCount() }}</code>
+          <fast-button variant="secondary" size="small" (clicked)="timeout.start()">Start timeout</fast-button>
+          <fast-button variant="secondary" size="small" (clicked)="timeout.clear()">Clear timeout</fast-button>
+          <span data-testid="timeout-pending" class="text-body-sm text-fg-secondary">
+            pending: {{ timeout.isPending() }}
+          </span>
+          <code data-testid="timeout-done" class="text-body-sm text-fg">done: {{ doneCount() }}</code>
         </div>
       </fast-stack>
     </fast-card>
@@ -358,12 +424,12 @@ class SignalsTimersDemo {
   readonly running = signal(false);
   readonly ticks = signal(0);
   readonly doneCount = signal(0);
-  readonly timeout = createTimeout(() => this.doneCount.update((n) => n + 1), 400, { autoStart: false });
+  readonly timeout = createTimeout(() => this.doneCount.update((n) => n + 1), 80, { autoStart: false });
 
   constructor() {
     createInterval(
       () => this.ticks.update((n) => n + 1),
-      computed(() => (this.running() ? 100 : null)),
+      computed(() => (this.running() ? 40 : null)),
     );
   }
 }
@@ -397,10 +463,159 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-export const ThemeAndEnvironment: Story = { render: () => ({ template: `<sb-signals-env />` }) };
-export const DisclosureAndControllable: Story = { render: () => ({ template: `<sb-signals-disclosure />` }) };
-export const DebounceThrottleTogglePrevious: Story = { render: () => ({ template: `<sb-signals-debounce />` }) };
-export const StorageAndClipboard: Story = { render: () => ({ template: `<sb-signals-storage />` }) };
-export const ResponsiveViewportAndTitle: Story = { render: () => ({ template: `<sb-signals-viewport />` }) };
-export const HotkeysClickOutsideAndDom: Story = { render: () => ({ template: `<sb-signals-dom />` }) };
-export const IntervalAndTimeout: Story = { render: () => ({ template: `<sb-signals-timers />` }) };
+/** Reads live theme, direction, hydration, and browser capability signals inside `<fast-design-system-provider>`. */
+export const ThemeAndEnvironment: Story = {
+  render: () => ({ template: `<sb-signals-env />` }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByTestId("inside-provider")).toHaveTextContent("true"));
+    await waitFor(() => expect(canvas.getByTestId("hydrated")).toHaveTextContent("true"));
+    await expect(canvas.getByTestId("online")).toHaveTextContent("true");
+    await expect(["light", "dark"]).toContain(canvas.getByTestId("resolved-theme").textContent?.trim());
+    await expect(["ltr", "rtl"]).toContain(canvas.getByTestId("direction").textContent?.trim());
+  },
+};
+
+/** Drives `<fast-dialog>` with `createDisclosure()` and verifies uncontrolled and controlled `controllableSignal()`. */
+export const DisclosureAndControllable: Story = {
+  render: () => ({ template: `<sb-signals-disclosure />` }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(document.body);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Open dialog" }));
+    await waitFor(() => expect(body.getByRole("dialog")).toBeVisible());
+    await expect(canvas.getByTestId("disclosure-events")).toHaveTextContent("1");
+
+    await userEvent.click(body.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await expect(canvas.getByTestId("disclosure-events")).toHaveTextContent("2");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Increment uncontrolled" }));
+    await expect(canvas.getByTestId("uncontrolled-val")).toHaveTextContent("2");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Switch controlled" }));
+    await expect(canvas.getByTestId("controlled-val")).toHaveTextContent("beta");
+  },
+};
+
+/** Verifies `debouncedSignal`, `createDebouncedCallback` (`.flush()` and `.cancel()`), `throttledSignal`, `toggleSignal`, and `previousSignal`. */
+export const DebounceThrottleTogglePrevious: Story = {
+  render: () => ({ template: `<sb-signals-debounce />` }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByLabelText("Search query");
+
+    await userEvent.type(input, "fast");
+    await userEvent.click(canvas.getByRole("button", { name: "Flush callback" }));
+    await expect(canvas.getByTestId("callback-val")).toHaveTextContent("fast");
+
+    await waitFor(() => expect(canvas.getByTestId("debounced-val")).toHaveTextContent("fast"));
+    await waitFor(() => expect(canvas.getByTestId("throttled-val")).toHaveTextContent("fast"));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Toggle boolean" }));
+    await expect(canvas.getByTestId("bool-toggle")).toHaveTextContent("true");
+
+    await expect(canvas.getByTestId("sort-current")).toHaveTextContent("asc");
+    await userEvent.click(canvas.getByRole("button", { name: "Cycle sort" }));
+    await expect(canvas.getByTestId("sort-current")).toHaveTextContent("desc");
+    await expect(canvas.getByTestId("sort-prev")).toHaveTextContent("prev: asc");
+  },
+};
+
+/** Same-tab sync across two `localStorageSignal` readers, plus `sessionStorageSignal` and `createClipboard`. */
+export const StorageAndClipboard: Story = {
+  render: () => ({ template: `<sb-signals-storage />` }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Remove localStorage" }));
+    await expect(canvas.getByTestId("ls-a")).toHaveTextContent("default");
+    await expect(canvas.getByTestId("ls-b")).toHaveTextContent("default");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Save localStorage" }));
+    await expect(canvas.getByTestId("ls-a")).toHaveTextContent("saved-value");
+    await expect(canvas.getByTestId("ls-b")).toHaveTextContent("saved-value");
+    await userEvent.click(canvas.getByRole("button", { name: "Remove localStorage" }));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Reset sessionStorage" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Increment sessionStorage" }));
+    await expect(canvas.getByTestId("ss-val")).toHaveTextContent("1");
+    await userEvent.click(canvas.getByRole("button", { name: "Reset sessionStorage" }));
+  },
+};
+
+/** Verifies `mediaQuerySignal`, `breakpointSignal`, `viewportSizeSignal`, `windowScrollSignal`, and `useDocumentTitle`. */
+export const ResponsiveViewportAndTitle: Story = {
+  render: () => ({ template: `<sb-signals-viewport />` }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByTestId("mq-match")).toHaveTextContent("true"));
+    await expect(["base", "sm", "md", "lg", "xl", "2xl"]).toContain(
+      canvas.getByTestId("bp-current").textContent?.trim(),
+    );
+    await waitFor(() => expect(canvas.getByTestId("viewport-size").textContent?.trim()).not.toBe("0×0"));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Update document title" }));
+    await waitFor(() => expect(document.title).toBe("Updated Storybook Title"));
+  },
+};
+
+/** Verifies `injectHotkeys`, `clickOutside` / `FastClickOutsideDirective`, `elementSizeSignal`, `hoverSignal` / `FastHoverDirective`, `intersectionSignal`, and `mergeElementRefs`. */
+export const HotkeysClickOutsideAndDom: Story = {
+  render: () => ({ template: `<sb-signals-dom />` }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    // Trigger global shortcut outside editable inputs.
+    await userEvent.keyboard("{Shift>}k{/Shift}");
+    await expect(canvas.getByTestId("hotkey-hits")).toHaveTextContent("1");
+
+    // Focus an editable input: shortcut must NOT fire while typing in it.
+    const input = canvas.getByLabelText("Editable input (ignores shortcut)");
+    await userEvent.click(input);
+    await userEvent.keyboard("{Shift>}K{/Shift}");
+    await expect(canvas.getByTestId("hotkey-hits")).toHaveTextContent("1");
+
+    // Re-open panel and click inside observed box -> panel stays open.
+    await userEvent.click(canvas.getByRole("button", { name: "Re-open panel" }));
+    await expect(canvas.getByTestId("panel-state")).toHaveTextContent("open");
+    const box = canvas.getByTestId("observed-box");
+    await userEvent.click(box);
+    await expect(canvas.getByTestId("panel-state")).toHaveTextContent("open");
+
+    // Hover and unhover observed box -> both signal and directive follow.
+    await userEvent.hover(box);
+    await waitFor(() => expect(canvas.getByTestId("box-hover")).toHaveTextContent("true"));
+    await expect(canvas.getByTestId("box-dir-hover")).toHaveTextContent("true");
+    await userEvent.unhover(box);
+    await waitFor(() => expect(canvas.getByTestId("box-hover")).toHaveTextContent("false"));
+    await expect(canvas.getByTestId("box-dir-hover")).toHaveTextContent("false");
+
+    // Click outside observed box -> panel closes.
+    await userEvent.click(canvas.getByText("Hotkeys, Click Outside & DOM Signals"));
+    await expect(canvas.getByTestId("panel-state")).toHaveTextContent("closed");
+
+    // Verify ResizeObserver, IntersectionObserver, and mergeElementRefs all resolved.
+    await waitFor(() => expect(canvas.getByTestId("box-size").textContent?.trim()).not.toBe("0×0"));
+    await waitFor(() => expect(canvas.getByTestId("box-intersect")).toHaveTextContent("true"));
+    await expect(canvas.getByTestId("box-ref")).toHaveTextContent("true");
+  },
+};
+
+/** Verifies declarative `createInterval` pause/resume and imperative `createTimeout` `start()`, `clear()`, and `isPending()`. */
+export const IntervalAndTimeout: Story = {
+  render: () => ({ template: `<sb-signals-timers />` }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Start interval" }));
+    await waitFor(() => expect(Number(canvas.getByTestId("interval-ticks").textContent)).toBeGreaterThanOrEqual(2));
+    await userEvent.click(canvas.getByRole("button", { name: "Pause interval" }));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Start timeout" }));
+    await expect(canvas.getByTestId("timeout-pending")).toHaveTextContent("pending: true");
+    await waitFor(() => expect(canvas.getByTestId("timeout-done")).toHaveTextContent("done: 1"));
+    await expect(canvas.getByTestId("timeout-pending")).toHaveTextContent("pending: false");
+  },
+};

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@analogjs/storybook-angular";
 
 interface Swatch {
+  /** The Tailwind colour name, used with any colour prefix: `bg-`, `text-`, `border-`, `ring-`. */
   name: string;
+  /** The CSS variable that holds the value. */
   variable: string;
 }
 
@@ -133,8 +135,14 @@ const meta: Meta = {
   parameters: {
     docs: {
       description: {
-        component:
-          "Every colour is a token: a CSS custom property (`--fast-*`), used through the Tailwind utility of the same name (`bg-primary`, `text-fg-secondary`, `border-line`). Switch the toolbar **Theme** to inspect light and dark values live.",
+        component: [
+          "Every colour is a token: a CSS custom property (`--fast-*`), used through the Tailwind utility of the same",
+          "name with any colour prefix (`bg-primary`, `text-fg-secondary`, `border-line`). The variables switch with the",
+          "theme: use the toolbar's **Theme** to inspect light and dark values live. Components never use raw colour values.",
+          "\n\nThe seven tones each have five roles: **solid** for icons, dots, and chart marks; **tint** behind a",
+          "badge; **wash** behind an alert; **border** around an alert or notification; **text** for copy on any of them.",
+          "Pure SVG charts in `@primecoderin/fast-ui-angular/charts` read these same CSS tokens through `DEFAULT_CHART_COLORS`.",
+        ].join(" "),
       },
       canvas: { sourceState: "none" },
     },
@@ -144,6 +152,7 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
+/** Every semantic colour token grouped by role; switches live between light and dark themes. */
 export const Palette: Story = {
   render: () => ({
     props: { groups: GROUPS },
@@ -155,7 +164,7 @@ export const Palette: Story = {
               <h3 class="text-body font-semibold text-fg">{{ group.title }}</h3>
               <p class="text-caption font-normal text-fg-secondary">{{ group.description }}</p>
             </div>
-            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <ul class="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-6">
               @for (swatch of group.swatches; track swatch.name) {
                 <li class="overflow-hidden rounded-lg border border-line bg-surface">
                   <div class="h-14 border-b border-line" [style.background]="'var(' + swatch.variable + ')'"></div>
