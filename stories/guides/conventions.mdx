@@ -1,0 +1,7 @@
+import { Markdown, Meta } from "@storybook/addon-docs/blocks";
+import { rewriteGuideMarkdown } from "../guide";
+import source from "../../docs/conventions.md?raw";
+
+<Meta title="Guides/Prop conventions" id="guides-conventions" />
+
+<Markdown>{rewriteGuideMarkdown(source)}</Markdown>

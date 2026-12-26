@@ -1,0 +1,33 @@
+import { Markdown, Meta } from "@storybook/addon-docs/blocks";
+import { rewriteGuideMarkdown } from "./guide";
+import source from "../docs/design-principles.md?raw";
+
+<Meta title="Introduction" />
+
+# Design system
+
+The components, Signal primitives and design tokens that Angular interfaces are built from: colour, type, spacing,
+radius, shadows and icons, and the standalone controls and patterns made of them. Every example here uses sample data.
+
+## Using this documentation
+
+- **Guides**: how to install `@primecoderin/fast-ui-angular` (`ng add` or `npm install`), configure `provideFastUi`
+  and `<fast-design-system-provider>`, theme and brand tenants at runtime, build Reactive Forms, render pure SVG charts,
+  use the 29 Signal primitives, test with CDK harnesses and Playwright, and integrate with AI coding assistants —
+  rendered straight from the repository's `docs/` folder.
+- **Foundations**: the 161 `--fast-*` colour, type, spacing, radius and shadow tokens, the Lucide icon registry, and
+  live multi-tenant runtime branding (`createTheme`).
+- **Components**: standalone single-surface controls, such as `FastButtonComponent`, `FastMenuComponent`,
+  `FastTooltipComponent` and `FastTabsComponent`.
+- **Patterns**: composite components, Reactive Forms fields (`/forms`), pure SVG charts (`/charts`), TipTap rich text
+  editors (`/editor`, `/editor-forms`), programmatic overlay services, data tables, date/time pickers and page shells.
+- **Signals**: interactive showcase of all 29 SSR-safe Angular Signal primitives and 2 template directives in
+  `/signals`.
+- **Testing**: how Playwright E2E tests and Angular CDK `ComponentHarness` classes (`/testing`) locate and operate each
+  component by accessible role and label.
+- Each component's **Docs** page has its description, live **Controls** props table (inputs, two-way `model()`
+  bindings and outputs) and examples with **Show code**.
+- The toolbar's **Theme** switch toggles Light, Dark and System modes, **Direction** switches LTR and RTL layouts, and
+  **Density** toggles Compact, Comfortable and Spacious sizing live across every story.
+
+<Markdown>{rewriteGuideMarkdown(source.replace(/^# .+\n+/, ""))}</Markdown>

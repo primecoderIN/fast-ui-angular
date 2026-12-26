@@ -1,0 +1,7 @@
+import { Markdown, Meta } from "@storybook/addon-docs/blocks";
+import { rewriteGuideMarkdown } from "../guide";
+import source from "../../docs/icons.md?raw";
+
+<Meta title="Guides/Icons" id="guides-icons" />
+
+<Markdown>{rewriteGuideMarkdown(source)}</Markdown>

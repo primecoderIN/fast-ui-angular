@@ -1,0 +1,7 @@
+import { Markdown, Meta } from "@storybook/addon-docs/blocks";
+import { rewriteGuideMarkdown } from "../guide";
+import source from "../../docs/dates-files-data.md?raw";
+
+<Meta title="Guides/Dates, files and data" id="guides-dates-files-data" />
+
+<Markdown>{rewriteGuideMarkdown(source)}</Markdown>

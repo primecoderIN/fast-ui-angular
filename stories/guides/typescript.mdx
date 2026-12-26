@@ -1,0 +1,7 @@
+import { Markdown, Meta } from "@storybook/addon-docs/blocks";
+import { rewriteGuideMarkdown } from "../guide";
+import source from "../../docs/typescript.md?raw";
+
+<Meta title="Guides/TypeScript" id="guides-typescript" />
+
+<Markdown>{rewriteGuideMarkdown(source)}</Markdown>

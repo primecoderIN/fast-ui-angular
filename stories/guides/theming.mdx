@@ -1,0 +1,7 @@
+import { Markdown, Meta } from "@storybook/addon-docs/blocks";
+import { rewriteGuideMarkdown } from "../guide";
+import source from "../../docs/theming.md?raw";
+
+<Meta title="Guides/Theme, branding and tokens" id="guides-theming" />
+
+<Markdown>{rewriteGuideMarkdown(source)}</Markdown>
