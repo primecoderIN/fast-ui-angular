@@ -13,7 +13,7 @@
     "build": "npm run tokens && npm run fonts && ng-packagr -p projects/fast-ui/ng-package.json -c tsconfig.lib.json && tailwindcss --input projects/fast-ui/src/styles/index.css --output dist/fast-ui/styles.css --minify && node scripts/copy-styles.mjs",
     "mcp:build": "node scripts/generate-mcp-catalog.mjs && tsc -p mcp/tsconfig.json",
     "docs": "node scripts/generate-mcp-catalog.mjs && node scripts/generate-docs.mjs",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.lib.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p tsconfig.site.json && tsc --noEmit -p .storybook/tsconfig.json && tsc --noEmit -p mcp/tsconfig.json",
+    "typecheck": "npm run storybook:docjson && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.lib.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p tsconfig.site.json && tsc --noEmit -p .storybook/tsconfig.json && tsc --noEmit -p mcp/tsconfig.json",
     "format": "npm run fonts && prettier --write .",
     "format:check": "npm run fonts && prettier --check .",
     "test:unit": "vitest run --project=unit",
