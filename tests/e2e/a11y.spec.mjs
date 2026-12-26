@@ -1,7 +1,7 @@
 // Real Chromium Playwright accessibility (axe-core WCAG 2.0/2.1 AA) & interaction matrix
 // covering Docs Home and all 11 Full Playground sections in Light LTR, Dark LTR, and Light RTL,
 // plus interactive verification of TimeSliders, ColorPicker 2D board, Tour spotlight, Carousel, and RichTextEditor Link.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { chromium } from "playwright";
@@ -18,8 +18,10 @@ if (!existsSync(path.join(SITE_DIR, "index.html"))) {
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".png": "image/png",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
   ".md": "text/markdown; charset=utf-8",
@@ -28,8 +30,14 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-  const cleanUrl = (req.url || "/").split("?")[0];
+  let cleanUrl = decodeURIComponent((req.url || "/").split("?")[0]);
+  if (cleanUrl === "/fast-ui-angular" || cleanUrl.startsWith("/fast-ui-angular/")) {
+    cleanUrl = cleanUrl.slice("/fast-ui-angular".length) || "/";
+  }
   let filePath = path.join(SITE_DIR, cleanUrl === "/" ? "index.html" : cleanUrl);
+  if (existsSync(filePath) && statSync(filePath).isDirectory()) {
+    filePath = path.join(filePath, "index.html");
+  }
   if (!existsSync(filePath)) filePath = path.join(SITE_DIR, "index.html");
   const ext = path.extname(filePath);
   res.writeHead(200, { "Content-Type": MIME[ext] ?? "application/octet-stream" });
@@ -175,6 +183,45 @@ try {
     "PASS [Interactive E2E]: tenant branding, toast, dialog Escape, TimeSliders, ColorPicker 2D board, Tour spotlight, Carousel, RichTextEditor Link, /llms.txt, and card-level search verified",
   );
   await page.close();
+
+  // Storybook smoke verification when static Storybook is assembled into site-dist/browser/storybook/.
+  if (existsSync(path.join(SITE_DIR, "storybook", "index.html"))) {
+    const sbPage = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const sbErrors = [];
+    sbPage.on("pageerror", (e) => sbErrors.push(`pageerror: ${e.message}`));
+    sbPage.on("console", (m) => {
+      if (m.type() === "error") sbErrors.push(`console.error: ${m.text()}`);
+    });
+
+    await sbPage.goto(`${baseUrl}/storybook/`, { waitUntil: "networkidle" });
+    await sbPage.locator("nav, #storybook-explorer-tree").first().waitFor({ state: "visible", timeout: 10000 });
+
+    const sbChecks = [
+      ["components-button--playground", "story"],
+      ["foundations-colors--palette", "story"],
+      ["signals-overview--theme-and-environment", "story"],
+      ["patterns-charts-areachart--playground", "story"],
+      ["patterns-form-fields-formtextfield--playground", "story"],
+      ["guides-getting-started--docs", "docs"],
+    ];
+    for (const [id, viewMode] of sbChecks) {
+      await sbPage.goto(`${baseUrl}/storybook/iframe.html?id=${id}&viewMode=${viewMode}`, {
+        waitUntil: "networkidle",
+      });
+      await sbPage.waitForTimeout(300);
+      const textLen = await sbPage.evaluate(() => (document.body.innerText || "").trim().length);
+      if (textLen === 0) sbErrors.push(`Empty Storybook render for ${id} (${viewMode})`);
+    }
+
+    if (sbErrors.length > 0) {
+      failures++;
+      console.error(`FAIL [Storybook Smoke]: ${sbErrors.length} error(s)`);
+      for (const e of sbErrors) console.error("  ", e);
+    } else {
+      console.log(`PASS [Storybook Smoke]: manager + ${sbChecks.length} key story/docs iframes rendered cleanly`);
+    }
+    await sbPage.close();
+  }
 } finally {
   await browser.close();
   server.close();

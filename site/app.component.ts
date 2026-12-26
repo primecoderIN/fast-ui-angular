@@ -58,6 +58,8 @@ import {
   PACKAGE_ENTRIES,
   PACKAGE_NAME,
   PACKAGE_VERSION,
+  STORYBOOK_URL,
+  storyUrl,
   TOTAL_COMPONENTS,
   TOTAL_SIGNALS,
   type BrandPreset,
@@ -266,14 +268,13 @@ const FEATURES: readonly FeaturePillar[] = [
                   GitHub
                   <fast-icon [icon]="arrowUpRightIcon" className="size-3.5" />
                 </a>
-                <button
-                  type="button"
-                  (click)="openPlayground('all')"
-                  class="inline-flex h-8.5 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-semibold text-on-primary shadow-primary transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none"
+                <a
+                  [attr.href]="storybookUrl"
+                  class="inline-flex h-8.5 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-semibold text-on-primary no-underline shadow-primary transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none"
                 >
                   <fast-icon [icon]="bookIcon" className="size-3.5" />
-                  Playground
-                </button>
+                  Storybook
+                </a>
               </div>
             </fast-container>
           </header>
@@ -318,20 +319,20 @@ const FEATURES: readonly FeaturePillar[] = [
                     <fast-icon [icon]="arrowRightIcon" className="size-4 rtl:rotate-180" />
                   </button>
                   <a
-                    href="#quick-start"
+                    [attr.href]="storybookUrl"
                     class="inline-flex h-10.5 shrink-0 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-body-sm font-semibold text-fg-body no-underline transition-colors duration-200 ease-standard hover:border-primary hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none active:bg-primary-pale"
                   >
                     <fast-icon [icon]="bookIcon" className="size-4" />
-                    Quick Start
+                    Live Storybook
                   </a>
                   <a
-                    [attr.href]="githubUrl"
+                    [attr.href]="npmUrl"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex h-10.5 shrink-0 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-body-sm font-semibold text-fg-body no-underline transition-colors duration-200 ease-standard hover:border-primary hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none active:bg-primary-pale"
                   >
                     <fast-icon [icon]="packageIcon" className="size-4" />
-                    GitHub Repo
+                    View on npm
                     <fast-icon [icon]="arrowUpRightIcon" className="size-3.5" />
                   </a>
                 </div>
@@ -359,7 +360,7 @@ const FEATURES: readonly FeaturePillar[] = [
                       label="Components & patterns"
                       helperText="Forms, tables, overlays, SVG charts & editor"
                     />
-                    <fast-stat value="6" label="Modular APF entries" helperText="Optional peers only when imported" />
+                    <fast-stat value="7" label="Modular APF entries" helperText="Optional peers only when imported" />
                     <fast-stat value="0 B" label="CSS-in-JS runtime" helperText="Static stylesheet + 161 CSS tokens" />
                     <fast-stat
                       [value]="'' + totalSignals"
@@ -555,18 +556,17 @@ const FEATURES: readonly FeaturePillar[] = [
                       {{ totalComponents }} components &amp; {{ totalSignals }} signal primitives
                     </h2>
                     <p class="m-0 text-body-lg text-fg-secondary">
-                      Click any component pill below to jump straight into its live interactive preview in the Full
-                      Playground.
+                      Jump straight to any component&apos;s interactive Storybook page with live props controls,
+                      keyboard guides, and copyable templates — or browse the full playground.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    (click)="openPlayground('all')"
-                    class="inline-flex h-10.5 shrink-0 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-body-sm font-semibold text-fg-body transition-colors hover:border-primary hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                  <a
+                    [attr.href]="storybookUrl"
+                    class="inline-flex h-10.5 shrink-0 items-center justify-center gap-2 rounded-md border border-line bg-surface px-4 text-body-sm font-semibold text-fg-body no-underline transition-colors hover:border-primary hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                   >
-                    Browse all in Playground
+                    Browse all in Storybook
                     <fast-icon [icon]="arrowRightIcon" className="size-4 rtl:rotate-180" />
-                  </button>
+                  </a>
                 </div>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -579,26 +579,31 @@ const FEATURES: readonly FeaturePillar[] = [
                         </div>
                         <p class="m-0 text-caption text-fg-secondary">{{ category.summary }}</p>
                         <div class="flex flex-wrap gap-1.5 pt-1">
-                          @for (item of category.items; track item) {
-                            <button
-                              type="button"
-                              (click)="openPlayground(category.sectionId, item)"
-                              class="inline-flex items-center rounded-sm border border-line bg-faint px-2 py-1 font-mono text-tiny text-fg-body transition-colors hover:border-primary hover:bg-primary-light hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                          @for (item of category.items; track item.name) {
+                            <a
+                              [attr.href]="storyUrl(item.docsId)"
+                              class="inline-flex items-center rounded-sm border border-line bg-faint px-2 py-1 font-mono text-tiny text-fg-body no-underline transition-colors hover:border-primary hover:bg-primary-light hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                             >
-                              {{ item }}
-                            </button>
+                              {{ item.name }}
+                            </a>
                           }
                         </div>
                       </div>
 
-                      <div class="mt-3 border-t border-line-subtle pt-3">
+                      <div class="mt-3 flex items-center justify-between gap-2 border-t border-line-subtle pt-3">
+                        <a
+                          [attr.href]="storyUrl(category.guideId)"
+                          class="inline-flex items-center gap-1 text-caption font-semibold text-primary-text no-underline hover:underline"
+                        >
+                          Read guide in Storybook
+                          <fast-icon [icon]="arrowRightIcon" className="size-3.5 rtl:rotate-180" />
+                        </a>
                         <button
                           type="button"
                           (click)="openPlayground(category.sectionId)"
-                          class="inline-flex items-center gap-1 text-caption font-semibold text-primary-text hover:underline"
+                          class="text-caption font-medium text-fg-secondary hover:text-primary-text hover:underline"
                         >
-                          Open live section in Playground
-                          <fast-icon [icon]="arrowRightIcon" className="size-3.5 rtl:rotate-180" />
+                          Playground
                         </button>
                       </div>
                     </fast-card>
@@ -826,20 +831,19 @@ const FEATURES: readonly FeaturePillar[] = [
                       </div>
                       <h2 class="m-0 text-h2 text-white">Ready to explore every component in action?</h2>
                       <p class="mt-2 mb-0 text-body-lg text-white/85">
-                        Inspect all {{ totalComponents }} components and {{ totalSignals }} signal primitives live —
-                        toggle light, dark, RTL, and tenant brand presets right in the toolbar.
+                        Inspect all {{ totalComponents }} components, {{ totalSignals }} signal primitives, and 22
+                        guides in Storybook — toggle light, dark, RTL, and density right in the toolbar.
                       </p>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3">
-                      <button
-                        type="button"
-                        (click)="openPlayground('all')"
-                        class="inline-flex h-10.5 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 text-body-sm font-semibold text-on-primary shadow-primary transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+                      <a
+                        [attr.href]="storybookUrl"
+                        class="inline-flex h-10.5 shrink-0 items-center justify-center gap-2 rounded-md bg-primary px-4 text-body-sm font-semibold text-on-primary no-underline shadow-primary transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
                       >
-                        Open Full Playground
+                        Open Storybook
                         <fast-icon [icon]="arrowRightIcon" className="size-4 rtl:rotate-180" />
-                      </button>
+                      </a>
                       <a
                         [attr.href]="githubUrl"
                         target="_blank"
@@ -877,6 +881,8 @@ const FEATURES: readonly FeaturePillar[] = [
               </div>
 
               <nav aria-label="Footer links" class="flex flex-wrap items-center gap-x-5 gap-y-2 text-caption">
+                <fast-link [href]="storybookUrl">Storybook</fast-link>
+                <fast-link [href]="storyUrl('guides-getting-started--docs')">Guides</fast-link>
                 <button
                   type="button"
                   (click)="openPlayground('all')"
@@ -884,9 +890,7 @@ const FEATURES: readonly FeaturePillar[] = [
                 >
                   Full Playground
                 </button>
-                <a href="#quick-start" class="text-primary-text no-underline hover:underline">Quick Start</a>
-                <a href="#components" class="text-primary-text no-underline hover:underline">Components</a>
-                <a href="#ai" class="text-primary-text no-underline hover:underline">MCP Server</a>
+                <fast-link href="llms.txt">llms.txt</fast-link>
                 <fast-link [href]="npmUrl" [external]="true">npm</fast-link>
                 <fast-link [href]="githubUrl" [external]="true">GitHub</fast-link>
               </nav>
@@ -918,6 +922,8 @@ export class SiteRootComponent {
   protected readonly githubUrl = GITHUB_URL;
   protected readonly npmUrl = NPM_URL;
   protected readonly mcpNpmUrl = MCP_NPM_URL;
+  protected readonly storybookUrl = STORYBOOK_URL;
+  protected readonly storyUrl = storyUrl;
   protected readonly totalComponents = TOTAL_COMPONENTS;
   protected readonly totalSignals = TOTAL_SIGNALS;
   protected readonly features = FEATURES;

@@ -170,3 +170,45 @@ describe("package metadata", () => {
     }
   });
 });
+
+describe("Storybook coverage", () => {
+  const readStories = (dir: string, out: string[] = []): string[] => {
+    if (!existsSync(dir)) return out;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) readStories(full, out);
+      else if (entry.name.endsWith(".stories.ts")) out.push(readFileSync(full, "utf8"));
+    }
+    return out;
+  };
+
+  it("has MDX pages for introduction, testing, and every docs/*.md guide", () => {
+    expect(existsSync(path.join(ROOT, "stories", "introduction.mdx"))).toBe(true);
+    expect(existsSync(path.join(ROOT, "stories", "testing.mdx"))).toBe(true);
+    const special = new Set(["components.md", "design-principles.md", "testing.md"]);
+    for (const name of DOCS) {
+      if (special.has(name)) continue;
+      const topic = name.replace(/\.md$/, "");
+      expect(existsSync(path.join(ROOT, "stories", "guides", `${topic}.mdx`)), `stories/guides/${topic}.mdx`).toBe(
+        true,
+      );
+    }
+  });
+
+  it("has all 6 foundations stories and the signals overview story", () => {
+    for (const file of ["colors", "typography", "spacing", "icons", "branding", "theming"]) {
+      expect(
+        existsSync(path.join(ROOT, "stories", "foundations", `${file}.stories.ts`)),
+        `stories/foundations/${file}.stories.ts`,
+      ).toBe(true);
+    }
+    expect(existsSync(path.join(ROOT, "stories", "signals", "signals.stories.ts"))).toBe(true);
+  });
+
+  it("imports every component in mcp/catalog.json in at least one story file", () => {
+    const storySource = readStories(path.join(ROOT, "stories")).join("\n");
+    const components = catalog.exports.filter((e) => e.kind === "component");
+    const missing = components.map((c) => c.name).filter((name) => !new RegExp(`\\b${name}\\b`).test(storySource));
+    expect(missing).toEqual([]);
+  });
+});

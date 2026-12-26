@@ -15,6 +15,10 @@
         if (saved === "dark" || saved === "light") {
           document.documentElement.setAttribute("data-theme", saved);
         }
+        // Preserve deep links from Storybook URLs (`/?path=/docs/...` or `/?id=...`).
+        if (/^\?(?:path|id)=/.test(window.location.search)) {
+          window.location.replace("./storybook/" + window.location.search + window.location.hash);
+        }
       } catch (e) {}
     </script>
   </head>

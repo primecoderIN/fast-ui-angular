@@ -14,6 +14,7 @@ import {
   BRAND_PRESETS,
   PACKAGE_VERSION,
   PLAYGROUND_SECTIONS,
+  STORYBOOK_URL,
   TOTAL_COMPONENTS,
   TOTAL_SIGNALS,
   type BrandPreset,
@@ -96,14 +97,13 @@ import { SiteFormsSignalsSectionsComponent } from "./sections/forms-signals-sect
               <fast-icon [icon]="themeMode() === 'dark' ? sunIcon : moonIcon" className="size-4" />
             </button>
 
-            <button
-              type="button"
-              (click)="goHome.emit()"
-              class="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-semibold text-on-primary shadow-primary transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            <a
+              [attr.href]="storybookUrl"
+              class="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-caption font-semibold text-on-primary no-underline shadow-primary transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
             >
               <fast-icon [icon]="bookIcon" className="size-3.5" />
-              Docs
-            </button>
+              Storybook
+            </a>
           </div>
         </fast-container>
 
@@ -296,6 +296,7 @@ export class SitePlaygroundPageComponent {
   protected readonly paletteIcon = Palette;
   protected readonly checkIcon = Check;
   protected readonly version = PACKAGE_VERSION;
+  protected readonly storybookUrl = STORYBOOK_URL;
   protected readonly presets = BRAND_PRESETS;
   protected readonly sections = PLAYGROUND_SECTIONS;
   protected readonly totalComponents = TOTAL_COMPONENTS;

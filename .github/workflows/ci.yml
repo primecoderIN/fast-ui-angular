@@ -53,6 +53,9 @@ jobs:
       - name: Build interactive docs & playground site
         run: npm run build:site
 
+      - name: Build Storybook
+        run: npm run build-storybook
+
       - name: Install Chromium for Playwright WCAG AA audit
         run: npx playwright install --with-deps chromium
 
