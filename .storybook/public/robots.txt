@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://primecoderin.github.io/fast-ui-angular/sitemap.xml

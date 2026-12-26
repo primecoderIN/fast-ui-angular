@@ -1,0 +1,14 @@
+/*
+ * The package's stylesheet source: Tailwind CSS 4 with the design system's 161 tokens, theme and resets,
+ * so every story renders identically to an Angular application.
+ */
+@import "../projects/fast-ui/src/styles/index.css";
+
+/* Scan Storybook story templates and MDX files in addition to projects/fast-ui. */
+@source "../stories/**/*.{ts,mdx}";
+
+/* Storybook Docs pages apply Storybook's own chrome font; restore design system font & foreground inside story canvases. */
+.docs-story {
+  font-family: var(--fast-font-family);
+  color: var(--fast-fg);
+}

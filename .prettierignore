@@ -1,5 +1,7 @@
 dist/
 site-dist/
+storybook-static/
+.storybook/documentation.json
 out-tsc/
 node_modules/
 coverage/
