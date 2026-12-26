@@ -5,6 +5,7 @@ import {
   type Preview,
 } from "@analogjs/storybook-angular";
 import { setCompodocJson } from "@storybook/addon-docs/angular";
+import { configure } from "storybook/test";
 import {
   FastDesignSystemProviderComponent,
   provideFastUi,
@@ -19,6 +20,7 @@ import docJson from "./documentation.json";
 import "./preview.css";
 
 setCompodocJson(docJson);
+configure({ asyncUtilTimeout: 3000 });
 
 const preview: Preview = {
   globalTypes: {
@@ -151,6 +153,9 @@ const preview: Preview = {
         color: /(background|color)$/i,
         date: /Date$/i,
       },
+    },
+    docs: {
+      toc: true,
     },
     a11y: { test: "error" },
   },
