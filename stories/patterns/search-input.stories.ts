@@ -64,8 +64,8 @@ const meta: Meta<FastSearchInputComponent> = {
   argTypes: {
     size: { control: "select", options: ["small", "medium", "large"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="max-w-90">
         <fast-search-input
@@ -74,7 +74,7 @@ const meta: Meta<FastSearchInputComponent> = {
           [clearLabel]="clearLabel"
           [size]="size"
           [disabled]="disabled"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
       </div>
     `,

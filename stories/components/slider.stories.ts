@@ -34,8 +34,8 @@ const meta: Meta<FastSliderComponent> = {
     disabled: { control: "boolean" },
     invalid: { control: "boolean" },
   },
-  render: (args) => ({
-    props: { ...args, formatValue },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel, formatValue },
     template: `
       <div class="flex max-w-90 flex-col gap-3">
         <fast-slider
@@ -50,7 +50,7 @@ const meta: Meta<FastSliderComponent> = {
           [invalid]="invalid"
           [thumbLabels]="thumbLabels"
           [getValueText]="getValueText"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
           [aria-describedby]="ariaDescribedBy"
         />
         <code class="text-caption text-fg-secondary">value: {{ formatValue(value) }}</code>

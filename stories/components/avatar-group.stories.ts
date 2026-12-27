@@ -30,15 +30,15 @@ const meta: Meta<FastAvatarGroupComponent> = {
     tone: { control: "select", options: ["solid", "soft"] },
     max: { control: { type: "number", min: 1, max: 10, step: 1 } },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-avatar-group
         [items]="items"
         [max]="max"
         [size]="size"
         [tone]="tone"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
         [overflowLabel]="overflowLabel"
       />
     `,
@@ -53,8 +53,8 @@ export const Playground: Story = {};
 
 /** Every `Avatar` diameter is supported and scales the overlap and counter to match. */
 export const Sizes: Story = {
-  render: (args) => ({
-    props: { ...args, sizes: SIZES },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel, sizes: SIZES },
     template: `
       <div class="flex flex-col gap-4">
         @for (s of sizes; track s) {
@@ -63,7 +63,7 @@ export const Sizes: Story = {
             [max]="max"
             [tone]="tone"
             [size]="s"
-            [aria-label]="ariaLabel"
+            [aria-label]="ariaLabelText"
             [overflowLabel]="overflowLabel"
           />
         }
@@ -85,8 +85,8 @@ export const NoOverflow: Story = {
 /** Verifies visible slice count, `+N` overflow badge, and accessible group/overflow labels. */
 export const Interactions: Story = {
   tags: ["!autodocs"],
-  render: (args) => ({
-    props: { ...args, reviewers: TEAM.slice(0, 2) },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel, reviewers: TEAM.slice(0, 2) },
     template: `
       <div class="flex flex-col gap-4">
         <fast-avatar-group
@@ -94,7 +94,7 @@ export const Interactions: Story = {
           [max]="max"
           [size]="size"
           [tone]="tone"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
           [overflowLabel]="overflowLabel"
         />
         <fast-avatar-group [items]="reviewers" [max]="4" aria-label="2 reviewers" />

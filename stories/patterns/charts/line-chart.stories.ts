@@ -20,8 +20,8 @@ const meta: Meta<FastLineChartComponent> = {
   argTypes: {
     curve: { control: "select", options: ["linear", "monotone", "step"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="w-full max-w-160">
         <fast-line-chart
@@ -38,7 +38,7 @@ const meta: Meta<FastLineChartComponent> = {
           [showLegend]="showLegend"
           [hideLegend]="hideLegend"
           [showDots]="showDots"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
       </div>
     `,

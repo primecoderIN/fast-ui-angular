@@ -37,8 +37,8 @@ const meta: Meta<FastToggleGroupComponent> = {
     disabled: { control: "boolean" },
     ariaLabel: { control: "text" },
   },
-  render: (args) => ({
-    props: { ...args, formatValue },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel, formatValue },
     template: `
       <div class="flex flex-col gap-3">
         <fast-toggle-group
@@ -47,7 +47,7 @@ const meta: Meta<FastToggleGroupComponent> = {
           [multiple]="multiple"
           [size]="size"
           [disabled]="disabled"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
         <code class="text-caption text-fg-secondary">value: {{ formatValue(value) }}</code>
       </div>

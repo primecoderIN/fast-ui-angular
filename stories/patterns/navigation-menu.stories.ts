@@ -43,11 +43,11 @@ const meta: Meta<FastNavigationMenuComponent> = {
     ariaLabel: "Main",
     items: ITEMS,
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="min-h-60">
-        <fast-navigation-menu [items]="items" [aria-label]="ariaLabel" />
+        <fast-navigation-menu [items]="items" [aria-label]="ariaLabelText" />
       </div>
     `,
   }),

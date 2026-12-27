@@ -110,9 +110,10 @@ const meta: Meta<FastMenuComponent> = {
     size: { control: "select", options: ["default", "large"] },
     placement: { control: "select", options: ["bottom-start", "bottom-end", "top-start", "top-end"] },
   },
-  render: (args) => ({
+  render: ({ ariaLabel, ...rest }) => ({
     props: {
-      ...args,
+      ...rest,
+      ariaLabelText: ariaLabel,
       moreIcon: MoreHorizontal,
       pencilIcon: Pencil,
       copyIcon: Copy,
@@ -124,7 +125,7 @@ const meta: Meta<FastMenuComponent> = {
       onDelete,
     },
     template: `
-      <fast-menu [placement]="placement" [size]="size" [aria-label]="ariaLabel">
+      <fast-menu [placement]="placement" [size]="size" [aria-label]="ariaLabelText">
         <fast-button slot="trigger" variant="icon" aria-label="Row actions" [icon]="moreIcon" />
         <fast-menu-item [icon]="pencilIcon" (selected)="onEdit()">Edit</fast-menu-item>
         <fast-menu-item [icon]="copyIcon" shortcut="Ctrl+D" (selected)="onDuplicate()">Duplicate</fast-menu-item>
@@ -152,8 +153,8 @@ export const RadioChoices: Story = {
 /** The roomier menu presentation: 40px rows and 16px (`text-body-lg`) labels. */
 export const Large: Story = {
   args: { size: "large", placement: "bottom-start" },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-menu [placement]="placement" [size]="size" aria-label="Account">
         <fast-button slot="trigger" variant="secondary">Jane Doe</fast-button>

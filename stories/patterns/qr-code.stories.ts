@@ -19,8 +19,8 @@ const meta: Meta<FastQrCodeComponent> = {
     ecc: { control: "select", options: ["L", "M", "Q", "H"] },
     level: { control: "select", options: [undefined, "low", "medium", "quartile", "high"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-qr-code
         [value]="value"
@@ -30,7 +30,7 @@ const meta: Meta<FastQrCodeComponent> = {
         [level]="level"
         [foreground]="foreground"
         [background]="background"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),
@@ -58,8 +58,8 @@ export const Large: Story = {
 
 /** Higher error-correction levels survive more surface damage at the cost of a denser module grid. */
 export const ErrorCorrection: Story = {
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex flex-wrap items-center gap-4">
         <fast-qr-code [value]="value" level="low" aria-label="Low" />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addFiles } from "../../projects/fast-ui/src/helpers/add-files";
-import { hexToHsv, hsvToHex, parseHex } from "../../projects/fast-ui/src/helpers/color-value";
+import { addFiles } from "../../projects/fast-ui/inputs/helpers/add-files";
+import { hexToHsv, hsvToHex, parseHex } from "../../projects/fast-ui/inputs/helpers/color-value";
 import {
   DATE_ORDER_SEGMENTS,
   DATE_ORDER_SEPARATOR,
@@ -8,25 +8,25 @@ import {
   formatDateValue,
   parseDateValue,
   parsePastedDate,
-} from "../../projects/fast-ui/src/helpers/date-segments";
-import { decadeStartOf, decadeYears, isYearAllowed } from "../../projects/fast-ui/src/helpers/decade";
-import { formatFileSize, matchesAccept } from "../../projects/fast-ui/src/helpers/file-size";
+} from "../../projects/fast-ui/pickers/helpers/date-segments";
+import { decadeStartOf, decadeYears, isYearAllowed } from "../../projects/fast-ui/pickers/helpers/decade";
+import { formatFileSize, matchesAccept } from "../../projects/fast-ui/inputs/helpers/file-size";
 import {
   applyMask,
   caretAfterSlots,
   countSlotsBefore,
   maskPlaceholder,
-} from "../../projects/fast-ui/src/helpers/mask-engine";
-import { applyMention, findMention } from "../../projects/fast-ui/src/helpers/mention-text";
-import { getPageItems } from "../../projects/fast-ui/src/helpers/page-items";
+} from "../../projects/fast-ui/inputs/helpers/mask-engine";
+import { applyMention, findMention } from "../../projects/fast-ui/inputs/helpers/mention-text";
+import { getPageItems } from "../../projects/fast-ui/navigation/helpers/page-items";
 import {
   dividerRange,
   normalizeSizes,
   reconcileSizes,
   resizeSizes,
   sameIds,
-} from "../../projects/fast-ui/src/helpers/panel-sizes";
-import { joinPhone, readInternationalPhone, splitPhone } from "../../projects/fast-ui/src/helpers/phone-value";
+} from "../../projects/fast-ui/core/helpers/panel-sizes";
+import { joinPhone, readInternationalPhone, splitPhone } from "../../projects/fast-ui/inputs/helpers/phone-value";
 import {
   clampPickerParts,
   clockOf,
@@ -35,17 +35,17 @@ import {
   readBounds,
   readPickerValue,
   timeOf,
-} from "../../projects/fast-ui/src/helpers/picker-values";
-import { circleStroke, clampProgress } from "../../projects/fast-ui/src/helpers/progress-math";
-import { qrPath } from "../../projects/fast-ui/src/helpers/qr-path";
+} from "../../projects/fast-ui/pickers/helpers/picker-values";
+import { circleStroke, clampProgress } from "../../projects/fast-ui/core/helpers/progress-math";
+import { qrPath } from "../../projects/fast-ui/core/helpers/qr-path";
 import {
   formatTimeValue,
   parsePastedTime,
   parseTimeValue,
   to12Hour,
   to24Hour,
-} from "../../projects/fast-ui/src/helpers/time-segments";
-import { cn } from "../../projects/fast-ui/src/utils/cn";
+} from "../../projects/fast-ui/pickers/helpers/time-segments";
+import { cn } from "../../projects/fast-ui/core/utils/cn";
 import { clampGaugeValue, gaugeBandColor, gaugeFraction } from "../../projects/fast-ui/charts/gauge-math";
 import { sparklineAreaPath, sparklinePath, sparklinePoints } from "../../projects/fast-ui/charts/sparkline-path";
 

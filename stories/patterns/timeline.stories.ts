@@ -56,11 +56,11 @@ const meta: Meta<FastTimelineComponent> = {
     events: ORDER_EVENTS,
     compact: false,
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="max-w-90">
-        <fast-timeline [events]="events" [compact]="compact" [aria-label]="ariaLabel" />
+        <fast-timeline [events]="events" [compact]="compact" [aria-label]="ariaLabelText" />
       </div>
     `,
   }),

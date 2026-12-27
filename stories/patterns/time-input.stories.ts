@@ -45,8 +45,8 @@ const meta: Meta<FastTimeInputComponent> = {
     hourCycle: { control: "select", options: [12, 24] },
     size: { control: "select", options: ["small", "medium", "large"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="max-w-75 pb-65">
         <fast-time-input
@@ -61,7 +61,7 @@ const meta: Meta<FastTimeInputComponent> = {
           [disabled]="disabled"
           [invalid]="invalid"
           [required]="required"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
         <p class="m-0 mt-2 text-caption text-fg-secondary">Stored (24h): {{ value || "(empty)" }}</p>
       </div>

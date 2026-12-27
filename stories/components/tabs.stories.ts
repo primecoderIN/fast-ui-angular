@@ -33,8 +33,8 @@ const meta: Meta<FastTabsComponent> = {
     size: { control: "select", options: ["small", "medium", "large"] },
     ariaLabel: { control: "text" },
   },
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="max-w-xl">
         <fast-tabs
@@ -42,7 +42,7 @@ const meta: Meta<FastTabsComponent> = {
           [(value)]="value"
           [variant]="variant"
           [size]="size"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         >
           <p class="m-0 py-2 text-body-sm text-fg-secondary">The {{ value }} panel.</p>
         </fast-tabs>

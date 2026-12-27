@@ -18,8 +18,8 @@ const meta: Meta<FastSparklineComponent> = {
   argTypes: {
     variant: { control: "select", options: [undefined, "line", "area"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-sparkline
         [values]="values"
@@ -28,7 +28,7 @@ const meta: Meta<FastSparklineComponent> = {
         [color]="color"
         [variant]="variant"
         [fill]="fill"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),

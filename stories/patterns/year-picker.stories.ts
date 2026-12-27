@@ -34,8 +34,8 @@ const meta: Meta<FastYearPickerComponent> = {
     disabled: false,
     ariaLabel: "Fiscal year",
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-year-picker
         [(value)]="value"
@@ -43,7 +43,7 @@ const meta: Meta<FastYearPickerComponent> = {
         [max]="max"
         [defaultYear]="defaultYear"
         [disabled]="disabled"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),

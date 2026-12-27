@@ -4,7 +4,15 @@ import { Component, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
 import { BrowserTestingModule, platformBrowserTesting } from "@angular/platform-browser/testing";
+import { Zap } from "lucide";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  FastButtonComponent as CoreButtonComponent,
+  FastIconComponent,
+  provideFastUiIcons,
+} from "@primecoderin/fast-ui-angular/core";
+import { FastMessageBubbleComponent as AiBubbleComponent } from "@primecoderin/fast-ui-angular/ai";
+import { FastHighlightDirective as SubHighlightDirective } from "@primecoderin/fast-ui-angular/directives";
 import {
   dataTableToCsv,
   evaluatePasswordStrength,
@@ -13,11 +21,13 @@ import {
   FastAffixComponent,
   FastAutoFocusDirective,
   FastBackToTopComponent,
+  FastBreadcrumbsComponent,
   FastButtonComponent,
   FastCodeBlockComponent,
   FastColumnComponent,
   FastCurrencyFieldComponent,
   FastDataTableComponent,
+  FastDateInputComponent,
   FastDateRangePickerComponent,
   FastHighlightDirective,
   FastImageLightboxComponent,
@@ -27,15 +37,18 @@ import {
   FastNumberFieldComponent,
   FastOtpInputComponent,
   FastPasswordFieldComponent,
+  FastRadioGroupFieldComponent,
   FastRatingComponent,
   FastReorderListComponent,
   FastSensitiveDirective,
   FastSliderComponent,
   FastStatusBadgeComponent,
+  FastStepperComponent,
   FastTabComponent,
   FastTabsComponent,
   FastTextFieldComponent,
   FastToastService,
+  FastTooltipComponent,
   FastTraceComponent,
   FastTreeTableComponent,
   FastVirtualListComponent,
@@ -55,11 +68,17 @@ import {
   FastFormRatingFieldComponent,
 } from "@primecoderin/fast-ui-angular/forms";
 import {
+  FastBreadcrumbHarness,
   FastCurrencyFieldHarness,
+  FastDateInputHarness,
   FastNumberFieldHarness,
   FastOtpInputHarness,
   FastPasswordFieldHarness,
+  FastRadioGroupFieldHarness,
   FastRatingHarness,
+  FastSliderHarness,
+  FastStepperHarness,
+  FastTooltipHarness,
   FastTreeTableHarness,
 } from "@primecoderin/fast-ui-angular/testing";
 
@@ -428,5 +447,201 @@ const y = 2;'"
     const ratingHarness = await loader.getHarness(FastRatingHarness);
     await ratingHarness.rate(5);
     expect(await ratingHarness.getValue()).toBe(5);
+  });
+
+  it("drives all remaining 6 new CDK harnesses and tests enterprise edge cases (multi-sort, virtual windowing, lightbox keyboard, CVA currency)", async () => {
+    @Component({
+      imports: [
+        ReactiveFormsModule,
+        FastBreadcrumbsComponent,
+        FastDataTableComponent,
+        FastColumnComponent,
+        FastDateInputComponent,
+        FastFormCurrencyFieldComponent,
+        FastImageLightboxComponent,
+        FastRadioGroupFieldComponent,
+        FastSliderComponent,
+        FastStepperComponent,
+        FastTooltipComponent,
+        FastTreeTableComponent,
+        FastVirtualListComponent,
+      ],
+      template: `
+        <fast-radio-group-field label="Plan" [options]="plans" [(value)]="plan" />
+        <fast-slider [(value)]="sliderVal" [min]="0" [max]="100" [showTicks]="true" aria-label="Quota" />
+        <fast-date-input [(value)]="dateVal" aria-label="Start date" />
+        <fast-breadcrumbs [items]="crumbs" />
+        <fast-stepper [steps]="steps" [activeStep]="1" />
+        <fast-tooltip content="Enterprise tooltip">
+          <button type="button">Hover me</button>
+        </fast-tooltip>
+
+        <fast-form-currency-field label="Contract" [control]="contractCtrl" currency="USD" locale="en-US" />
+
+        <fast-data-table
+          [rows]="manyRows"
+          [virtualHeight]="160"
+          [rowHeight]="40"
+          multiSort
+          [(sorts)]="sorts"
+          aria-label="Virtualized scores"
+        >
+          <fast-column key="team" header="Team" sortable />
+          <fast-column key="score" header="Score" sortable align="end" />
+        </fast-data-table>
+
+        <fast-tree-table
+          [nodes]="treeNodes"
+          [columns]="treeCols"
+          [(expandedIds)]="treeExpanded"
+          selectable
+          [(selectedIds)]="treeSelected"
+          aria-label="Selectable org"
+        />
+
+        <fast-virtual-list [items]="virtualItems" [itemHeight]="40" [height]="200" aria-label="Scrolled logs" />
+
+        <fast-image-lightbox [(open)]="lightboxOpen" [(activeIndex)]="lightboxIndex" [images]="images" />
+      `,
+    })
+    class EdgeCasesHostComponent {
+      readonly plans = [
+        { value: "team", label: "Team" },
+        { value: "ent", label: "Enterprise" },
+      ];
+      readonly plan = signal("team");
+      readonly sliderVal = signal<number | readonly number[]>(45);
+      readonly dateVal = signal("2026-12-27");
+      readonly crumbs = [{ label: "Home" }, { label: "Billing" }];
+      readonly steps = [
+        { id: "1", label: "Account" },
+        { id: "2", label: "Review" },
+      ];
+      readonly contractCtrl = new FormControl<number | null>(2500);
+      readonly manyRows = Array.from({ length: 500 }, (_, i) => ({
+        id: `r-${i}`,
+        team: i % 2 === 0 ? "Alpha" : "Beta",
+        score: 500 - i,
+      }));
+      readonly sorts = signal<readonly DataTableSort[]>([]);
+      readonly treeCols: readonly DataTableColumn<{ name: string }>[] = [{ key: "name", header: "Name" }];
+      readonly treeNodes: readonly TreeTableNode<{ name: string }>[] = [
+        { id: "root", data: { name: "HQ" }, children: [{ id: "child", data: { name: "EU" } }] },
+      ];
+      readonly treeExpanded = signal<string[]>(["root"]);
+      readonly treeSelected = signal<string[]>([]);
+      readonly virtualItems = Array.from({ length: 2000 }, (_, i) => `Log #${i + 1}`);
+      readonly lightboxOpen = signal(true);
+      readonly lightboxIndex = signal(0);
+      readonly images: readonly LightboxImage[] = [
+        { src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", alt: "First" },
+        { src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", alt: "Second" },
+      ];
+    }
+
+    const fixture = TestBed.createComponent(EdgeCasesHostComponent);
+    fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    // 1. Remaining 6 CDK harnesses (completes 26/26 coverage across tier1-dx + v1-1-features)
+    const radioHarness = await loader.getHarness(FastRadioGroupFieldHarness);
+    expect(await radioHarness.getSelectedValue()).toBe("team");
+    await radioHarness.selectByLabel("Enterprise");
+    expect(fixture.componentInstance.plan()).toBe("ent");
+
+    const sliderHarness = await loader.getHarness(FastSliderHarness);
+    expect(await sliderHarness.getValues()).toEqual([45]);
+    expect(await sliderHarness.isDisabled()).toBe(false);
+
+    const dateHarness = await loader.getHarness(FastDateInputHarness);
+    expect((await dateHarness.getSegmentTexts()).length).toBeGreaterThanOrEqual(3);
+
+    const crumbHarness = await loader.getHarness(FastBreadcrumbHarness);
+    expect(await crumbHarness.getItemTexts()).toContain("Billing");
+
+    const stepperHarness = await loader.getHarness(FastStepperHarness);
+    expect(await stepperHarness.getStepCount()).toBe(2);
+    expect(await stepperHarness.getCurrentStepText()).toContain("Review");
+
+    const tipHarness = await loader.getHarness(FastTooltipHarness);
+    await tipHarness.show();
+    fixture.detectChanges();
+    await tipHarness.hide();
+
+    // 2. CurrencyField CVA FormControl round-trip
+    const curHarness = await loader.getHarness(FastCurrencyFieldHarness);
+    expect(await curHarness.getValue()).toBe("2,500.00");
+    await curHarness.setValue("9876.5");
+    fixture.detectChanges();
+    expect(fixture.componentInstance.contractCtrl.value).toBe(9876.5);
+    expect(await curHarness.getValue()).toBe("9,876.50");
+
+    // 3. DataTable virtual row windowing (500 rows -> renders < 25 DOM rows) + Shift+Click multi-sort
+    const dataRows = el.querySelectorAll("fast-data-table tbody tr:not([aria-hidden])");
+    expect(dataRows.length).toBeGreaterThan(0);
+    expect(dataRows.length).toBeLessThan(25);
+    const teamSortBtn = el.querySelector("fast-data-table thead th:nth-child(1) button") as HTMLButtonElement;
+    const scoreSortBtn = el.querySelector("fast-data-table thead th:nth-child(2) button") as HTMLButtonElement;
+    teamSortBtn.click();
+    fixture.detectChanges();
+    scoreSortBtn.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.sorts().map((s) => s.key)).toEqual(["team", "score"]);
+
+    // 4. TreeTable selection checkbox
+    const treeCheck = el.querySelector('fast-tree-table tbody button[role="checkbox"]') as HTMLButtonElement;
+    treeCheck.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.treeSelected()).toContain("root");
+
+    // 5. VirtualList scroll shifts window cleanly
+    const vList = el.querySelector("fast-virtual-list > div") as HTMLElement;
+    expect(vList.textContent).toContain("Log #1");
+    Object.defineProperty(vList, "scrollTop", { value: 2000, writable: true, configurable: true });
+    vList.dispatchEvent(new Event("scroll"));
+    fixture.detectChanges();
+    expect(vList.textContent).toContain("Log #51");
+
+    // 6. ImageLightbox keyboard navigation (ArrowRight -> image 2, Escape -> close)
+    const lbDialog = el.querySelector('fast-image-lightbox [role="dialog"]') as HTMLElement;
+    expect(lbDialog).not.toBeNull();
+    lbDialog.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.lightboxIndex()).toBe(1);
+    lbDialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.lightboxOpen()).toBe(false);
+  });
+
+  it("supports granular APF sub-entry imports and opt-in tree-shakable provideFastUiIcons()", () => {
+    @Component({
+      imports: [CoreButtonComponent, FastIconComponent, AiBubbleComponent, SubHighlightDirective],
+      template: `
+        <fast-button variant="primary" [icon]="zapIcon">Direct node</fast-button>
+        <fast-icon data-test="named-icon" icon="bolt" />
+        <fast-message-bubble role="assistant">Granular AI entry</fast-message-bubble>
+        <p data-test="sub-hl" fastHighlight="APF" fastHighlightText="Granular APF entry"></p>
+      `,
+    })
+    class GranularEntryHostComponent {
+      readonly zapIcon = Zap;
+    }
+
+    TestBed.configureTestingModule({
+      providers: [provideFastUiIcons({ bolt: Zap })],
+    });
+    const fixture = TestBed.createComponent(GranularEntryHostComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    // Direct icon node renders <svg>
+    expect(el.querySelector("fast-button svg")).not.toBeNull();
+    // Named string icon resolved via opt-in provideFastUiIcons()
+    expect(el.querySelector('[data-test="named-icon"] svg')).not.toBeNull();
+    // Host role attribute stripped from <fast-message-bubble> for WCAG AA compliance
+    expect(el.querySelector("fast-message-bubble")?.getAttribute("role")).toBeNull();
+    // Granular /directives entry renders <mark>
+    expect(el.querySelector('[data-test="sub-hl"] mark')?.textContent).toBe("APF");
   });
 });

@@ -22,8 +22,8 @@ const meta: Meta<FastCheckboxBoxComponent> = {
     disabled: { control: "boolean" },
     invalid: { control: "boolean" },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-checkbox-box
         [checked]="checked"
@@ -31,7 +31,7 @@ const meta: Meta<FastCheckboxBoxComponent> = {
         [size]="size"
         [disabled]="disabled"
         [invalid]="invalid"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),

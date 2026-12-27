@@ -81,8 +81,8 @@ const meta: Meta<FastTagsInputComponent> = {
   argTypes: {
     size: { control: "select", options: ["small", "medium", "large"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex max-w-90 flex-col gap-3">
         <fast-tags-input
@@ -97,7 +97,7 @@ const meta: Meta<FastTagsInputComponent> = {
           [disabled]="disabled"
           [invalid]="invalid"
           [required]="required"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
         <code class="text-caption text-fg-secondary">value: {{ value.join(", ") || "(none)" }}</code>
       </div>

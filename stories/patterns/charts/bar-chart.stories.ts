@@ -16,8 +16,8 @@ const meta: Meta<FastBarChartComponent> = {
     showLegend: true,
     hideLegend: false,
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="w-full max-w-160">
         <fast-bar-chart
@@ -33,7 +33,7 @@ const meta: Meta<FastBarChartComponent> = {
           [hideGrid]="hideGrid"
           [showLegend]="showLegend"
           [hideLegend]="hideLegend"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
       </div>
     `,

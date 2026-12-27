@@ -23,12 +23,12 @@ const meta: Meta<FastHoverPopoverComponent> = {
     side: { control: "select", options: ["top", "bottom", "inline-start", "inline-end"] },
     align: { control: "select", options: ["start", "center", "end"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex justify-center pb-30">
         <fast-hover-popover
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
           [side]="side"
           [align]="align"
           [openDelayMs]="openDelayMs"

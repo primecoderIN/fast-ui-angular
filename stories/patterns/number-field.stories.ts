@@ -45,8 +45,8 @@ const meta: Meta<FastNumberFieldComponent> = {
   argTypes: {
     size: { control: "select", options: ["small", "medium", "large"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex max-w-60 flex-col gap-3">
         <fast-number-field
@@ -63,7 +63,7 @@ const meta: Meta<FastNumberFieldComponent> = {
           [readonly]="readonly"
           [invalid]="invalid"
           [required]="required"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
           [labels]="labels"
         />
         <code class="text-caption text-fg-secondary">value: {{ value === null ? "null" : value }}</code>

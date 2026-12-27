@@ -4,6 +4,24 @@ import { describe, expect, it } from "vitest";
 
 const LIB = path.join(import.meta.dirname, "..", "..", "projects", "fast-ui");
 
+const ENTRY_PATHS: Record<string, string> = {
+  "@primecoderin/fast-ui-angular": "src/public-api.ts",
+  "@primecoderin/fast-ui-angular/core": "core/public-api.ts",
+  "@primecoderin/fast-ui-angular/inputs": "inputs/public-api.ts",
+  "@primecoderin/fast-ui-angular/pickers": "pickers/public-api.ts",
+  "@primecoderin/fast-ui-angular/overlays": "overlays/public-api.ts",
+  "@primecoderin/fast-ui-angular/data": "data/public-api.ts",
+  "@primecoderin/fast-ui-angular/navigation": "navigation/public-api.ts",
+  "@primecoderin/fast-ui-angular/ai": "ai/public-api.ts",
+  "@primecoderin/fast-ui-angular/directives": "directives/public-api.ts",
+  "@primecoderin/fast-ui-angular/forms": "forms/public-api.ts",
+  "@primecoderin/fast-ui-angular/charts": "charts/public-api.ts",
+  "@primecoderin/fast-ui-angular/editor": "editor/public-api.ts",
+  "@primecoderin/fast-ui-angular/editor-forms": "editor-forms/public-api.ts",
+  "@primecoderin/fast-ui-angular/signals": "signals/public-api.ts",
+  "@primecoderin/fast-ui-angular/testing": "testing/public-api.ts",
+};
+
 const resolveRelative = (from: string, specifier: string): string => {
   const base = path.resolve(path.dirname(from), specifier);
   const file = [`${base}.ts`, path.join(base, "index.ts")].find((candidate) => existsSync(candidate));
@@ -11,7 +29,7 @@ const resolveRelative = (from: string, specifier: string): string => {
   return file;
 };
 
-const packagesReachedFrom = (entryFile: string): Set<string> => {
+const packagesReachedFrom = (entryFile: string, followInternal = false): Set<string> => {
   const packages = new Set<string>();
   const seen = new Set<string>();
   const visit = (file: string) => {
@@ -20,8 +38,11 @@ const packagesReachedFrom = (entryFile: string): Set<string> => {
     const source = readFileSync(file, "utf8");
     for (const match of source.matchAll(/^\s*(?:import|export)\s+(?!type\b)(?:[^"';]*?\sfrom\s+)?["']([^"']+)["']/gm)) {
       const specifier = match[1] ?? "";
-      if (specifier.startsWith(".")) visit(resolveRelative(file, specifier));
-      else {
+      if (specifier.startsWith(".")) {
+        visit(resolveRelative(file, specifier));
+      } else if (followInternal && specifier in ENTRY_PATHS) {
+        visit(path.join(LIB, ENTRY_PATHS[specifier]!));
+      } else {
         packages.add(
           specifier.startsWith("@") ? specifier.split("/").slice(0, 2).join("/") : (specifier.split("/")[0] ?? ""),
         );
@@ -32,36 +53,72 @@ const packagesReachedFrom = (entryFile: string): Set<string> => {
   return packages;
 };
 
-describe("entry point optional-peer isolation", () => {
+describe("entry point optional-peer & domain isolation across all 15 APF entries", () => {
   const OPTIONAL_EDITOR = ["@tiptap/core", "@tiptap/pm", "@tiptap/starter-kit"];
 
-  it("keeps @angular/forms and TipTap out of the main entry", () => {
-    const pkgs = packagesReachedFrom("src/public-api.ts");
-    expect(pkgs).not.toContain("@angular/forms");
-    for (const pkg of OPTIONAL_EDITOR) expect(pkgs).not.toContain(pkg);
+  it("keeps @angular/forms and TipTap out of the root entry and every non-form/non-editor sub-entry", () => {
+    for (const entry of [
+      "src/public-api.ts",
+      "core/public-api.ts",
+      "inputs/public-api.ts",
+      "pickers/public-api.ts",
+      "overlays/public-api.ts",
+      "data/public-api.ts",
+      "navigation/public-api.ts",
+      "ai/public-api.ts",
+      "directives/public-api.ts",
+      "charts/public-api.ts",
+      "signals/public-api.ts",
+      "testing/public-api.ts",
+    ]) {
+      const pkgs = packagesReachedFrom(entry, true);
+      expect(pkgs, `${entry} must not reach @angular/forms`).not.toContain("@angular/forms");
+      for (const pkg of OPTIONAL_EDITOR) {
+        expect(pkgs, `${entry} must not reach ${pkg}`).not.toContain(pkg);
+      }
+    }
   });
 
-  it("keeps @angular/forms and TipTap out of the signals entry", () => {
-    const pkgs = packagesReachedFrom("signals/public-api.ts");
-    expect(pkgs).not.toContain("@angular/forms");
-    for (const pkg of OPTIONAL_EDITOR) expect(pkgs).not.toContain(pkg);
+  it("isolates date-fns strictly to /pickers and /forms (never pulled by /core, /inputs, /overlays, /data, /navigation, /ai, /directives, /charts, /signals)", () => {
+    for (const entry of [
+      "core/public-api.ts",
+      "inputs/public-api.ts",
+      "overlays/public-api.ts",
+      "data/public-api.ts",
+      "navigation/public-api.ts",
+      "ai/public-api.ts",
+      "directives/public-api.ts",
+      "charts/public-api.ts",
+      "signals/public-api.ts",
+      "testing/public-api.ts",
+    ]) {
+      const pkgs = packagesReachedFrom(entry, true);
+      expect(pkgs, `${entry} must not reach date-fns`).not.toContain("date-fns");
+    }
+    expect(packagesReachedFrom("pickers/public-api.ts", true)).toContain("date-fns");
   });
 
-  it("keeps @angular/forms and TipTap out of the charts entry", () => {
-    const pkgs = packagesReachedFrom("charts/public-api.ts");
-    expect(pkgs).not.toContain("@angular/forms");
-    for (const pkg of OPTIONAL_EDITOR) expect(pkgs).not.toContain(pkg);
+  it("keeps /directives 100% zero-dependency (no @angular/cdk, no lucide, no internal entries)", () => {
+    const pkgs = packagesReachedFrom("directives/public-api.ts");
+    expect(pkgs).not.toContain("@angular/cdk");
+    expect(pkgs).not.toContain("lucide");
+    expect(pkgs).not.toContain("@primecoderin/fast-ui-angular");
   });
 
-  it("keeps TipTap out of the forms entry", () => {
-    const pkgs = packagesReachedFrom("forms/public-api.ts");
-    for (const pkg of OPTIONAL_EDITOR) expect(pkgs).not.toContain(pkg);
+  it("decouples FastIconComponent and FastButtonComponent from static FAST_ICONS / lucide", () => {
+    const iconPkgs = packagesReachedFrom("core/icons/icon.component.ts");
+    expect(iconPkgs).not.toContain("lucide");
+    const buttonPkgs = packagesReachedFrom("core/components/button/button.component.ts");
+    expect(buttonPkgs).not.toContain("lucide");
   });
 
-  it("loads TipTap from the editor entry and not @angular/forms", () => {
-    const pkgs = packagesReachedFrom("editor/public-api.ts");
-    expect(pkgs).toContain("@tiptap/core");
-    expect(pkgs).not.toContain("@angular/forms");
+  it("keeps TipTap out of the forms entry and @angular/forms out of the editor entry", () => {
+    const formPkgs = packagesReachedFrom("forms/public-api.ts", true);
+    for (const pkg of OPTIONAL_EDITOR) expect(formPkgs).not.toContain(pkg);
+
+    const editorPkgs = packagesReachedFrom("editor/public-api.ts", true);
+    expect(editorPkgs).toContain("@tiptap/core");
+    expect(editorPkgs).not.toContain("@angular/forms");
   });
 
   it("keeps optional peers out of the /testing harnesses entry", () => {

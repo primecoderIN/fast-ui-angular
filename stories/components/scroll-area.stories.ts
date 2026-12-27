@@ -19,11 +19,11 @@ const meta: Meta<FastScrollAreaComponent> = {
     maxHeight: { control: "text" },
     ariaLabel: { control: "text" },
   },
-  render: (args) => ({
-    props: { ...args, lines: LINES },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel, lines: LINES },
     template: `
       <div class="w-80 rounded-md border border-line bg-surface">
-        <fast-scroll-area [orientation]="orientation" [maxHeight]="maxHeight" [aria-label]="ariaLabel">
+        <fast-scroll-area [orientation]="orientation" [maxHeight]="maxHeight" [aria-label]="ariaLabelText">
           <ul class="m-0 list-none p-3 text-body-sm text-fg-body">
             @for (line of lines; track line) {
               <li class="py-1">{{ line }}</li>

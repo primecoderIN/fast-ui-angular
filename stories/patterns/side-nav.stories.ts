@@ -131,15 +131,15 @@ const meta: Meta<FastSideNavComponent> = {
     activeId: "orders",
     collapsed: false,
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div
         [attr.data-collapsed]="collapsed ? '' : null"
         class="h-120 w-(--fast-size-sidenav) border-e border-line bg-surface data-collapsed:w-(--fast-size-sidenav-collapsed)"
       >
         <fast-side-nav
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
           [sections]="sections"
           [(activeId)]="activeId"
           [current]="current"

@@ -43,7 +43,6 @@ const meta: Meta<FastTreeTableComponent<OrgRow>> = {
     dense: false,
     striped: false,
     loading: false,
-    ariaLabel: "Organization tree",
   },
   render: (args) => ({
     props: { ...args },
@@ -57,7 +56,7 @@ const meta: Meta<FastTreeTableComponent<OrgRow>> = {
         [dense]="dense"
         [striped]="striped"
         [loading]="loading"
-        [aria-label]="ariaLabel"
+        aria-label="Organization tree"
       />
     `,
   }),

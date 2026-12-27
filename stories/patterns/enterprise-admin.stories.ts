@@ -24,7 +24,6 @@ const meta: Meta<FastReorderListComponent> = {
   ],
   args: {
     items: ITEMS,
-    ariaLabel: "Priority queue",
   },
   render: (args) => ({
     props: { ...args },
@@ -36,7 +35,7 @@ const meta: Meta<FastReorderListComponent> = {
           </div>
         </fast-affix>
 
-        <fast-reorder-list [(items)]="items" [aria-label]="ariaLabel" />
+        <fast-reorder-list [(items)]="items" aria-label="Priority queue" />
 
         <fast-watermark text="CONFIDENTIAL" subtext="Internal Preview" className="rounded-lg border border-line bg-surface p-6">
           <h4 class="m-0 text-body font-semibold text-fg">Quarterly financial summary</h4>

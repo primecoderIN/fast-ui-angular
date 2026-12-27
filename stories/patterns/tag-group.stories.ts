@@ -85,8 +85,8 @@ const meta: Meta<FastTagGroupComponent> = {
   argTypes: {
     size: { control: "select", options: ["small", "medium"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-tag-group
         [items]="items"
@@ -94,7 +94,7 @@ const meta: Meta<FastTagGroupComponent> = {
         [size]="size"
         [removable]="removable"
         [labels]="labels"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),

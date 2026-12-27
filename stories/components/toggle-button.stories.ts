@@ -24,8 +24,8 @@ const meta: Meta<FastToggleButtonComponent> = {
     icon: { control: false },
     ariaLabel: { control: "text" },
   },
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-toggle-button
         [(pressed)]="pressed"
@@ -33,7 +33,7 @@ const meta: Meta<FastToggleButtonComponent> = {
         [iconOnly]="iconOnly"
         [disabled]="disabled"
         [icon]="icon"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       >
         Notify me
       </fast-toggle-button>

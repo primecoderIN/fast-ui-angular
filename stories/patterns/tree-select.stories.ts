@@ -62,8 +62,8 @@ const meta: Meta<FastTreeSelectComponent> = {
   argTypes: {
     size: { control: "select", options: ["small", "medium", "large"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="max-w-90 pb-70">
         <fast-tree-select
@@ -74,7 +74,7 @@ const meta: Meta<FastTreeSelectComponent> = {
           [size]="size"
           [invalid]="invalid"
           [disabled]="disabled"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
       </div>
     `,

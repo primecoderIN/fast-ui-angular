@@ -5,40 +5,66 @@ import { bootstrapApplication } from "@angular/platform-browser";
 import { provideServerRendering, renderApplication } from "@angular/platform-server";
 import { describe, expect, it } from "vitest";
 import {
+  FastAccordionComponent,
+  FastAccordionItemComponent,
+  FastAffixComponent,
   FastAlertComponent,
+  FastAutoFocusDirective,
+  FastBackToTopComponent,
   FastButtonComponent,
   FastCardComponent,
   FastCarouselComponent,
+  FastCodeBlockComponent,
   FastCodeSnippetComponent,
   FastColorPickerComponent,
+  FastColumnComponent,
+  FastCurrencyFieldComponent,
   FastDataTableComponent,
   FastDateInputComponent,
   FastDateRangePickerComponent,
   FastDateTimePickerComponent,
   FastDesignSystemProviderComponent,
   FastDialogComponent,
+  FastHighlightDirective,
+  FastImageLightboxComponent,
+  FastKeyFilterDirective,
   FastMenuComponent,
   FastMenuItemComponent,
+  FastMessageBubbleComponent,
+  FastMessageScrollerComponent,
   FastMonthPickerComponent,
   FastPaginationComponent,
+  FastPasswordFieldComponent,
   FastPopoverComponent,
   FastProgressBarComponent,
   FastQrCodeComponent,
+  FastReorderListComponent,
   FastSelectFieldComponent,
+  FastSensitiveDirective,
   FastSideNavComponent,
   FastSliderComponent,
   FastStatComponent,
   FastStatGroupComponent,
+  FastTabComponent,
   FastTabsComponent,
   FastTextFieldComponent,
   FastTimeInputComponent,
   FastTooltipComponent,
+  FastTraceComponent,
   FastTransferListComponent,
+  FastTreeTableComponent,
   FastTreeViewComponent,
+  FastVirtualListComponent,
+  FastWatermarkComponent,
   FastYearPickerComponent,
   provideFastUi,
 } from "@primecoderin/fast-ui-angular";
-import { FastFormSelectFieldComponent, FastFormTextFieldComponent } from "@primecoderin/fast-ui-angular/forms";
+import {
+  FastFormCurrencyFieldComponent,
+  FastFormPasswordFieldComponent,
+  FastFormSelectFieldComponent,
+  FastFormTextFieldComponent,
+} from "@primecoderin/fast-ui-angular/forms";
 import {
   FastAreaChartComponent,
   FastBarChartComponent,
@@ -97,7 +123,21 @@ class SsrTestRootComponent {
   readonly cvaGroup = new FormGroup({
     plan: new FormControl("pro", { nonNullable: true }),
     notes: new FormControl("<p>CVA Notes</p>", { nonNullable: true }),
+    password: new FormControl("FastUi#2026", { nonNullable: true }),
+    budget: new FormControl<number | null>(1250.5),
   });
+  readonly treeTableNodes = [
+    { id: "org-1", data: { name: "Platform" }, children: [{ id: "org-2", data: { name: "Core UI" } }] },
+  ];
+  readonly virtualItems = Array.from({ length: 200 }, (_, i) => `SSR Row ${i + 1}`);
+  readonly lightboxImages = [
+    { src: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", alt: "Preview" },
+  ];
+  readonly traceSteps = [{ id: "s1", title: "SSR Tool Run", status: "success" as const, duration: "8ms" }];
+  readonly reorderItems = [
+    { id: "r1", label: "Deploy API" },
+    { id: "r2", label: "Warm Cache" },
+  ];
 
   readonly theme = injectTheme();
   readonly hydrated = hydratedSignal();
@@ -116,14 +156,22 @@ Component({
   selector: "ssr-test-root",
   imports: [
     ReactiveFormsModule,
+    FastAccordionComponent,
+    FastAccordionItemComponent,
+    FastAffixComponent,
     FastAlertComponent,
     FastAreaChartComponent,
+    FastAutoFocusDirective,
+    FastBackToTopComponent,
     FastBarChartComponent,
     FastButtonComponent,
     FastCardComponent,
     FastCarouselComponent,
+    FastCodeBlockComponent,
     FastCodeSnippetComponent,
     FastColorPickerComponent,
+    FastColumnComponent,
+    FastCurrencyFieldComponent,
     FastDataTableComponent,
     FastDateInputComponent,
     FastDateRangePickerComponent,
@@ -131,31 +179,46 @@ Component({
     FastDesignSystemProviderComponent,
     FastDialogComponent,
     FastDonutChartComponent,
+    FastFormCurrencyFieldComponent,
+    FastFormPasswordFieldComponent,
     FastFormRichTextFieldComponent,
     FastFormSelectFieldComponent,
     FastFormTextFieldComponent,
     FastGaugeChartComponent,
+    FastHighlightDirective,
+    FastImageLightboxComponent,
+    FastKeyFilterDirective,
     FastLineChartComponent,
     FastMenuComponent,
     FastMenuItemComponent,
+    FastMessageBubbleComponent,
+    FastMessageScrollerComponent,
     FastMonthPickerComponent,
     FastPaginationComponent,
+    FastPasswordFieldComponent,
     FastPopoverComponent,
     FastProgressBarComponent,
     FastQrCodeComponent,
+    FastReorderListComponent,
     FastRichTextEditorComponent,
     FastSelectFieldComponent,
+    FastSensitiveDirective,
     FastSideNavComponent,
     FastSliderComponent,
     FastSparklineComponent,
     FastStatComponent,
     FastStatGroupComponent,
+    FastTabComponent,
     FastTabsComponent,
     FastTextFieldComponent,
     FastTimeInputComponent,
     FastTooltipComponent,
+    FastTraceComponent,
     FastTransferListComponent,
+    FastTreeTableComponent,
     FastTreeViewComponent,
+    FastVirtualListComponent,
+    FastWatermarkComponent,
     FastYearPickerComponent,
   ],
   template: `
@@ -191,16 +254,43 @@ Component({
         <fast-alert tone="info" title="Server Rendered" description="Zero window references" />
         <fast-progress-bar [value]="60" [showLabel]="true" />
         <fast-stat-group variant="strip" [columns]="2">
-          <fast-stat label="Components" value="166" />
+          <fast-stat label="Components" value="184" />
           <fast-stat label="Signals" value="29" />
         </fast-stat-group>
         <fast-code-snippet code="npm i @primecoderin/fast-ui-angular" />
         <fast-qr-code value="https://fast-ui.dev" />
-        <fast-data-table [rows]="rows" [columns]="cols" />
+        <fast-data-table [rows]="rows" filterable multiSort exportable aria-label="SSR Enterprise Table">
+          <fast-column key="name" header="Tenant" sortable filterable pinned="start" />
+        </fast-data-table>
+        <fast-tabs value="dec1" aria-label="SSR Declarative Tabs">
+          <fast-tab id="dec1" label="First">Declarative Tab SSR</fast-tab>
+        </fast-tabs>
+        <fast-accordion [value]="['acc1']">
+          <fast-accordion-item id="acc1" title="SSR Accordion">Declarative Accordion SSR</fast-accordion-item>
+        </fast-accordion>
+        <fast-tree-table [nodes]="treeTableNodes" [columns]="cols" aria-label="SSR Tree Table" />
+        <fast-virtual-list [items]="virtualItems" [itemHeight]="36" [height]="180" aria-label="SSR Virtual List" />
+        <fast-image-lightbox [open]="false" [images]="lightboxImages" />
+        <fast-password-field label="SSR Password" value="FastUi#2026" />
+        <fast-currency-field label="SSR Currency" [value]="1250.5" currency="USD" locale="en-US" />
+        <fast-message-scroller aria-label="SSR Chat">
+          <fast-message-bubble role="assistant" author="Assistant">SSR Chat Response</fast-message-bubble>
+        </fast-message-scroller>
+        <fast-code-block filename="ssr.ts" language="ts" code="export const ssr = true;" />
+        <fast-trace title="SSR Agent Trace" [steps]="traceSteps" />
+        <fast-reorder-list [items]="reorderItems" aria-label="SSR Queue" />
+        <fast-watermark text="SSR WATERMARK"><span>Protected SSR</span></fast-watermark>
+        <fast-affix><span>SSR Affix</span></fast-affix>
+        <fast-back-to-top position="static" alwaysVisible />
+        <span [fastSensitive]="true">Hidden SSR Secret</span>
+        <p fastHighlight="SSR" fastHighlightText="Angular SSR Highlight"></p>
+        <input [fastAutoFocus]="false" fastKeyFilter="int" aria-label="SSR KeyFilter" />
         <fast-form-text-field label="Form Email" [control]="emailCtrl" />
         <form [formGroup]="cvaGroup">
           <fast-form-select-field label="CVA Plan" formControlName="plan" [options]="options" />
           <fast-form-rich-text-field label="CVA Notes" formControlName="notes" />
+          <fast-form-password-field label="CVA Password" formControlName="password" />
+          <fast-form-currency-field label="CVA Budget" formControlName="budget" currency="USD" />
         </form>
         <fast-line-chart [data]="chartData" xKey="m" [series]="chartSeries" />
         <fast-area-chart [data]="chartData" xKey="m" [series]="chartSeries" [stacked]="true" />
@@ -246,6 +336,17 @@ describe("Angular Server-Side Rendering (@angular/platform-server)", () => {
     expect(html).toContain("Server Rendered");
     expect(html).toContain("Tenant A");
     expect(html).toContain("SSR Tab Body");
+    expect(html).toContain("Declarative Tab SSR");
+    expect(html).toContain("Declarative Accordion SSR");
+    expect(html).toContain("Platform");
+    expect(html).toContain("SSR Row 1");
+    expect(html).toContain("SSR Chat Response");
+    expect(html).toContain("ssr.ts");
+    expect(html).toContain("SSR Tool Run");
+    expect(html).toContain("Deploy API");
+    expect(html).toContain("Protected SSR");
+    expect(html).toContain("SSR Affix");
+    expect(html).toContain("<mark");
     expect(html).toContain("Showing 1–20 of 100");
     expect(html).toContain("<svg");
     expect(html).toContain("sr-only");

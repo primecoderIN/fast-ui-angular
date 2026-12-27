@@ -64,8 +64,8 @@ const meta: Meta<FastMentionsInputComponent> = {
   argTypes: {
     size: { control: "select", options: ["small", "medium", "large"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex max-w-110 flex-col gap-3 pb-48">
         <fast-mentions-input
@@ -79,7 +79,7 @@ const meta: Meta<FastMentionsInputComponent> = {
           [disabled]="disabled"
           [invalid]="invalid"
           [required]="required"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
         <code class="text-caption text-fg-secondary">value: {{ value }}</code>
       </div>

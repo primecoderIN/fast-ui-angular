@@ -45,6 +45,14 @@ describe("MCP catalog and generated docs integrity", () => {
     };
     for (const key of [
       ".",
+      "./core",
+      "./inputs",
+      "./pickers",
+      "./overlays",
+      "./data",
+      "./navigation",
+      "./ai",
+      "./directives",
       "./forms",
       "./charts",
       "./editor",
@@ -53,6 +61,16 @@ describe("MCP catalog and generated docs integrity", () => {
       "./testing",
       "./styles.css",
       "./foundation.css",
+      "./styles/core.css",
+      "./styles/inputs.css",
+      "./styles/pickers.css",
+      "./styles/overlays.css",
+      "./styles/data.css",
+      "./styles/navigation.css",
+      "./styles/ai.css",
+      "./styles/charts.css",
+      "./styles/editor.css",
+      "./styles/forms.css",
     ]) {
       expect(distPkg.exports, `missing export ${key}`).toHaveProperty(key);
     }

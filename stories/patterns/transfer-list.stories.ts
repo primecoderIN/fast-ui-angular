@@ -66,8 +66,8 @@ const meta: Meta<FastTransferListComponent> = {
     searchable: false,
     disabled: false,
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex max-w-140 flex-col gap-3">
         <fast-transfer-list
@@ -77,7 +77,7 @@ const meta: Meta<FastTransferListComponent> = {
           [listHeight]="listHeight"
           [searchable]="searchable"
           [disabled]="disabled"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
         <code class="text-caption text-fg-secondary">value: {{ value.join(", ") || "(empty)" }}</code>
       </div>

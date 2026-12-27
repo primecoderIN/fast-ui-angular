@@ -26,8 +26,8 @@ const meta: Meta<FastOtpInputComponent> = {
     disabled: { control: "boolean" },
     invalid: { control: "boolean" },
   },
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-otp-input
         [(value)]="value"
@@ -36,7 +36,7 @@ const meta: Meta<FastOtpInputComponent> = {
         [readonly]="readonly"
         [disabled]="disabled"
         [invalid]="invalid"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
         [getDigitLabel]="getDigitLabel"
       />
     `,

@@ -32,8 +32,8 @@ const meta: Meta<FastProgressCircleComponent> = {
     showLabel: { control: "boolean" },
     valueText: { control: "text" },
   },
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-progress-circle
         [value]="value"
@@ -42,7 +42,7 @@ const meta: Meta<FastProgressCircleComponent> = {
         [size]="size"
         [showLabel]="showLabel"
         [valueText]="valueText"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),

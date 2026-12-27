@@ -29,8 +29,8 @@ const meta: Meta<FastFloatingActionButtonComponent> = {
     position: { control: "select", options: ["bottom-end", "bottom-start", "static"] },
     disabled: { control: "boolean" },
   },
-  render: (args) => ({
-    props: { ...args, plusIcon: Plus, onNew, onActionSelect },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel, plusIcon: Plus, onNew, onActionSelect },
     template: `
       <div class="h-72 p-6 text-body-sm text-fg-secondary">
         <p class="m-0">The button is fixed to the corner of the window.</p>
@@ -38,7 +38,7 @@ const meta: Meta<FastFloatingActionButtonComponent> = {
           [position]="position"
           [icon]="plusIcon"
           [label]="label"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
           [disabled]="disabled"
           [actions]="actions"
           (clicked)="onNew($event)"

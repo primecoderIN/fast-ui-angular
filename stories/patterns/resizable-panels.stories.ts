@@ -100,15 +100,15 @@ const meta: Meta<FastResizablePanelsComponent> = {
   argTypes: {
     orientation: { control: "select", options: ["horizontal", "vertical"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="w-full max-w-160">
         <fast-resizable-panels
           [panels]="panels"
           [orientation]="orientation"
           [labels]="labels"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
           className="h-64"
         />
       </div>

@@ -108,7 +108,7 @@ try {
   await auditPage("Home — Light LTR", `${baseUrl}/`);
   await auditPage("Home — Dark LTR", `${baseUrl}/`, enableDark);
   await auditPage("Home — Light RTL", `${baseUrl}/`, enableRtl);
-  await auditPage("Full Playground (166 components + 29 signals) — Light LTR", `${baseUrl}/#playground/all`);
+  await auditPage("Full Playground (184 components + 29 signals) — Light LTR", `${baseUrl}/#playground/all`);
   await auditPage("Full Playground — Dark LTR", `${baseUrl}/#playground/all`, enableDark);
   await auditPage("Full Playground — Light RTL", `${baseUrl}/#playground/all`, enableRtl);
 
@@ -173,14 +173,20 @@ try {
     .first()
     .waitFor({ state: "visible", timeout: 5000 });
 
-  // 6. Card-level playground search filter
-  await page.locator('input[placeholder*="Filter 166"]').fill("Slider");
+  // 6. ImageLightbox opens dialog and closes on Escape
+  await page.getByRole("button", { name: "Open ImageLightbox" }).click();
+  await page.locator('fast-image-lightbox [role="dialog"]').waitFor({ state: "visible", timeout: 5000 });
+  await page.keyboard.press("Escape");
+  await page.locator('fast-image-lightbox [role="dialog"]').waitFor({ state: "hidden", timeout: 5000 });
+
+  // 7. Card-level playground search filter
+  await page.locator('input[placeholder*="Filter 184"]').fill("Slider");
   await page.waitForTimeout(200);
   const count = await page.locator("site-demo-card fast-card > div").count();
   if (count < 1 || count > 3) throw new Error(`Expected card-level filter to isolate Slider cards, got ${count}`);
 
   console.log(
-    "PASS [Interactive E2E]: tenant branding, toast, dialog Escape, TimeSliders, ColorPicker 2D board, Tour spotlight, Carousel, RichTextEditor Link, /llms.txt, and card-level search verified",
+    "PASS [Interactive E2E]: tenant branding, toast, dialog Escape, TimeSliders, ColorPicker 2D board, Tour spotlight, Carousel, RichTextEditor Link, ImageLightbox Escape, /llms.txt, and card-level search verified",
   );
   await page.close();
 
@@ -200,15 +206,40 @@ try {
       ["components-button--docs", "docs"],
       ["components-button--playground", "story"],
       ["components-button--interactions", "story"],
+      ["components-rating--playground", "story"],
       ["foundations-colors--palette", "story"],
       ["patterns-datatable--playground", "story"],
+      ["patterns-datatable--declarative-enterprise", "story"],
+      ["patterns-treeview--playground", "story"],
       ["patterns-datetimepicker--time", "story"],
       ["patterns-datetimepicker--time-interactions", "story"],
+      ["patterns-treetable--playground", "story"],
+      ["patterns-virtuallist--playground", "story"],
+      ["patterns-imagelightbox--playground", "story"],
+      ["patterns-passwordfield--playground", "story"],
+      ["patterns-currencyfield--playground", "story"],
+      ["patterns-formenterprisefields--playground", "story"],
+      ["patterns-aichat--playground", "story"],
+      ["patterns-enterpriseadmin--playground", "story"],
+      ["components-utilitydirectives--playground", "story"],
       ["signals-overview--theme-and-environment", "story"],
       ["patterns-charts-areachart--playground", "story"],
       ["patterns-form-fields-formtextfield--playground", "story"],
       ["guides-getting-started--docs", "docs"],
     ];
+    const v11AxeStoryIds = new Set([
+      "patterns-datatable--declarative-enterprise",
+      "patterns-treetable--playground",
+      "patterns-virtuallist--playground",
+      "patterns-imagelightbox--playground",
+      "patterns-passwordfield--playground",
+      "patterns-currencyfield--playground",
+      "patterns-formenterprisefields--playground",
+      "patterns-aichat--playground",
+      "patterns-enterpriseadmin--playground",
+      "components-utilitydirectives--playground",
+    ]);
+    let v11AxeChecked = 0;
     for (const [id, viewMode] of sbChecks) {
       await sbPage.goto(`${baseUrl}/storybook/iframe.html?id=${id}&viewMode=${viewMode}`, {
         waitUntil: "networkidle",
@@ -216,14 +247,36 @@ try {
       await sbPage.waitForTimeout(300);
       const textLen = await sbPage.evaluate(() => (document.body.innerText || "").trim().length);
       if (textLen === 0) sbErrors.push(`Empty Storybook render for ${id} (${viewMode})`);
+      if (v11AxeStoryIds.has(id)) {
+        await sbPage.addScriptTag({ content: AXE_SOURCE });
+        const axeRes = await sbPage.evaluate(async () => {
+          // @ts-ignore axe injected globally
+          return window.axe.run("#storybook-root", {
+            runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
+            rules: {
+              region: { enabled: false },
+              "landmark-one-main": { enabled: false },
+              "page-has-heading-one": { enabled: false },
+            },
+          });
+        });
+        v11AxeChecked++;
+        for (const v of axeRes.violations) {
+          sbErrors.push(
+            `Storybook axe [${id}] [${v.impact}] ${v.id}: ${v.help} (${v.nodes.length} nodes) ${v.nodes[0]?.failureSummary?.replace(/\s+/g, " ") ?? ""}`,
+          );
+        }
+      }
     }
 
     if (sbErrors.length > 0) {
       failures++;
-      console.error(`FAIL [Storybook Smoke]: ${sbErrors.length} error(s)`);
+      console.error(`FAIL [Storybook Smoke & v1.1 Axe]: ${sbErrors.length} error(s)`);
       for (const e of sbErrors) console.error("  ", e);
     } else {
-      console.log(`PASS [Storybook Smoke]: manager + ${sbChecks.length} key story/docs iframes rendered cleanly`);
+      console.log(
+        `PASS [Storybook Smoke & v1.1 Axe]: manager + ${sbChecks.length} story/docs iframes rendered cleanly (${v11AxeChecked} v1.1 stories passed axe-core WCAG AA)`,
+      );
     }
     await sbPage.close();
   }

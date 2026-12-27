@@ -34,8 +34,8 @@ const meta: Meta<FastMonthPickerComponent> = {
     disabled: false,
     ariaLabel: "Billing month",
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-month-picker
         [(value)]="value"
@@ -43,7 +43,7 @@ const meta: Meta<FastMonthPickerComponent> = {
         [max]="max"
         [defaultYear]="defaultYear"
         [disabled]="disabled"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),

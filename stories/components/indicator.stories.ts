@@ -47,8 +47,8 @@ const meta: Meta<FastIndicatorComponent> = {
     pulse: { control: "boolean" },
     hidden: { control: "boolean" },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-indicator
         [count]="count"
@@ -58,7 +58,7 @@ const meta: Meta<FastIndicatorComponent> = {
         [position]="position"
         [pulse]="pulse"
         [hidden]="hidden"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       >
         <fast-avatar name="Ada Lovelace" size="large" />
       </fast-indicator>

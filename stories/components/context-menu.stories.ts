@@ -21,9 +21,10 @@ const meta: Meta<FastContextMenuComponent> = {
     }),
   ],
   args: { ariaLabel: "Project card" },
-  render: (args) => ({
+  render: ({ ariaLabel, ...rest }) => ({
     props: {
-      ...args,
+      ...rest,
+      ariaLabelText: ariaLabel,
       pencilIcon: Pencil,
       copyIcon: Copy,
       trashIcon: Trash2,
@@ -33,7 +34,7 @@ const meta: Meta<FastContextMenuComponent> = {
     },
     template: `
       <div class="pb-60">
-        <fast-context-menu [aria-label]="ariaLabel">
+        <fast-context-menu [aria-label]="ariaLabelText">
           <div class="flex h-32 w-72 items-center justify-center rounded-md border border-dashed border-line-strong bg-surface text-body-sm text-fg-secondary">
             Right-click here
           </div>

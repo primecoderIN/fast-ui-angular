@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getChartPalette, heatmapGradient } from "../../projects/fast-ui/src/theme/chart-palette";
-import { createTheme } from "../../projects/fast-ui/src/theme/create-theme";
-import { brandingToCss } from "../../projects/fast-ui/src/theme/tenant-branding";
-import { TOKEN_NAMES } from "../../projects/fast-ui/src/theme/token-names";
+import { getChartPalette, heatmapGradient } from "../../projects/fast-ui/core/theme/chart-palette";
+import { createTheme } from "../../projects/fast-ui/core/theme/create-theme";
+import { brandingToCss } from "../../projects/fast-ui/core/theme/tenant-branding";
+import { TOKEN_NAMES } from "../../projects/fast-ui/core/theme/token-names";
 
 describe("createTheme and tenant branding", () => {
   it("generates all 161 design tokens", () => {

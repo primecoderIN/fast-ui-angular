@@ -27,8 +27,8 @@ const meta: Meta<FastProgressBarComponent> = {
     displayValue: { control: "text" },
     valueText: { control: "text" },
   },
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="max-w-120">
         <fast-progress-bar
@@ -39,7 +39,7 @@ const meta: Meta<FastProgressBarComponent> = {
           [showLabel]="showLabel"
           [displayValue]="displayValue"
           [valueText]="valueText"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
       </div>
     `,
@@ -100,11 +100,11 @@ export const Sizes: Story = {
 
 /** Along the top edge of a card while its content refreshes. */
 export const InACard: Story = {
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="max-w-120 overflow-hidden rounded-lg border border-line bg-surface">
-        <fast-progress-bar [value]="value" [tone]="tone" size="thin" [aria-label]="ariaLabel" />
+        <fast-progress-bar [value]="value" [tone]="tone" size="thin" [aria-label]="ariaLabelText" />
         <p class="m-0 p-5 text-body-sm text-fg-secondary">Refreshing the list.</p>
       </div>
     `,
@@ -122,11 +122,11 @@ export const WithValueText: Story = {
  */
 export const Interactions: Story = {
   tags: ["!autodocs"],
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex max-w-120 flex-col gap-4">
-        <fast-progress-bar [aria-label]="ariaLabel" />
+        <fast-progress-bar [aria-label]="ariaLabelText" />
         <fast-progress-bar aria-label="Saving" valueText="Saving the changes" />
         <fast-progress-bar
           aria-label="Exporting rows"

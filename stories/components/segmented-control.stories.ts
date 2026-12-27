@@ -41,8 +41,8 @@ const meta: Meta<FastSegmentedControlComponent> = {
     disabled: { control: "boolean" },
     ariaLabel: { control: "text" },
   },
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-segmented-control
         [items]="items"
@@ -50,7 +50,7 @@ const meta: Meta<FastSegmentedControlComponent> = {
         [size]="size"
         [fill]="fill"
         [disabled]="disabled"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),
@@ -70,15 +70,15 @@ export const Fill: Story = {
     value: "week",
     ariaLabel: "Period",
   },
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="max-w-90">
         <fast-segmented-control
           [items]="items"
           [(value)]="value"
           [fill]="fill"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
       </div>
     `,

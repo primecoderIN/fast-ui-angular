@@ -63,10 +63,10 @@ const meta: Meta<FastButtonGroupComponent> = {
     orientation: { control: "select", options: ["horizontal", "vertical"] },
     attached: { control: "boolean" },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
-      <fast-button-group [orientation]="orientation" [attached]="attached" [aria-label]="ariaLabel">
+      <fast-button-group [orientation]="orientation" [attached]="attached" [aria-label]="ariaLabelText">
         <fast-button variant="secondary">Day</fast-button>
         <fast-button variant="secondary">Week</fast-button>
         <fast-button variant="secondary">Month</fast-button>
@@ -84,10 +84,10 @@ export const Playground: Story = {};
 /** Vertical stack of joined buttons. */
 export const Vertical: Story = {
   args: { orientation: "vertical", ariaLabel: "Zoom controls" },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
-      <fast-button-group [orientation]="orientation" [attached]="attached" [aria-label]="ariaLabel">
+      <fast-button-group [orientation]="orientation" [attached]="attached" [aria-label]="ariaLabelText">
         <fast-button variant="secondary">Zoom in</fast-button>
         <fast-button variant="secondary">Reset</fast-button>
         <fast-button variant="secondary">Zoom out</fast-button>
@@ -99,10 +99,10 @@ export const Vertical: Story = {
 /** Detached mode (`attached="false"`) keeps buttons separated inside a single semantic `role="group"`. */
 export const Detached: Story = {
   args: { attached: false, ariaLabel: "Document actions" },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
-      <fast-button-group [orientation]="orientation" [attached]="attached" [aria-label]="ariaLabel">
+      <fast-button-group [orientation]="orientation" [attached]="attached" [aria-label]="ariaLabelText">
         <fast-button variant="secondary">Cancel</fast-button>
         <fast-button variant="primary">Save</fast-button>
       </fast-button-group>

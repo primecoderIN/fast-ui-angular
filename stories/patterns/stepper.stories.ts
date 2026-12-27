@@ -58,8 +58,8 @@ const meta: Meta<FastStepperComponent> = {
   argTypes: {
     orientation: { control: "select", options: ["horizontal", "vertical"] },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="max-w-xl">
         <fast-stepper
@@ -68,7 +68,7 @@ const meta: Meta<FastStepperComponent> = {
           [orientation]="orientation"
           [clickable]="clickable"
           [labels]="labels"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
       </div>
     `,

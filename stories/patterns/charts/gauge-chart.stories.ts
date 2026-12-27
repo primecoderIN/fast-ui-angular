@@ -23,8 +23,8 @@ const meta: Meta<FastGaugeChartComponent> = {
     showRange: false,
     size: 200,
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-gauge-chart
         [value]="value"
@@ -37,7 +37,7 @@ const meta: Meta<FastGaugeChartComponent> = {
         [color]="color"
         [showRange]="showRange"
         [size]="size"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),

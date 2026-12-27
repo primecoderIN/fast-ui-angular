@@ -13,7 +13,6 @@ const meta: Meta<FastVirtualListComponent<string>> = {
     itemHeight: 44,
     height: 320,
     overscan: 5,
-    ariaLabel: "Audit log list",
   },
   render: (args) => ({
     props: { ...args },
@@ -24,7 +23,7 @@ const meta: Meta<FastVirtualListComponent<string>> = {
           [itemHeight]="itemHeight"
           [height]="height"
           [overscan]="overscan"
-          [aria-label]="ariaLabel"
+          aria-label="Audit log list"
         >
           <ng-template let-row let-i="index">
             <div class="flex w-full items-center justify-between gap-2">

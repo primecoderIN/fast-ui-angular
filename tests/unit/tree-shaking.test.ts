@@ -1,17 +1,21 @@
-// Production tree-shaking and enterprise-readiness verification across all 6 APF FESM2022 entries:
-//   1. Zero impure top-level calls across all 6 compiled FESM2022 bundles.
-//   2. Real Rollup/Vite bundling of single exports from main, /forms, /charts, and /signals eliminates
-//      unrelated components and optional dependencies.
-//   3. Enterprise invariants: 100% Standalone + OnPush, providedIn: "root" services, zero NgZone usage,
-//      zero unguarded innerHTML bindings, and strict APF sideEffects + exports metadata.
-import { readdirSync, readFileSync } from "node:fs";
+// Production tree-shaking and enterprise-readiness verification across all 15 APF FESM2022 entries:
+//   1. Zero impure top-level calls across all 15 compiled FESM2022 bundles.
+//   2. Real Rollup/Vite bundling of single exports across /core, /directives, /ai, /inputs, /pickers,
+//      /overlays, /data, /navigation, /forms, /charts, /signals, and /testing eliminates unrelated code,
+//      optional dependencies, and unused icons (0 lucide icons in FastButtonComponent!).
+//   3. Per-entry minified CSS bundles (`dist/fast-ui/styles/*.css`) exist, shrink CSS size vs full styles.css,
+//      and are exported cleanly in dist/fast-ui/package.json.
+//   4. Enterprise invariants: 100% Standalone + OnPush, providedIn: "root" services, zero NgZone usage,
+//      and zero unguarded innerHTML bindings.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
 
 const ROOT = path.join(import.meta.dirname, "..", "..");
-const FESM_DIR = path.join(ROOT, "dist", "fast-ui", "fesm2022");
+const DIST_DIR = path.join(ROOT, "dist", "fast-ui");
+const FESM_DIR = path.join(DIST_DIR, "fesm2022");
 const LIB_SRC = path.join(ROOT, "projects", "fast-ui");
 
 const collectTsFiles = (dir: string, acc: string[] = []): string[] => {
@@ -87,7 +91,7 @@ const bundleSingleImport = async (fesmFile: string, specifier: string, importNam
           id !== fesmNorm &&
           id !== virtualEntry &&
           (/^@angular\//.test(id) ||
-            /^@primecoderin\/fast-ui-angular/.test(id) ||
+            /^@primecoderin\/fast-ui-angular(?:\/|$)/.test(id) ||
             /^@tiptap\//.test(id) ||
             /^date-fns(?:\/|$)/.test(id) ||
             ["rxjs", "tslib", "lucide", "uqr", "clsx", "tailwind-merge", "class-variance-authority"].includes(id)),
@@ -100,10 +104,11 @@ const bundleSingleImport = async (fesmFile: string, specifier: string, importNam
   return chunk && "code" in chunk ? chunk.code : "";
 };
 
-describe("tree-shaking across all 6 APF FESM2022 bundles", () => {
+describe("tree-shaking across all 15 APF FESM2022 bundles", () => {
   const fesmFiles = readdirSync(FESM_DIR).filter((f) => f.endsWith(".mjs"));
 
-  it("contains zero impure top-level calls in every FESM2022 bundle", () => {
+  it("builds all 15 modular APF FESM2022 bundles with zero impure top-level calls", () => {
+    expect(fesmFiles.length).toBe(15);
     const impure: string[] = [];
     for (const file of fesmFiles) {
       const src = readFileSync(path.join(FESM_DIR, file), "utf8");
@@ -130,77 +135,122 @@ describe("tree-shaking across all 6 APF FESM2022 bundles", () => {
     expect(impure).toEqual([]);
   });
 
-  it("tree-shakes main entry when importing only FastButtonComponent", async () => {
-    const fullSize = readFileSync(path.join(FESM_DIR, "primecoderin-fast-ui-angular.mjs"), "utf8").length;
+  it("tree-shakes /core when importing only FastButtonComponent with ZERO lucide icons bundled", async () => {
+    const fullCoreSize = readFileSync(path.join(FESM_DIR, "primecoderin-fast-ui-angular-core.mjs"), "utf8").length;
     const code = await bundleSingleImport(
-      "primecoderin-fast-ui-angular.mjs",
-      "@primecoderin/fast-ui-angular",
+      "primecoderin-fast-ui-angular-core.mjs",
+      "@primecoderin/fast-ui-angular/core",
       "FastButtonComponent",
     );
     const classes = [...code.matchAll(/class (Fast\w+)/g)].map((m) => m[1]);
 
     expect(classes.sort()).toEqual(["FastButtonComponent", "FastIconComponent"]);
-    expect(code.length).toBeLessThan(fullSize * 0.05);
-    expect(code).not.toContain("FastDataTableComponent");
-    expect(code).not.toContain("FastCalendarComponent");
-    expect(code).not.toContain("FastCommandPaletteComponent");
-    expect(code).not.toContain("FastTourComponent");
+    expect(code.length).toBeLessThan(fullCoreSize * 0.1);
+    expect(code).not.toContain('from "lucide"');
+    expect(code).not.toContain("FAST_ICONS");
     expect(code).not.toContain("FastQrCodeComponent");
+    expect(code).not.toContain("FastAccordionComponent");
     expect(code).not.toContain('from "date-fns"');
     expect(code).not.toContain('from "uqr"');
     expect(code).not.toContain("@angular/cdk/overlay");
     expect(code).not.toContain("@angular/cdk/a11y");
   }, 20_000);
 
-  it("tree-shakes /charts entry when importing only FastSparklineComponent", async () => {
-    const code = await bundleSingleImport(
+  it("tree-shakes /directives, /ai, /data, /inputs, /pickers, /overlays, and /navigation individually", async () => {
+    const dirCode = await bundleSingleImport(
+      "primecoderin-fast-ui-angular-directives.mjs",
+      "@primecoderin/fast-ui-angular/directives",
+      "FastHighlightDirective",
+    );
+    expect(dirCode).toContain("FastHighlightDirective");
+    expect(dirCode).not.toContain("FastKeyFilterDirective");
+    expect(dirCode).not.toContain("FastSensitiveDirective");
+
+    const aiCode = await bundleSingleImport(
+      "primecoderin-fast-ui-angular-ai.mjs",
+      "@primecoderin/fast-ui-angular/ai",
+      "FastTraceComponent",
+    );
+    expect(aiCode).toContain("FastTraceComponent");
+    expect(aiCode).not.toContain("FastCodeBlockComponent");
+    expect(aiCode).not.toContain("FastMessageBubbleComponent");
+
+    const dataCode = await bundleSingleImport(
+      "primecoderin-fast-ui-angular-data.mjs",
+      "@primecoderin/fast-ui-angular/data",
+      "FastVirtualListComponent",
+    );
+    expect(dataCode).toContain("FastVirtualListComponent");
+    expect(dataCode).not.toContain("FastDataTableComponent");
+    expect(dataCode).not.toContain("FastImageLightboxComponent");
+
+    const inputCode = await bundleSingleImport(
+      "primecoderin-fast-ui-angular-inputs.mjs",
+      "@primecoderin/fast-ui-angular/inputs",
+      "FastPasswordFieldComponent",
+    );
+    expect(inputCode).toContain("FastPasswordFieldComponent");
+    expect(inputCode).not.toContain("FastColorPickerComponent");
+    expect(inputCode).not.toContain("FastFileUploadComponent");
+
+    const navCode = await bundleSingleImport(
+      "primecoderin-fast-ui-angular-navigation.mjs",
+      "@primecoderin/fast-ui-angular/navigation",
+      "FastBreadcrumbsComponent",
+    );
+    expect(navCode).toContain("FastBreadcrumbsComponent");
+    expect(navCode).not.toContain("FastSideNavComponent");
+    expect(navCode).not.toContain("FastPaginationComponent");
+  }, 30_000);
+
+  it("tree-shakes /charts, /forms, /signals, and /testing entries individually", async () => {
+    const chartCode = await bundleSingleImport(
       "primecoderin-fast-ui-angular-charts.mjs",
       "@primecoderin/fast-ui-angular/charts",
       "FastSparklineComponent",
     );
-    const classes = [...code.matchAll(/class (Fast\w+)/g)].map((m) => m[1]);
-    expect(classes).toEqual(["FastSparklineComponent"]);
-    expect(code).not.toContain("FastLineChartComponent");
-    expect(code).not.toContain("FastDonutChartComponent");
-    expect(code).not.toContain("FastGaugeChartComponent");
-  }, 20_000);
+    expect([...chartCode.matchAll(/class (Fast\w+)/g)].map((m) => m[1])).toEqual(["FastSparklineComponent"]);
 
-  it("tree-shakes /forms entry when importing only FastFormTextFieldComponent", async () => {
-    const code = await bundleSingleImport(
+    const formCode = await bundleSingleImport(
       "primecoderin-fast-ui-angular-forms.mjs",
       "@primecoderin/fast-ui-angular/forms",
       "FastFormTextFieldComponent",
     );
-    const classes = [...code.matchAll(/class (Fast\w+)/g)].map((m) => m[1]);
-    expect(classes).toEqual(["FastFormTextFieldComponent"]);
-    expect(code).not.toContain("FastFormDateRangeFieldComponent");
-    expect(code).not.toContain("FastFormTransferListFieldComponent");
-  }, 20_000);
+    expect([...formCode.matchAll(/class (Fast\w+)/g)].map((m) => m[1])).toEqual(["FastFormTextFieldComponent"]);
 
-  it("tree-shakes /signals entry when importing only createDisclosure", async () => {
-    const code = await bundleSingleImport(
+    const sigCode = await bundleSingleImport(
       "primecoderin-fast-ui-angular-signals.mjs",
       "@primecoderin/fast-ui-angular/signals",
       "createDisclosure",
     );
-    expect(code).toContain("createDisclosure");
-    expect(code).not.toContain("localStorageSignal");
-    expect(code).not.toContain("injectHotkeys");
-    expect(code).not.toContain("breakpointSignal");
-    expect(code).not.toContain("FastClickOutsideDirective");
-    expect(code).not.toContain("FastHoverDirective");
-  }, 20_000);
+    expect(sigCode).toContain("createDisclosure");
+    expect(sigCode).not.toContain("localStorageSignal");
+    expect(sigCode).not.toContain("injectHotkeys");
 
-  it("tree-shakes /testing entry when importing only FastButtonHarness", async () => {
-    const code = await bundleSingleImport(
+    const testCode = await bundleSingleImport(
       "primecoderin-fast-ui-angular-testing.mjs",
       "@primecoderin/fast-ui-angular/testing",
       "FastButtonHarness",
     );
-    expect(code).toContain("FastButtonHarness");
-    expect(code).not.toContain("FastDataTableHarness");
-    expect(code).not.toContain("FastDialogHarness");
-  }, 20_000);
+    expect(testCode).toContain("FastButtonHarness");
+    expect(testCode).not.toContain("FastDataTableHarness");
+  }, 30_000);
+
+  it("ships smaller per-entry prebuilt CSS bundles under dist/fast-ui/styles/ with valid exports", () => {
+    const fullCssSize = readFileSync(path.join(DIST_DIR, "styles.css"), "utf8").length;
+    const distPkg = JSON.parse(readFileSync(path.join(DIST_DIR, "package.json"), "utf8")) as {
+      exports: Record<string, unknown>;
+    };
+    const expected = ["core", "inputs", "pickers", "overlays", "data", "navigation", "ai", "charts", "editor", "forms"];
+    for (const name of expected) {
+      const file = path.join(DIST_DIR, "styles", `${name}.css`);
+      expect(existsSync(file), `Missing per-entry CSS: styles/${name}.css`).toBe(true);
+      const css = readFileSync(file, "utf8");
+      expect(css.length, `styles/${name}.css should be smaller than full styles.css`).toBeLessThan(fullCssSize);
+      expect(css).toContain("../fonts/");
+      expect(distPkg.exports[`./styles/${name}.css`]).toBeDefined();
+    }
+  });
 });
 
 describe("enterprise-readiness invariants", () => {
@@ -220,7 +270,7 @@ describe("enterprise-readiness invariants", () => {
         }
       }
     }
-    expect(componentCount).toBeGreaterThanOrEqual(166);
+    expect(componentCount).toBeGreaterThanOrEqual(184);
     expect(nonCompliant).toEqual([]);
   });
 
@@ -238,7 +288,7 @@ describe("enterprise-readiness invariants", () => {
         }
       }
     }
-    expect(serviceCount).toBeGreaterThanOrEqual(2);
+    expect(serviceCount).toBeGreaterThanOrEqual(5);
     expect(nonRoot).toEqual([]);
   });
 

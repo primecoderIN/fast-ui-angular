@@ -66,8 +66,8 @@ const meta: Meta<FastChipGroupComponent> = {
     showCheck: { control: "boolean" },
     disabled: { control: "boolean" },
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <fast-chip-group
         [items]="items"
@@ -76,7 +76,7 @@ const meta: Meta<FastChipGroupComponent> = {
         [size]="size"
         [showCheck]="showCheck"
         [disabled]="disabled"
-        [aria-label]="ariaLabel"
+        [aria-label]="ariaLabelText"
       />
     `,
   }),

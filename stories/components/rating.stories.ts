@@ -29,8 +29,8 @@ const meta: Meta<FastRatingComponent> = {
     clearable: { control: "boolean" },
     invalid: { control: "boolean" },
   },
-  render: (args) => ({
-    props: { ...args },
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex flex-col gap-3">
         <fast-rating
@@ -42,7 +42,7 @@ const meta: Meta<FastRatingComponent> = {
           [clearable]="clearable"
           [invalid]="invalid"
           [getValueLabel]="getValueLabel"
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
         />
         <code class="text-caption text-fg-secondary">value: {{ value }}</code>
       </div>

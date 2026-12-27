@@ -85,12 +85,12 @@ const meta: Meta<FastTreeViewComponent> = {
     selectedId: "",
     expandedIds: [],
   },
-  render: (args) => ({
-    props: args,
+  render: ({ ariaLabel, ...rest }) => ({
+    props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex w-72 flex-col gap-3">
         <fast-tree-view
-          [aria-label]="ariaLabel"
+          [aria-label]="ariaLabelText"
           [items]="items"
           [(selectedId)]="selectedId"
           [(expandedIds)]="expandedIds"
