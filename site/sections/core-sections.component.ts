@@ -17,6 +17,7 @@ import {
   FastChipGroupComponent,
   FastColorPickerComponent,
   FastComboboxComponent,
+  FastCurrencyFieldComponent,
   FastDateInputComponent,
   FastDateRangePickerComponent,
   FastDateTimePickerComponent,
@@ -37,6 +38,7 @@ import {
   FastNotificationListComponent,
   FastNumberFieldComponent,
   FastOtpInputComponent,
+  FastPasswordFieldComponent,
   FastPhoneFieldComponent,
   FastProgressBarComponent,
   FastProgressCircleComponent,
@@ -92,6 +94,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
     FastChipGroupComponent,
     FastColorPickerComponent,
     FastComboboxComponent,
+    FastCurrencyFieldComponent,
     FastDateInputComponent,
     FastDateRangePickerComponent,
     FastDateTimePickerComponent,
@@ -112,6 +115,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
     FastNotificationListComponent,
     FastNumberFieldComponent,
     FastOtpInputComponent,
+    FastPasswordFieldComponent,
     FastPhoneFieldComponent,
     FastProgressBarComponent,
     FastProgressCircleComponent,
@@ -305,6 +309,18 @@ import { SiteDemoCardComponent } from "../demo-card.component";
             hint="Work email"
           />
           <fast-text-field label="Password" type="password" [passwordReveal]="true" [(value)]="plainPassword" />
+          <fast-password-field
+            label="Enterprise PasswordField (strength + checklist)"
+            [(value)]="enterprisePassword"
+            [showStrength]="true"
+            [showRules]="true"
+          />
+          <fast-currency-field
+            label="Enterprise CurrencyField (locale-formatted)"
+            [(value)]="enterpriseBudget"
+            currency="USD"
+            locale="en-US"
+          />
           <fast-masked-text-field
             label="Card mask"
             mask="9999-9999-9999-9999"
@@ -578,7 +594,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
           <fast-result
             status="success"
             title="Migration verified"
-            description="Zero breaking tokens found across 166 components."
+            description="Zero breaking tokens found across 184 components."
           />
           <fast-notification-list
             [items]="notifications()"
@@ -637,6 +653,8 @@ export class SiteCoreSectionsComponent {
   // Plain forms state
   protected readonly plainEmail = signal("maya@acme.io");
   protected readonly plainPassword = signal("super-secret");
+  protected readonly enterprisePassword = signal("FastUi#2026");
+  protected readonly enterpriseBudget = signal<number | null>(12500.75);
   protected readonly plainCard = signal("4242424242424242");
   protected readonly plainBio = signal("Building accessible Angular apps with fast-ui-angular.");
   protected readonly editableTitle = signal("Q4 Design System Rollout");
@@ -759,8 +777,8 @@ export class SiteCoreSectionsComponent {
   protected readonly notifications = signal<NotificationItem[]>([
     {
       id: "n1",
-      title: "v1.0.0 built",
-      description: "All 6 APF entries compiled.",
+      title: "v1.1.0 built",
+      description: "All 7 APF entries compiled.",
       timestamp: "2m ago",
       tone: "success",
       read: false,

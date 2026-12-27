@@ -3,6 +3,7 @@ import { FormControl, Validators } from "@angular/forms";
 import { Bold, Copy, Home, Italic, Layers, Search, Settings, Trash2, Underline, Users } from "lucide";
 import {
   FastAccordionComponent,
+  FastAccordionItemComponent,
   FastAppShellComponent,
   FastBreadcrumbsComponent,
   FastButtonComponent,
@@ -10,6 +11,7 @@ import {
   FastCarouselComponent,
   FastCodeSnippetComponent,
   FastCollapsibleComponent,
+  FastColumnComponent,
   FastCommandPaletteComponent,
   FastContainerComponent,
   FastContextMenuComponent,
@@ -19,6 +21,7 @@ import {
   FastDrawerComponent,
   FastGridComponent,
   FastHoverPopoverComponent,
+  FastImageLightboxComponent,
   FastKbdComponent,
   FastListComponent,
   FastMenubarComponent,
@@ -45,6 +48,7 @@ import {
   FastStatComponent,
   FastStatGroupComponent,
   FastStepperComponent,
+  FastTabComponent,
   FastTableBodyComponent,
   FastTableCaptionComponent,
   FastTableCellComponent,
@@ -61,9 +65,13 @@ import {
   FastTooltipComponent,
   FastTourComponent,
   FastTransferListComponent,
+  FastTreeTableComponent,
   FastTreeViewComponent,
+  FastVirtualListComponent,
   type DataTableColumn,
   type DataTableSort,
+  type LightboxImage,
+  type TreeTableNode,
 } from "@primecoderin/fast-ui-angular";
 import {
   FastAreaChartComponent,
@@ -91,6 +99,7 @@ interface MetricRow extends Record<string, unknown> {
   imports: [
     SiteDemoCardComponent,
     FastAccordionComponent,
+    FastAccordionItemComponent,
     FastAppShellComponent,
     FastAreaChartComponent,
     FastBarChartComponent,
@@ -100,6 +109,7 @@ interface MetricRow extends Record<string, unknown> {
     FastCarouselComponent,
     FastCodeSnippetComponent,
     FastCollapsibleComponent,
+    FastColumnComponent,
     FastCommandPaletteComponent,
     FastContainerComponent,
     FastContextMenuComponent,
@@ -112,6 +122,7 @@ interface MetricRow extends Record<string, unknown> {
     FastGaugeChartComponent,
     FastGridComponent,
     FastHoverPopoverComponent,
+    FastImageLightboxComponent,
     FastKbdComponent,
     FastLineChartComponent,
     FastListComponent,
@@ -141,6 +152,7 @@ interface MetricRow extends Record<string, unknown> {
     FastStatComponent,
     FastStatGroupComponent,
     FastStepperComponent,
+    FastTabComponent,
     FastTableBodyComponent,
     FastTableCaptionComponent,
     FastTableCellComponent,
@@ -157,29 +169,38 @@ interface MetricRow extends Record<string, unknown> {
     FastTooltipComponent,
     FastTourComponent,
     FastTransferListComponent,
+    FastTreeTableComponent,
     FastTreeViewComponent,
+    FastVirtualListComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (sectionId() === "data-tables") {
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <site-demo-card
-          title="DataTable & Semantic Table"
-          description="Sortable, selectable, expandable DataTable + semantic Table primitives."
-          [badges]="['fast-data-table', 'fast-table']"
+          title="DataTable (Filter, Multi-Sort, Pinning, CSV & Declarative Columns) & Semantic Table"
+          description="Sortable, filterable, selectable, expandable DataTable with <fast-column> + semantic Table primitives."
+          [badges]="['fast-data-table', 'fast-column', 'fast-table']"
           className="lg:col-span-2"
         >
           <fast-data-table
             [rows]="metricRows"
-            [columns]="metricColumns"
             [(sort)]="sort"
+            filterable
+            multiSort
+            exportable
+            exportFilename="fast-ui-entries.csv"
             [selectable]="true"
             [(selectedKeys)]="selectedRows"
             [expandable]="true"
             [(expandedKeys)]="expandedRows"
             [expandedText]="expandRowText"
             aria-label="Package entries table"
-          />
+          >
+            <fast-column key="entry" header="Entry" sortable filterable pinned="start" />
+            <fast-column key="components" header="Components" sortable align="end" />
+            <fast-column key="peers" header="Optional Peer" filterable />
+          </fast-data-table>
           <fast-table [striped]="true" [dense]="true" aria-label="Semantic summary">
             <fast-table-caption>Zero-dependency Angular APF bundle overview</fast-table-caption>
             <thead fastTableHead>
@@ -191,7 +212,7 @@ interface MetricRow extends Record<string, unknown> {
             <tbody fastTableBody>
               <tr fastTableRow>
                 <td fastTableCell>Standalone Components</td>
-                <td fastTableCell align="end" [numeric]="true">166</td>
+                <td fastTableCell align="end" [numeric]="true">184</td>
               </tr>
               <tr fastTableRow>
                 <td fastTableCell>Signal Primitives</td>
@@ -208,12 +229,44 @@ interface MetricRow extends Record<string, unknown> {
         </site-demo-card>
 
         <site-demo-card
+          title="Enterprise Data: TreeTable, VirtualList (5,000 rows) & ImageLightbox"
+          description="Hierarchical tree grid, zero-dependency signal virtual scroller, and accessible zoomable image lightbox."
+          [badges]="['fast-tree-table', 'fast-virtual-list', 'fast-image-lightbox']"
+          className="lg:col-span-2"
+        >
+          <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <fast-tree-table
+              [nodes]="orgTreeNodes"
+              [columns]="orgTreeColumns"
+              [(expandedIds)]="orgExpandedIds"
+              selectable
+              aria-label="Organization structure"
+            />
+            <div class="flex flex-col gap-3">
+              <fast-virtual-list
+                [items]="virtualRows"
+                [itemHeight]="36"
+                [height]="160"
+                aria-label="5,000 virtual audit rows"
+              />
+              <div class="flex items-center gap-3">
+                <fast-button size="small" variant="secondary" (clicked)="lightboxOpen.set(true)">
+                  Open ImageLightbox
+                </fast-button>
+                <span class="text-caption text-fg-secondary">Keyboard Escape, ArrowLeft/Right &amp; Zoom.</span>
+              </div>
+              <fast-image-lightbox [(open)]="lightboxOpen" [images]="lightboxImages" />
+            </div>
+          </div>
+        </site-demo-card>
+
+        <site-demo-card
           title="Stats, Card, DescriptionList & Timeline"
           description="KPI tiles, structured metadata grids, and activity logs."
           [badges]="['fast-stat-group', 'fast-description-list', 'fast-timeline']"
         >
           <fast-stat-group [columns]="2">
-            <fast-stat label="Components" value="166" delta="+100% parity" trend="up" />
+            <fast-stat label="Components" value="184" delta="+18 in v1.1" trend="up" />
             <fast-stat label="Design Tokens" value="161" delta="WCAG AA" trend="flat" />
           </fast-stat-group>
           <fast-description-list [items]="descItems" [columns]="2" [divided]="true" />
@@ -389,8 +442,22 @@ interface MetricRow extends Record<string, unknown> {
           ]"
         >
           <fast-breadcrumbs [items]="breadcrumbItems" />
-          <fast-tabs [items]="navTabItems" [(value)]="navTab" />
-          <fast-accordion [items]="accordionItems" />
+          <fast-tabs [(value)]="navTab" aria-label="Declarative navigation tabs">
+            <fast-tab id="overview" label="Overview">
+              Logical CSS utilities automatically flip start/end borders in RTL.
+            </fast-tab>
+            <fast-tab id="a11y" label="Keyboard">
+              ArrowRight, ArrowLeft, Home, and End navigate tabs seamlessly.
+            </fast-tab>
+          </fast-tabs>
+          <fast-accordion>
+            <fast-accordion-item id="a1" title="Does it require Zone.js?">
+              No — every component uses Signals and OnPush, running cleanly with provideZonelessChangeDetection().
+            </fast-accordion-item>
+            <fast-accordion-item id="a2" title="Does it require Tailwind in consumer apps?">
+              No — import &#64;primecoderin/fast-ui-angular/styles.css for a ready-made stylesheet.
+            </fast-accordion-item>
+          </fast-accordion>
           <fast-collapsible triggerLabel="Show advanced compiler options">
             <p class="m-0 text-caption text-fg-secondary">
               Strict templates, Ivy partial mode, and zoneless CD enabled.
@@ -399,7 +466,7 @@ interface MetricRow extends Record<string, unknown> {
           <fast-stepper [steps]="stepperSteps" [(activeStep)]="activeStep" [clickable]="true" />
           <fast-pagination
             [(page)]="page"
-            [totalItems]="166"
+            [totalItems]="184"
             [(pageSize)]="pageSize"
             [pageSizeOptions]="[10, 20, 50]"
           />
@@ -523,7 +590,7 @@ interface MetricRow extends Record<string, unknown> {
           [badges]="['DonutChart']"
           entry="/charts"
         >
-          <fast-donut-chart [data]="donutData" centerLabel="Total" centerValue="166" [showLegend]="true" />
+          <fast-donut-chart [data]="donutData" centerLabel="Total" centerValue="184" [showLegend]="true" />
         </site-demo-card>
         <site-demo-card
           title="GaugeChart"
@@ -609,15 +676,34 @@ export class SiteAdvancedSectionsComponent {
 
   // Data display state
   protected readonly metricRows: readonly MetricRow[] = [
-    { id: "main", entry: "@primecoderin/fast-ui-angular", components: 130, peers: "@angular/cdk" },
-    { id: "forms", entry: "@primecoderin/fast-ui-angular/forms", components: 28, peers: "@angular/forms" },
+    { id: "main", entry: "@primecoderin/fast-ui-angular", components: 146, peers: "@angular/cdk" },
+    { id: "forms", entry: "@primecoderin/fast-ui-angular/forms", components: 30, peers: "@angular/forms" },
     { id: "charts", entry: "@primecoderin/fast-ui-angular/charts", components: 6, peers: "None (Pure SVG)" },
     { id: "editor", entry: "@primecoderin/fast-ui-angular/editor", components: 2, peers: "@tiptap/*" },
   ];
-  protected readonly metricColumns: readonly DataTableColumn<MetricRow>[] = [
-    { key: "entry", header: "Entry", sortable: true },
-    { key: "components", header: "Components", sortable: true, align: "end" },
-    { key: "peers", header: "Optional Peer" },
+  protected readonly orgTreeColumns: readonly DataTableColumn<{ name: string; role: string }>[] = [
+    { key: "name", header: "Team" },
+    { key: "role", header: "Scope" },
+  ];
+  protected readonly orgTreeNodes: readonly TreeTableNode<{ name: string; role: string }>[] = [
+    {
+      id: "eng",
+      data: { name: "Platform Engineering", role: "Core Design System" },
+      children: [
+        { id: "eng-a11y", data: { name: "Accessibility", role: "WCAG AA & RTL" } },
+        { id: "eng-mcp", data: { name: "AI & MCP", role: "Catalog & Tools" } },
+      ],
+    },
+  ];
+  protected readonly orgExpandedIds = signal<string[]>(["eng"]);
+  protected readonly virtualRows = Array.from({ length: 5000 }, (_, i) => `Audit Event #${i + 1} — Verified`);
+  protected readonly lightboxOpen = signal(false);
+  protected readonly lightboxImages: readonly LightboxImage[] = [
+    {
+      src: "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='100%25' height='100%25' fill='%23101d27'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2300c5c1' font-family='sans-serif' font-size='28'%3EFast UI Angular v1.1%3C/text%3E%3C/svg%3E",
+      alt: "Fast UI Angular v1.1 preview banner",
+      caption: "Accessible ImageLightbox with keyboard navigation & zoom",
+    },
   ];
   protected readonly sort = signal<DataTableSort | null>({ key: "components", direction: "desc" });
   protected readonly selectedRows = signal<string[]>(["main"]);
@@ -632,12 +718,12 @@ export class SiteAdvancedSectionsComponent {
   ];
   protected readonly timelineEvents = [
     { id: "t1", title: "161 design tokens generated", timestamp: "Phase 0", tone: "success" as const },
-    { id: "t2", title: "166 standalone components built", timestamp: "Phases 2–5", tone: "info" as const },
-    { id: "t3", title: "MCP catalog & docs verified", timestamp: "Phase 6", tone: "reserved" as const },
+    { id: "t2", title: "184 standalone components built", timestamp: "v1.1.0", tone: "info" as const },
+    { id: "t3", title: "MCP v1.1 catalog & docs verified", timestamp: "Verified", tone: "reserved" as const },
   ];
   protected readonly listItems = [
     { id: "l1", title: "Tokens & Theming", description: "161 CSS variables", meta: "Core" },
-    { id: "l2", title: "Reactive Forms", description: "28 Form*Field wrappers", meta: "/forms" },
+    { id: "l2", title: "Reactive Forms", description: "30 Form*Field wrappers", meta: "/forms" },
     { id: "l3", title: "Signals", description: "29 SSR-safe utilities", meta: "/signals" },
   ];
   protected readonly selectedListId = signal<string | null>("l1");
@@ -646,8 +732,8 @@ export class SiteAdvancedSectionsComponent {
       id: "pkg",
       label: "projects/fast-ui",
       children: [
-        { id: "src", label: "src/ (130 components)" },
-        { id: "forms", label: "forms/ (28 components)" },
+        { id: "src", label: "src/ (146 components)" },
+        { id: "forms", label: "forms/ (30 components)" },
         { id: "signals", label: "signals/ (29 utilities)" },
       ],
     },
@@ -696,7 +782,7 @@ export class SiteAdvancedSectionsComponent {
       id: "s1",
       targetSelector: "#pg-tour-dialog",
       title: "Welcome to fast-ui-angular",
-      description: "All 166 components use Signals and Angular CDK with real target spotlights.",
+      description: "All 184 components use Signals and Angular CDK with real target spotlights.",
     },
     {
       id: "s2",
@@ -743,7 +829,7 @@ export class SiteAdvancedSectionsComponent {
       id: "entries",
       label: "Entries",
       links: [
-        { id: "e1", label: "Reactive Forms (/forms)", description: "28 typed FormControl fields", href: "#playground" },
+        { id: "e1", label: "Reactive Forms (/forms)", description: "30 typed FormControl fields", href: "#playground" },
         { id: "e2", label: "Signals (/signals)", description: "29 SSR-safe utilities", href: "#playground" },
       ],
     },
@@ -762,7 +848,7 @@ export class SiteAdvancedSectionsComponent {
           id: "components",
           label: "Components",
           icon: Layers,
-          badge: "166",
+          badge: "184",
           children: [
             { id: "comp-inputs", label: "Inputs & Pickers" },
             { id: "comp-overlays", label: "Overlays & Menus" },
@@ -782,8 +868,8 @@ export class SiteAdvancedSectionsComponent {
     { key: "deployments", label: "Deployments" },
   ];
   protected readonly donutData = [
-    { label: "Main", value: 130 },
-    { label: "Forms", value: 28 },
+    { label: "Main", value: 146 },
+    { label: "Forms", value: 30 },
     { label: "Charts", value: 6 },
     { label: "Editor", value: 2 },
   ];
@@ -792,7 +878,7 @@ export class SiteAdvancedSectionsComponent {
   protected readonly standaloneHtml = signal(
     "<h2>Angular + TipTap</h2><p>Edit this rich text with <strong>bold</strong>, <em>italic</em>, and lists.</p>",
   );
-  protected readonly editorControl = new FormControl("<p>Shipped 166 standalone Angular components.</p>", {
+  protected readonly editorControl = new FormControl("<p>Shipped 184 standalone Angular components.</p>", {
     nonNullable: true,
     validators: [Validators.required],
   });

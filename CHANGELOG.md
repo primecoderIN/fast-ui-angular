@@ -4,6 +4,34 @@ All notable changes to `@primecoderin/fast-ui-angular` are documented in this fi
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-27
+
+Best-in-class tree-shaking, granular APF entry points, per-entry CSS bundles, zero-bloat opt-in icon registry, and
+Chromium WCAG AA hardening across all 184 components:
+
+- **15 Granular Angular Package Format (APF) Entry Points:**
+  - Split the root entry into 8 focused, zero-cycle domain secondary entries — `@primecoderin/fast-ui-angular/core`,
+    `/inputs`, `/pickers` (isolating `date-fns`), `/overlays`, `/data`, `/navigation`, `/ai`, and `/directives` (zero
+    internal or CDK dependencies, ~2.2 kB gzip) — alongside `/forms`, `/charts`, `/editor`, `/editor-forms`, `/signals`,
+    `/testing`, and the convenience root barrel `@primecoderin/fast-ui-angular` (~0.8 kB gzip pure re-exports).
+  - Dramatically reduces `tsc` / `ng serve` parse size and lets Tailwind CSS 4 `@source` scan only the sub-entries your
+    application imports.
+- **Per-Entry Prebuilt Minified CSS (`styles/<entry>.css`):**
+  - Added 10 per-entry minified stylesheets (`styles/core.css`, `styles/inputs.css`, `styles/pickers.css`,
+    `styles/overlays.css`, `styles/data.css`, `styles/navigation.css`, `styles/ai.css`, `styles/charts.css`,
+    `styles/editor.css`, `styles/forms.css`) alongside the all-in-one `styles.css` and `foundation.css`.
+- **Zero-Bloat Opt-In Icon Registry (`provideFastUiIcons` & `FAST_ICON_REGISTRY`):**
+  - Decoupled `FastIconComponent` from static `FAST_ICONS`, so importing `FastButtonComponent` bundles **zero** `lucide`
+    icons when passing direct icon nodes (`[icon]="plusIcon"`). Call `provideFastUiIcons(FAST_ICONS)` (or pass
+    `provideFastUi({ icons })`) only if you use string icon names (`icon="search"`).
+- **Accessibility & Hardening Fixes:**
+  - Stripped reflected host `role` attribute from `<fast-message-bubble>` (`[attr.role]="null"`) for strict WCAG 4.1.2
+    ARIA compliance.
+  - Added `tabindex="0"` keyboard focus access to scrollable containers in `FastVirtualListComponent`,
+    `FastMessageScrollerComponent`, and `FastCodeBlockComponent`.
+  - Expanded Node SSR tests (`@angular/platform-server`), Full Playground (`184` components), all 26 CDK harness specs,
+    and Chromium Playwright `axe-core` WCAG AA audits across all `v1.1` Storybook stories.
+
 ## 1.1.0 - 2026-12-27
 
 Major developer experience, Angular 22 Signal Forms, enterprise data, AI chat UI, and MCP v1.1 upgrade (184 standalone

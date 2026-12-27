@@ -155,10 +155,13 @@ fixture.nativeElement.querySelector("button")?.click();
 ## Angular CDK Component Harnesses (`@primecoderin/fast-ui-angular/testing`)
 
 For strongly typed, refactor-proof tests that run identically in Angular `TestBed` and E2E runners, import any of the
-14 CDK `ComponentHarness` classes from `@primecoderin/fast-ui-angular/testing` (`FastButtonHarness`,
-`FastTextFieldHarness`, `FastSelectFieldHarness`, `FastCheckboxFieldHarness`, `FastSwitchFieldHarness`,
-`FastTabsHarness`, `FastDialogHarness`, `FastDrawerHarness`, `FastMenuHarness`, `FastDataTableHarness`,
-`FastAlertHarness`, `FastAccordionHarness`, `FastPaginationHarness`, `FastToasterHarness`):
+26 CDK `ComponentHarness` classes from `@primecoderin/fast-ui-angular/testing` (`FastButtonHarness`,
+`FastTextFieldHarness`, `FastPasswordFieldHarness`, `FastCurrencyFieldHarness`, `FastNumberFieldHarness`,
+`FastOtpInputHarness`, `FastSelectFieldHarness`, `FastCheckboxFieldHarness`, `FastSwitchFieldHarness`,
+`FastRadioGroupFieldHarness`, `FastSliderHarness`, `FastRatingHarness`, `FastDateInputHarness`, `FastTabsHarness`,
+`FastDialogHarness`, `FastDrawerHarness`, `FastMenuHarness`, `FastDataTableHarness`, `FastTreeTableHarness`,
+`FastAlertHarness`, `FastAccordionHarness`, `FastPaginationHarness`, `FastBreadcrumbHarness`, `FastStepperHarness`,
+`FastTooltipHarness`, `FastToasterHarness`):
 
 ```ts
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";

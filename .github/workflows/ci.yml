@@ -44,7 +44,7 @@ jobs:
       - name: Unit, docs, entry isolation, MCP, and tree-shaking tests
         run: npm run test:unit
 
-      - name: Component behavioral suite (166 components + 29 signals in Light/Dark/RTL)
+      - name: Component behavioral suite (184 components + 29 signals in Light/Dark/RTL)
         run: npm run test:components
 
       - name: Angular SSR suite (@angular/platform-server)

@@ -10,6 +10,8 @@ field underneath. An app that does not use `@angular/forms` never loads it.
 | Plain field (main entry)          | Bound to Reactive Forms / CVA (`/forms`) |
 | --------------------------------- | ---------------------------------------- |
 | `FastTextFieldComponent`          | `FastFormTextFieldComponent`             |
+| `FastPasswordFieldComponent`      | `FastFormPasswordFieldComponent`         |
+| `FastCurrencyFieldComponent`      | `FastFormCurrencyFieldComponent`         |
 | `FastTextAreaFieldComponent`      | `FastFormTextAreaFieldComponent`         |
 | `FastSelectFieldComponent`        | `FastFormSelectFieldComponent`           |
 | `FastCheckboxFieldComponent`      | `FastFormCheckboxFieldComponent`         |

@@ -37,14 +37,25 @@ export class AddActionComponent {
   outside a fast-ui control. Its stroke width defaults to `1.5` (matching the design system foundation) and can be
   adjusted with `[strokeWidth]`.
 
-## One icon for each thing
+## One icon for each thing (zero-bloat opt-in registry)
 
 `FAST_ICONS` names one icon for each common concept (`search`, `filter`, `add`, `edit`, `delete`, `download`,
 `calendar`, `settings`, `check`, `warning`, `error`, `info` ...), so the same action uses the same icon on every
-screen. Pick from `FAST_ICONS` first; `FastIconName` is the union of its keys:
+screen. To keep single-component bundles completely free of unused icons, `FastIconComponent` does **not** import
+`FAST_ICONS` statically:
+
+- **Direct icon nodes (zero registry needed, best tree-shaking):** pass `[icon]="plusIcon"` (from `lucide`) or
+  `[icon]="FAST_ICONS.search"` — only the exact icon you reference enters your bundle.
+- **String shorthand (`icon="search"`):** register once at bootstrap with `provideFastUiIcons(FAST_ICONS)` (or pass
+  only the subset your app uses, or `provideFastUi({ icons: FAST_ICONS })`):
 
 ```ts
-import { FAST_ICONS, type FastIconName } from "@primecoderin/fast-ui-angular";
+import { FAST_ICONS, provideFastUi, provideFastUiIcons, type FastIconName } from "@primecoderin/fast-ui-angular";
+
+// In app.config.ts:
+export const appConfig = {
+  providers: [provideFastUi(), provideFastUiIcons(FAST_ICONS)],
+};
 
 const searchNode = FAST_ICONS.search;
 const iconKey: FastIconName = "search";

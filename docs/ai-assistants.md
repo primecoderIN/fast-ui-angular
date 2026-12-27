@@ -28,8 +28,11 @@ editing UI." In this repository, `npm run docs` regenerates them.
 ## The MCP server
 
 `@primecoderin/fast-ui-angular-mcp` gives Claude Code, Cursor, VS Code and other MCP assistants the library's exact
-API: every component's selector, import path, inputs/models/outputs, all 29 `/signals` utilities, all 161 tokens
-(light, dark, RTL and Tailwind utilities), and all 22 guides. Add it once:
+API across 9 tools (`get_overview`, `list_exports`, `get_export`, `get_example`, `validate_usage`, `list_tokens`,
+`list_guides`, `get_guide`, `search_docs`), 4 built-in prompts (`use_component`, `build_form`, `theme_app`,
+`audit_usage`), and 200+ resources (`fast-ui://index.json`, `fast-ui://components/<selector>`,
+`fast-ui://guides/<topic>`): all 184 components, 29 `/signals` utilities, 6 directives, 26 CDK harnesses, 161 tokens
+(light, dark, RTL and Tailwind utilities), and 22 guides. Add it once:
 
 ```bash
 claude mcp add fast-ui-angular -- npx -y @primecoderin/fast-ui-angular-mcp

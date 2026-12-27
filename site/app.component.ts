@@ -114,13 +114,13 @@ const FEATURES: readonly FeaturePillar[] = [
     linkText: "Explore SVG charts",
   },
   {
-    title: "Six Modular APF Entry Points",
+    title: "15 Granular APF Entry Points",
     description:
-      "Optional peers stay strictly isolated: @angular/forms (/forms) and TipTap (/editor) are never pulled into the main or /signals bundles.",
+      "Import from the root barrel or ultra-lean sub-entries (/core, /inputs, /pickers, /overlays, /data, /navigation, /ai, /directives, /forms, /charts, /editor, /signals, /testing) with per-entry CSS.",
     icon: Boxes,
     tone: "success",
     sectionId: "reactive-forms",
-    linkText: "See 28 Reactive Forms",
+    linkText: "See 30 Reactive Forms",
   },
   {
     title: "Angular 19–22 Signals & Zoneless",
@@ -360,7 +360,11 @@ const FEATURES: readonly FeaturePillar[] = [
                       label="Components & patterns"
                       helperText="Forms, tables, overlays, SVG charts & editor"
                     />
-                    <fast-stat value="7" label="Modular APF entries" helperText="Optional peers only when imported" />
+                    <fast-stat
+                      value="15"
+                      label="Granular APF entries"
+                      helperText="Per-domain FESM2022 + per-entry CSS"
+                    />
                     <fast-stat value="0 B" label="CSS-in-JS runtime" helperText="Static stylesheet + 161 CSS tokens" />
                     <fast-stat
                       [value]="'' + totalSignals"
@@ -766,16 +770,17 @@ const FEATURES: readonly FeaturePillar[] = [
                       <li class="flex items-start gap-2">
                         <fast-icon [icon]="xCircleIcon" className="mt-0.5 size-4 shrink-0 text-fg-tertiary" />
                         <span>
-                          <strong>Copy-paste source ownership</strong> — ships as a versioned 6-entry APF package rather
+                          <strong>Copy-paste source ownership</strong> — ships as a versioned 7-entry APF package rather
                           than scaffolding component source into your repo.
                         </span>
                       </li>
                       <li class="flex items-start gap-2">
                         <fast-icon [icon]="xCircleIcon" className="mt-0.5 size-4 shrink-0 text-fg-tertiary" />
                         <span>
-                          <strong>Excel-style virtual spreadsheet grids today</strong> — standard sortable/selectable
-                          <code class="font-mono text-caption">DataTable</code> is included; spreadsheet grids are on
-                          the roadmap.
+                          <strong>Excel-style pivot/formula spreadsheet grids</strong> — enterprise
+                          <code class="font-mono text-caption">DataTable</code> (filtering, multi-sort, pinning, CSV,
+                          virtual windowing) and <code class="font-mono text-caption">TreeTable</code> are included; AG
+                          Grid-style pivot/cell-formula engines are out of scope.
                         </span>
                       </li>
                     </ul>

@@ -1,6 +1,6 @@
 # @primecoderin/fast-ui-angular
 
-> Accessible Angular 19–22 design system on Angular CDK, Angular Signals and Tailwind CSS 4: 161 design tokens (light, dark, RTL, density modes, runtime tenant branding), 184 standalone components, 29 SSR-safe signal primitives, and 26 CDK test harnesses across 7 APF entries. Version 1.1.0.
+> Accessible Angular 19–22 design system on Angular CDK, Angular Signals and Tailwind CSS 4: 161 design tokens (light, dark, RTL, density modes, runtime tenant branding), 184 standalone components, 29 SSR-safe signal primitives, and 26 CDK test harnesses across 7 APF entries. Version 1.2.0.
 
 Things to know before writing code with it:
 

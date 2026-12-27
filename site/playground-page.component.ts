@@ -22,6 +22,7 @@ import {
 import { SitePlaygroundFilterService } from "./playground-filter.service";
 import { SiteAdvancedSectionsComponent } from "./sections/advanced-sections.component";
 import { SiteCoreSectionsComponent } from "./sections/core-sections.component";
+import { SiteEnterpriseAiSectionComponent } from "./sections/enterprise-ai-section.component";
 import { SiteFormsSignalsSectionsComponent } from "./sections/forms-signals-sections.component";
 
 @Component({
@@ -35,6 +36,7 @@ import { SiteFormsSignalsSectionsComponent } from "./sections/forms-signals-sect
     FastTagComponent,
     SiteCoreSectionsComponent,
     SiteAdvancedSectionsComponent,
+    SiteEnterpriseAiSectionComponent,
     SiteFormsSignalsSectionsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -151,7 +153,9 @@ import { SiteFormsSignalsSectionsComponent } from "./sections/forms-signals-sect
               <fast-search-input
                 aria-label="Filter components and signals by name"
                 clearLabel="Clear filter"
-                placeholder="Filter 166 components & 29 signals (e.g. DateInput, injectHotkeys)..."
+                [placeholder]="
+                  'Filter ' + totalComponents + ' components & ' + totalSignals + ' signals (e.g. TreeTable, Slider)...'
+                "
                 size="small"
                 [(value)]="query"
                 className="w-full"
@@ -210,10 +214,14 @@ import { SiteFormsSignalsSectionsComponent } from "./sections/forms-signals-sect
                 </fast-tag>
               </div>
               <p class="m-0 text-body text-fg-secondary">
-                Every component and signal utility across all 6 package entries (
-                <code class="font-mono text-fg">main</code>, <code class="font-mono text-fg">/forms</code>,
+                Every component and signal utility across all 15 granular APF entries (
+                <code class="font-mono text-fg">main</code>, <code class="font-mono text-fg">/core</code>,
+                <code class="font-mono text-fg">/inputs</code>, <code class="font-mono text-fg">/pickers</code>,
+                <code class="font-mono text-fg">/overlays</code>, <code class="font-mono text-fg">/data</code>,
+                <code class="font-mono text-fg">/navigation</code>, <code class="font-mono text-fg">/ai</code>,
+                <code class="font-mono text-fg">/directives</code>, <code class="font-mono text-fg">/forms</code>,
                 <code class="font-mono text-fg">/charts</code>, <code class="font-mono text-fg">/editor</code>,
-                <code class="font-mono text-fg">/editor-forms</code>, <code class="font-mono text-fg">/signals</code>)
+                <code class="font-mono text-fg">/signals</code>, <code class="font-mono text-fg">/testing</code>)
                 running live under one <code class="font-mono text-fg">&lt;fast-design-system-provider&gt;</code>.
               </p>
             </div>
@@ -275,6 +283,8 @@ import { SiteFormsSignalsSectionsComponent } from "./sections/forms-signals-sect
                       sec.id === "editor"
                     ) {
                       <site-advanced-sections [sectionId]="sec.id" />
+                    } @else if (sec.id === "enterprise-ai") {
+                      <site-enterprise-ai-section />
                     } @else {
                       <site-forms-signals-sections [sectionId]="sec.id" />
                     }

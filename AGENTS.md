@@ -20,7 +20,7 @@ npm run build           # tokens, fonts, ng-packagr (all 6 entries), styles.css,
 npm run mcp:build       # regenerate mcp/catalog.json from source + docs, compile mcp/dist/
 npm run docs            # regenerate mcp/catalog.json, docs/components.md, llms.txt, llms-full.txt
 npm run test:unit       # Vitest Node tests (entries, helpers, theme, tree-shaking, docs, MCP, parity)
-npm run test:components # Vitest + Angular TestBed tests (all 166 components, 29 signals & behaviors)
+npm run test:components # Vitest + Angular TestBed tests (all 184 components, 29 signals & behaviors)
 npm run test:ssr        # Node @angular/platform-server SSR test
 npm run build:site      # build interactive docs & playground site to site-dist/browser/
 npm run build:pages     # build GitHub Pages bundle with /fast-ui-angular/ base-href, 404.html & .nojekyll

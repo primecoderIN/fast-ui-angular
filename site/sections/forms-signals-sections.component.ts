@@ -19,6 +19,7 @@ import {
   FastFormChipGroupFieldComponent,
   FastFormColorFieldComponent,
   FastFormComboboxFieldComponent,
+  FastFormCurrencyFieldComponent,
   FastFormDateInputFieldComponent,
   FastFormDateRangeFieldComponent,
   FastFormDateTimeFieldComponent,
@@ -27,6 +28,7 @@ import {
   FastFormMentionsFieldComponent,
   FastFormMultiSelectFieldComponent,
   FastFormNumberFieldComponent,
+  FastFormPasswordFieldComponent,
   FastFormPhoneFieldComponent,
   FastFormRadioGroupFieldComponent,
   FastFormRatingFieldComponent,
@@ -84,6 +86,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
     FastFormChipGroupFieldComponent,
     FastFormColorFieldComponent,
     FastFormComboboxFieldComponent,
+    FastFormCurrencyFieldComponent,
     FastFormDateInputFieldComponent,
     FastFormDateRangeFieldComponent,
     FastFormDateTimeFieldComponent,
@@ -92,6 +95,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
     FastFormMentionsFieldComponent,
     FastFormMultiSelectFieldComponent,
     FastFormNumberFieldComponent,
+    FastFormPasswordFieldComponent,
     FastFormPhoneFieldComponent,
     FastFormRadioGroupFieldComponent,
     FastFormRatingFieldComponent,
@@ -110,9 +114,9 @@ import { SiteDemoCardComponent } from "../demo-card.component";
     @if (sectionId() === "reactive-forms") {
       <div class="flex flex-col gap-4">
         <site-demo-card
-          title="All 28 Reactive Forms Fields (/forms)"
+          title="All 30 Reactive Forms Fields (/forms)"
           description="Every Form*Field wired to one live Angular FormGroup with real-time validation & JSON output."
-          [badges]="['FormTextField', 'FormSelectField', 'FormSliderField', 'FormDateRangeField', '+24 more']"
+          [badges]="['FormTextField', 'FormPasswordField', 'FormCurrencyField', 'FormDateRangeField', '+26 more']"
           entry="/forms"
         >
           <form
@@ -121,6 +125,12 @@ import { SiteDemoCardComponent } from "../demo-card.component";
             class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
           >
             <fast-form-text-field label="Workspace name" [control]="form.controls.workspace" [required]="true" />
+            <fast-form-password-field
+              label="Admin password"
+              [control]="form.controls.adminPassword"
+              [required]="true"
+            />
+            <fast-form-currency-field label="Annual budget" [control]="form.controls.budget" currency="USD" />
             <fast-form-text-area-field
               label="Summary"
               [control]="form.controls.summary"
@@ -418,6 +428,11 @@ export class SiteFormsSignalsSectionsComponent {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(3)],
     }),
+    adminPassword: new FormControl("FastUi#2026", {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(8)],
+    }),
+    budget: new FormControl<number | null>(48000, { validators: [Validators.required] }),
     summary: new FormControl("Enterprise portal built on fast-ui-angular.", { nonNullable: true }),
     taxId: new FormControl("123456789", { nonNullable: true }),
     region: new FormControl("ap-south", { nonNullable: true }),
@@ -508,7 +523,7 @@ export class SiteFormsSignalsSectionsComponent {
 
   protected submitForm(): void {
     this.form.markAllAsTouched();
-    if (this.form.valid) this.toast.success("All 28 Reactive Forms fields are valid!");
+    if (this.form.valid) this.toast.success("All 30 Reactive Forms fields are valid!");
     else this.toast.error("Please fix highlighted validation errors.");
   }
 }

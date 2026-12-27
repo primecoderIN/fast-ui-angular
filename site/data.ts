@@ -1,7 +1,7 @@
 import type { TenantBranding } from "@primecoderin/fast-ui-angular";
 
 export const PACKAGE_NAME = "@primecoderin/fast-ui-angular";
-export const PACKAGE_VERSION = "1.1.0";
+export const PACKAGE_VERSION = "1.2.0";
 export const GITHUB_URL = "https://github.com/primecoderIN/fast-ui-angular";
 export const NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}`;
 export const MCP_NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}-mcp`;
@@ -66,14 +66,14 @@ export interface PackageEntryRow {
 export const PACKAGE_ENTRIES: readonly PackageEntryRow[] = [
   {
     importPath: PACKAGE_NAME,
-    content: "130 core components, plain inputs, theming & 161 tokens",
+    content: "146 core components, 4 utility directives, theming & 161 tokens",
     peers: "@angular/cdk",
     sectionId: "buttons-actions",
     guideId: "guides-getting-started--docs",
   },
   {
     importPath: `${PACKAGE_NAME}/forms`,
-    content: "28 typed Form*Field components for Reactive Forms",
+    content: "30 typed Form*Field components for Reactive Forms",
     peers: "@angular/forms",
     sectionId: "reactive-forms",
     guideId: "guides-forms--docs",
@@ -108,14 +108,22 @@ export const PACKAGE_ENTRIES: readonly PackageEntryRow[] = [
   },
   {
     importPath: `${PACKAGE_NAME}/testing`,
-    content: "14 Angular CDK ComponentHarness classes for tests",
+    content: "26 Angular CDK ComponentHarness classes for tests",
     peers: "@angular/cdk",
     sectionId: "buttons-actions",
     guideId: "testing--docs",
   },
   {
+    importPath: `${PACKAGE_NAME}/core`,
+    content:
+      "Granular Layer 0 entry (Button, core widgets, theming & opt-in icons) + /inputs, /pickers, /overlays, /data, /navigation, /ai, /directives",
+    peers: "@angular/cdk",
+    sectionId: "buttons-actions",
+    guideId: "guides-architecture--docs",
+  },
+  {
     importPath: `${PACKAGE_NAME}/styles.css`,
-    content: "Ready-made CSS with Inter font, tokens & classes",
+    content: "All-in-one CSS or per-entry styles/<entry>.css with Inter font & tokens",
     peers: "None",
     sectionId: "buttons-actions",
     guideId: "guides-getting-started--docs",
@@ -149,11 +157,13 @@ export const COMPONENT_CATEGORIES: readonly CatalogCategory[] = [
     id: "forms",
     title: "Forms & Inputs",
     countLabel: "Plain + Form* twins",
-    summary: "Signal-driven inputs for any state pattern, plus 28 Reactive Forms twins under /forms.",
+    summary: "Signal-driven & Signal Forms-ready inputs, plus 30 Reactive Forms twins under /forms.",
     sectionId: "forms-plain",
     guideId: "guides-forms--docs",
     items: [
       { name: "TextField", docsId: "patterns-form-fields-textfield--docs" },
+      { name: "PasswordField", docsId: "patterns-passwordfield--docs" },
+      { name: "CurrencyField", docsId: "patterns-currencyfield--docs" },
       { name: "MaskedTextField", docsId: "patterns-maskedtextfield--docs" },
       { name: "SelectField", docsId: "patterns-form-fields-selectfield--docs" },
       { name: "CheckboxGroupField", docsId: "patterns-form-fields-checkboxgroupfield--docs" },
@@ -172,6 +182,7 @@ export const COMPONENT_CATEGORIES: readonly CatalogCategory[] = [
       { name: "Rating", docsId: "components-rating--docs" },
       { name: "TagsInput", docsId: "patterns-tagsinput--docs" },
       { name: "SwitchField", docsId: "patterns-form-fields-switchfield--docs" },
+      { name: "FormEnterpriseFields", docsId: "patterns-formenterprisefields--docs" },
     ],
   },
   {
@@ -222,6 +233,9 @@ export const COMPONENT_CATEGORIES: readonly CatalogCategory[] = [
     guideId: "guides-dates-files-data--docs",
     items: [
       { name: "DataTable", docsId: "patterns-datatable--docs" },
+      { name: "TreeTable", docsId: "patterns-treetable--docs" },
+      { name: "VirtualList", docsId: "patterns-virtuallist--docs" },
+      { name: "ImageLightbox", docsId: "patterns-imagelightbox--docs" },
       { name: "Table", docsId: "components-table--docs" },
       { name: "Card", docsId: "patterns-card--docs" },
       { name: "Stat", docsId: "patterns-stat--docs" },
@@ -311,6 +325,9 @@ export const COMPONENT_CATEGORIES: readonly CatalogCategory[] = [
     items: [
       { name: "RichTextEditor", docsId: "patterns-richtexteditor--docs" },
       { name: "FormRichTextField", docsId: "patterns-form-fields-formrichtextfield--docs" },
+      { name: "AiChat", docsId: "patterns-aichat--docs" },
+      { name: "EnterpriseAdmin", docsId: "patterns-enterpriseadmin--docs" },
+      { name: "UtilityDirectives", docsId: "components-utilitydirectives--docs" },
       { name: "CodeSnippet", docsId: "components-codesnippet--docs" },
       { name: "Kbd", docsId: "components-kbd--docs" },
       { name: "TransferList", docsId: "patterns-transferlist--docs" },
@@ -380,6 +397,8 @@ export const PLAYGROUND_SECTIONS: readonly PlaygroundSectionMeta[] = [
     entryLabel: "main",
     items: [
       "FastTextFieldComponent",
+      "FastPasswordFieldComponent",
+      "FastCurrencyFieldComponent",
       "FastTextAreaFieldComponent",
       "FastMaskedTextFieldComponent",
       "FastSelectFieldComponent",
@@ -477,6 +496,10 @@ export const PLAYGROUND_SECTIONS: readonly PlaygroundSectionMeta[] = [
       "FastTableCellComponent",
       "FastTableCaptionComponent",
       "FastDataTableComponent",
+      "FastColumnComponent",
+      "FastTreeTableComponent",
+      "FastVirtualListComponent",
+      "FastImageLightboxComponent",
       "FastListComponent",
       "FastTreeViewComponent",
       "FastDescriptionListComponent",
@@ -533,8 +556,10 @@ export const PLAYGROUND_SECTIONS: readonly PlaygroundSectionMeta[] = [
       "FastSeparatorComponent",
       "FastScrollAreaComponent",
       "FastAccordionComponent",
+      "FastAccordionItemComponent",
       "FastCollapsibleComponent",
       "FastTabsComponent",
+      "FastTabComponent",
       "FastBreadcrumbsComponent",
       "FastPaginationComponent",
       "FastStepperComponent",
@@ -575,14 +600,34 @@ export const PLAYGROUND_SECTIONS: readonly PlaygroundSectionMeta[] = [
     items: ["FastRichTextEditorComponent", "FastFormRichTextFieldComponent"],
   },
   {
+    id: "enterprise-ai",
+    title: "AI Chat UI, Admin Utilities & Directives",
+    shortTitle: "AI & Admin (v1.1)",
+    description:
+      "Streaming AI chat bubbles, tool traces, copyable code blocks, reorderable lists, SVG watermarks, affix, back-to-top, and 4 utility directives.",
+    entryLabel: "main",
+    items: [
+      "FastMessageBubbleComponent",
+      "FastMessageScrollerComponent",
+      "FastCodeBlockComponent",
+      "FastTraceComponent",
+      "FastReorderListComponent",
+      "FastWatermarkComponent",
+      "FastAffixComponent",
+      "FastBackToTopComponent",
+    ],
+  },
+  {
     id: "reactive-forms",
     title: "Reactive Forms Fields (/forms)",
     shortTitle: "Forms (/forms)",
     description:
-      "All 28 typed Form*Field bindings connected to a live Angular FormGroup with validation and real-time JSON preview.",
+      "All 30 typed Form*Field bindings connected to a live Angular FormGroup with validation and real-time JSON preview.",
     entryLabel: "/forms",
     items: [
       "FastFormTextFieldComponent",
+      "FastFormPasswordFieldComponent",
+      "FastFormCurrencyFieldComponent",
       "FastFormTextAreaFieldComponent",
       "FastFormMaskedFieldComponent",
       "FastFormSelectFieldComponent",
@@ -776,10 +821,12 @@ export const COMPARISONS: readonly ComparisonRow[] = [
 ];
 
 export const MCP_TOOLS = [
-  { name: "get_overview", desc: "Install, setup, and 6-entry APF guide" },
-  { name: "list_exports", desc: "All 184 components, 29 signals, services, directives & types" },
+  { name: "get_overview", desc: "Install, setup, and 7-entry APF guide" },
+  { name: "list_exports", desc: "All 184 components, 29 signals, 6 directives, 26 harnesses & types" },
   { name: "get_export", desc: "Selector, import path & full Signal inputs/models/outputs" },
+  { name: "get_example", desc: "Real Storybook-backed usage examples for any component" },
+  { name: "validate_usage", desc: "Static Angular <fast-*> template audit for selectors & bindings" },
   { name: "list_tokens", desc: "All 161 --fast-* tokens with groups, Tailwind utilities & values" },
-  { name: "list_guides / get_guide", desc: "All 22 guides (setup, SSR, theming, forms, signals, testing...)" },
+  { name: "list_guides / get_guide", desc: "All 22 guides + 4 workflow prompts & 200+ resources" },
   { name: "search_docs", desc: "Keyword search across components, signals, guides & tokens" },
 ] as const;

@@ -1,4 +1,4 @@
-# Builds and deploys the Docs landing page and 166-Component Playground to GitHub Pages.
+# Builds and deploys the Docs landing page and 184-Component Playground to GitHub Pages.
 # Requires Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
 name: Deploy GitHub Pages
 

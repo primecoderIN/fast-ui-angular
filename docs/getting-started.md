@@ -27,7 +27,7 @@ bundles what they need:
 | The rich text editor ([Advanced components](advanced-components.md#rich-text)) | `@primecoderin/fast-ui-angular/editor`       | `@tiptap/core @tiptap/pm @tiptap/starter-kit`, 3.35 or later 3.x |
 | The rich text editor as a Reactive Forms field                                 | `@primecoderin/fast-ui-angular/editor-forms` | the TipTap packages and `@angular/forms`                         |
 | 29 SSR-safe Angular Signal primitives and directives ([Signals](signals.md))   | `@primecoderin/fast-ui-angular/signals`      | nothing                                                          |
-| 14 Angular CDK `ComponentHarness` classes ([Testing](testing.md))              | `@primecoderin/fast-ui-angular/testing`      | nothing (uses `@angular/cdk/testing`)                            |
+| 26 Angular CDK `ComponentHarness` classes ([Testing](testing.md))              | `@primecoderin/fast-ui-angular/testing`      | nothing (uses `@angular/cdk/testing`)                            |
 
 `@angular/forms` and `@tiptap/*` are optional peer dependencies (`peerDependenciesMeta` in `package.json`): an app on
 TipTap 2 gets a peer-dependency warning from npm and must upgrade to TipTap 3 to use `/editor` or `/editor-forms`.
