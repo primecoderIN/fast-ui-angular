@@ -1,6 +1,18 @@
 import { NgTemplateOutlet } from "@angular/common";
-import { ChangeDetectionStrategy, Component, computed, input, model, output, type TemplateRef } from "@angular/core";
-import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown } from "lucide";
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  contentChild,
+  contentChildren,
+  input,
+  model,
+  output,
+  signal,
+  TemplateRef,
+} from "@angular/core";
+import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown, Download, Search } from "lucide";
 import { FastIconComponent } from "../../icons/icon.component";
 import { cn } from "../../utils/cn";
 import { FastSkeletonItemComponent } from "../core/feedback.components";
@@ -15,11 +27,54 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   key: string;
   header: string;
   sortable?: boolean | undefined;
+  /** Enables a per-column filter input when `FastDataTableComponent.filterable` is active. */
+  filterable?: boolean | undefined;
+  /** Sticks the column to the logical start (`inset-s-0`) or end (`inset-e-0`) edge for horizontal scrolling. */
+  pinned?: "start" | "end" | undefined;
   align?: "start" | "center" | "end" | undefined;
   width?: string | undefined;
   cellClassName?: string | undefined;
   accessor?: ((row: T) => string | number) | undefined;
   cellTemplate?: TemplateRef<{ $implicit: T; row: T }> | undefined;
+}
+
+/** Pure RFC 4180 CSV serializer for `FastDataTableComponent` rows and columns (SSR-safe). */
+export function dataTableToCsv<T extends Record<string, unknown>>(
+  columns: readonly DataTableColumn<T>[],
+  rows: readonly T[],
+): string {
+  const escapeCell = (raw: unknown): string => {
+    const str = raw === null || raw === undefined ? "" : String(raw);
+    return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+  };
+  const headerLine = columns.map((c) => escapeCell(c.header)).join(",");
+  const dataLines = rows.map((row) =>
+    columns.map((col) => escapeCell(col.accessor ? col.accessor(row) : row[col.key])).join(","),
+  );
+  return [headerLine, ...dataLines].join("\r\n");
+}
+
+/**
+ * Declarative column definition projected inside `<fast-data-table>`.
+ * Supports an optional `<ng-template let-row>` child for rich custom cell rendering.
+ */
+@Component({
+  selector: "fast-column",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: ``,
+})
+export class FastColumnComponent<T = Record<string, unknown>> {
+  readonly key = input.required<string>();
+  readonly header = input.required<string>();
+  readonly sortable = input(false, { transform: booleanAttribute });
+  readonly filterable = input(false, { transform: booleanAttribute });
+  readonly pinned = input<"start" | "end" | undefined>(undefined);
+  readonly align = input<"start" | "center" | "end" | undefined>(undefined);
+  readonly width = input<string | undefined>(undefined);
+  readonly cellClassName = input<string | undefined>(undefined);
+  readonly accessor = input<((row: T) => string | number) | undefined>(undefined);
+
+  readonly cellTemplate = contentChild<TemplateRef<{ $implicit: T; row: T }>>(TemplateRef);
 }
 
 const ROW_CONTROLS = "a, button, input, select, textarea, label, [role=checkbox], [role=button], [role=link]";
@@ -53,8 +108,8 @@ let tableUid = 0;
 export class FastTableComponent {
   protected readonly cn = cn;
 
-  readonly dense = input<boolean>(false);
-  readonly striped = input<boolean>(false);
+  readonly dense = input(false, { transform: booleanAttribute });
+  readonly striped = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly containerClassName = input<string>("");
   readonly className = input<string>("");
@@ -181,7 +236,7 @@ export class FastTableCellComponent {
   template: `<ng-content />`,
 })
 export class FastTableCaptionComponent {
-  readonly visuallyHidden = input<boolean>(false);
+  readonly visuallyHidden = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly captionClass = computed(() =>
@@ -195,9 +250,9 @@ export class FastTableCaptionComponent {
 }
 
 /**
- * Full-featured sortable, selectable, expandable data table supporting skeleton loading rows,
- * sticky headers, custom cell/empty/expanded templates, off-page selection preservation,
- * RTL-safe disclosure chevrons, and text-selection-safe row activation.
+ * Full-featured enterprise data table supporting single & multi-column sort (Shift+Click), global & per-column
+ * filtering, logical start/end pinned columns, declarative `<fast-column>` children, optional signal virtual windowing,
+ * built-in RFC 4180 CSV export, selection, row expansion, skeleton loading, sticky headers, and RTL-safe disclosure.
  */
 @Component({
   selector: "fast-data-table",
@@ -205,187 +260,265 @@ export class FastTableCaptionComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div [attr.class]="cn('w-full overflow-x-auto rounded-md border border-line bg-surface', className())">
-      <table
-        [attr.aria-label]="ariaLabel() ?? null"
-        [attr.aria-busy]="isLoading() ? 'true' : null"
-        class="w-full border-collapse text-start text-body-sm text-fg-body"
+    <div
+      [attr.class]="
+        cn('w-full overflow-hidden rounded-md border border-line bg-surface', slotClasses().container, className())
+      "
+    >
+      @if (filterable() || exportable()) {
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-subtle/50 px-3 py-2">
+          @if (filterable()) {
+            <div class="relative flex min-w-48 flex-1 items-center sm:max-w-72">
+              <fast-icon
+                [icon]="searchIcon"
+                className="pointer-events-none absolute inset-s-2.5 size-3.5 text-fg-tertiary"
+              />
+              <input
+                type="search"
+                [attr.aria-label]="filterPlaceholder()"
+                [attr.placeholder]="filterPlaceholder()"
+                [value]="filterQuery()"
+                (input)="filterQuery.set($any($event.target).value)"
+                class="h-8 w-full rounded-sm border border-line bg-surface ps-8 pe-2.5 text-caption text-fg outline-none placeholder:text-fg-tertiary focus:border-primary-active focus:ring-2 focus:ring-focus/20"
+              />
+            </div>
+          }
+          @if (exportable()) {
+            <button
+              type="button"
+              (click)="exportCsv()"
+              class="ms-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 text-caption font-medium text-fg-body transition-colors hover:border-primary hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            >
+              <fast-icon [icon]="downloadIcon" className="size-3.5" />
+              <span>{{ exportLabel() }}</span>
+            </button>
+          }
+        </div>
+      }
+      <div
+        class="w-full overflow-x-auto"
+        [class.overflow-y-auto]="virtualHeight() !== undefined"
+        [style.maxHeight.px]="virtualHeight() ?? null"
+        (scroll)="onScroll($event)"
       >
-        <thead>
-          <tr>
-            @if (selectable()) {
-              <th scope="col" [attr.class]="cn(headerCellClass(), 'w-14.25 px-3 text-center')">
-                <button
-                  type="button"
-                  role="checkbox"
-                  [attr.aria-label]="selectAllLabel()"
-                  [attr.aria-checked]="allSelected() ? 'true' : someSelected() ? 'mixed' : 'false'"
-                  (click)="toggleAll()"
-                  class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-                >
-                  <fast-checkbox-box [checked]="allSelected()" [indeterminate]="someSelected() && !allSelected()" />
-                </button>
-              </th>
-            }
-            @for (col of columns(); track col.key) {
-              <th
-                scope="col"
-                [style.width]="col.width ?? null"
-                [attr.aria-sort]="
-                  col.sortable
-                    ? sort()?.key === col.key
-                      ? sort()!.direction === 'asc'
-                        ? 'ascending'
-                        : 'descending'
-                      : 'none'
-                    : null
-                "
-                [attr.class]="
-                  cn(
-                    headerCellClass(),
-                    col.align === 'end' ? 'text-end' : col.align === 'center' ? 'text-center' : 'text-start'
-                  )
-                "
-              >
-                @if (col.sortable) {
+        <table
+          [attr.aria-label]="ariaLabel() ?? null"
+          [attr.aria-busy]="loading() ? 'true' : null"
+          [attr.class]="cn('w-full border-collapse text-start text-body-sm text-fg-body', slotClasses().table)"
+        >
+          <thead>
+            <tr>
+              @if (selectable()) {
+                <th scope="col" [attr.class]="cn(headerCellClass(), 'w-14.25 px-3 text-center')">
                   <button
                     type="button"
-                    (click)="toggleSort(col.key)"
-                    class="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-semibold text-inherit transition-colors duration-150 ease-standard hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                    role="checkbox"
+                    [attr.aria-label]="selectAllLabel()"
+                    [attr.aria-checked]="allSelected() ? 'true' : someSelected() ? 'mixed' : 'false'"
+                    (click)="toggleAll()"
+                    class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                   >
-                    <span>{{ col.header }}</span>
-                    <fast-icon
-                      [icon]="
-                        sort()?.key === col.key ? (sort()!.direction === 'asc' ? arrowUp : arrowDown) : arrowUpDown
-                      "
-                      [className]="sort()?.key === col.key ? 'size-3.5 text-primary-text' : 'size-3.5 text-line-strong'"
-                    />
+                    <fast-checkbox-box [checked]="allSelected()" [indeterminate]="someSelected() && !allSelected()" />
                   </button>
-                } @else {
-                  {{ col.header }}
-                }
-              </th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @if (isLoading()) {
-            @for (n of loadingPlaceholders(); track n) {
-              <tr class="border-b border-line-subtle last:border-0">
-                @if (selectable()) {
-                  <td class="h-15.5 w-14.25 px-3"></td>
-                }
-                @for (col of columns(); track col.key) {
-                  <td [attr.class]="dense() ? 'h-12 px-4 py-2' : 'h-15.5 px-5 py-2.5'">
-                    <fast-skeleton-item />
-                  </td>
-                }
-              </tr>
-            }
-          } @else if (sortedRows().length === 0) {
-            <tr>
-              <td [attr.colspan]="totalColSpan()" class="px-5 py-8 text-center text-body-sm text-fg-tertiary">
-                @if (emptyTemplate()) {
-                  <ng-container [ngTemplateOutlet]="emptyTemplate()!" />
-                } @else {
-                  {{ emptyText() }}
-                }
-              </td>
-            </tr>
-          } @else {
-            @for (row of sortedRows(); track keyOf(row, $index); let i = $index) {
-              <tr
-                [attr.aria-selected]="selectable() ? isSelected(keyOf(row, i)) : null"
-                [attr.data-selected]="isSelected(keyOf(row, i)) ? '' : null"
-                [attr.data-expanded]="expandable() && isExpanded(keyOf(row, i)) ? '' : null"
-                [attr.tabindex]="rowClickable() ? 0 : null"
-                (click)="onRowClick($event, row, keyOf(row, i))"
-                (keydown)="onRowKeydown($event, row)"
-                [attr.class]="
-                  cn(
-                    'border-b border-line-subtle transition-colors duration-150 last:border-0 not-data-[selected]:hover:bg-surface-hover data-[expanded]:bg-primary-pale data-[selected]:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
-                    (rowClickable() || expandable()) && 'cursor-pointer',
-                    striped() && i % 2 === 1 && 'bg-faint',
-                    rowClassName()?.(row)
-                  )
-                "
-              >
-                @if (selectable()) {
-                  <td class="w-14.25 px-3 text-center" (click)="$event.stopPropagation()">
+                </th>
+              }
+              @for (col of resolvedColumns(); track col.key) {
+                <th
+                  scope="col"
+                  [style.width]="col.width ?? null"
+                  [attr.aria-sort]="ariaSortFor(col)"
+                  [attr.class]="
+                    cn(
+                      headerCellClass(),
+                      col.align === 'end' ? 'text-end' : col.align === 'center' ? 'text-center' : 'text-start',
+                      pinnedHeaderClass(col),
+                      slotClasses().header
+                    )
+                  "
+                >
+                  @if (col.sortable) {
                     <button
                       type="button"
-                      role="checkbox"
-                      [attr.aria-checked]="isSelected(keyOf(row, i))"
-                      [attr.aria-label]="selectRowLabelFor(row, i)"
-                      (click)="toggleRow(keyOf(row, i))"
-                      class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                      (click)="toggleSort(col.key, $event)"
+                      class="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-semibold text-inherit transition-colors duration-150 ease-standard hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
                     >
-                      <fast-checkbox-box [checked]="isSelected(keyOf(row, i))" />
+                      <span>{{ col.header }}</span>
+                      <fast-icon
+                        [icon]="
+                          sortFor(col.key) ? (sortFor(col.key)!.direction === 'asc' ? arrowUp : arrowDown) : arrowUpDown
+                        "
+                        [className]="sortFor(col.key) ? 'size-3.5 text-primary-text' : 'size-3.5 text-line-strong'"
+                      />
+                      @if (multiSort() && activeSorts().length > 1 && sortRank(col.key) > 0) {
+                        <span class="rounded-pill bg-primary-light px-1 text-micro font-semibold text-primary-text">
+                          {{ sortRank(col.key) }}
+                        </span>
+                      }
                     </button>
-                  </td>
+                  } @else {
+                    {{ col.header }}
+                  }
+                </th>
+              }
+            </tr>
+            @if (hasColumnFilters()) {
+              <tr class="border-b border-line bg-muted/60">
+                @if (selectable()) {
+                  <th scope="col" class="px-3 py-1.5"></th>
                 }
-                @for (col of columns(); track col.key; let at = $index) {
-                  <td
-                    [attr.class]="
-                      cn(
-                        dense() ? 'h-12 px-4 py-2' : 'h-15.5 px-5 py-2.5',
-                        'align-middle text-body-sm font-normal text-fg-body',
-                        col.align === 'end'
-                          ? 'text-end tabular-nums'
-                          : col.align === 'center'
-                            ? 'text-center'
-                            : 'text-start',
-                        col.cellClassName
-                      )
-                    "
-                  >
-                    @if (expandable() && at === 0) {
-                      <button
-                        type="button"
-                        [attr.aria-expanded]="isExpanded(keyOf(row, i))"
-                        [attr.aria-controls]="isExpanded(keyOf(row, i)) ? panelId(i) : null"
-                        [attr.aria-label]="expandRowLabelFor(row, i)"
-                        (click)="$event.stopPropagation(); toggleExpand(keyOf(row, i))"
-                        class="me-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 align-middle text-fg-secondary transition-colors duration-150 ease-standard hover:bg-subtle hover:text-fg focus-visible:outline-2 focus-visible:outline-focus"
-                      >
-                        <fast-icon
-                          [icon]="chevronRight"
-                          [className]="
-                            cn(
-                              'size-4 transition-transform duration-150 motion-reduce:transition-none rtl:rotate-180',
-                              isExpanded(keyOf(row, i)) && 'rotate-90 rtl:rotate-90'
-                            )
-                          "
-                        />
-                      </button>
+                @for (col of resolvedColumns(); track col.key) {
+                  <th scope="col" [attr.class]="cn('px-3 py-1.5', pinnedHeaderClass(col))">
+                    @if (col.filterable) {
+                      <input
+                        type="search"
+                        [attr.aria-label]="col.header"
+                        [attr.placeholder]="col.header"
+                        [value]="columnFilters()[col.key] ?? ''"
+                        (input)="setColumnFilter(col.key, $any($event.target).value)"
+                        class="h-7 w-full min-w-20 rounded-sm border border-line bg-surface px-2 text-micro font-normal text-fg outline-none placeholder:text-fg-tertiary focus:border-primary-active"
+                      />
                     }
-                    @if (col.cellTemplate) {
-                      <ng-container *ngTemplateOutlet="col.cellTemplate; context: { $implicit: row, row: row }" />
-                    } @else {
-                      {{ cellText(row, col) }}
-                    }
-                  </td>
+                  </th>
                 }
               </tr>
-              @if (expandable() && isExpanded(keyOf(row, i))) {
-                <tr class="border-b border-line-subtle bg-primary-pale last:border-0">
-                  <td
-                    [attr.id]="panelId(i)"
-                    [attr.colspan]="totalColSpan()"
-                    class="px-5 py-3 text-caption text-fg-secondary"
-                  >
-                    @if (expandedTemplate()) {
-                      <ng-container *ngTemplateOutlet="expandedTemplate()!; context: { $implicit: row, row: row }" />
-                    } @else {
-                      {{ expandedText()(row) }}
-                    }
-                  </td>
+            }
+          </thead>
+          <tbody>
+            @if (loading()) {
+              @for (n of loadingPlaceholders(); track n) {
+                <tr class="border-b border-line-subtle last:border-0">
+                  @if (selectable()) {
+                    <td class="h-15.5 w-14.25 px-3"></td>
+                  }
+                  @for (col of resolvedColumns(); track col.key) {
+                    <td [attr.class]="dense() ? 'h-12 px-4 py-2' : 'h-15.5 px-5 py-2.5'">
+                      <fast-skeleton-item />
+                    </td>
+                  }
+                </tr>
+              }
+            } @else if (sortedRows().length === 0) {
+              <tr>
+                <td [attr.colspan]="totalColSpan()" class="px-5 py-8 text-center text-body-sm text-fg-tertiary">
+                  @if (emptyTemplate()) {
+                    <ng-container [ngTemplateOutlet]="emptyTemplate()!" />
+                  } @else {
+                    {{ emptyText() }}
+                  }
+                </td>
+              </tr>
+            } @else {
+              @if (virtualSlice().topPad > 0) {
+                <tr aria-hidden="true">
+                  <td [attr.colspan]="totalColSpan()" [style.height.px]="virtualSlice().topPad" class="p-0"></td>
+                </tr>
+              }
+              @for (entry of virtualSlice().items; track keyOf(entry.row, entry.index)) {
+                <tr
+                  [attr.aria-selected]="selectable() ? isSelected(keyOf(entry.row, entry.index)) : null"
+                  [attr.data-selected]="isSelected(keyOf(entry.row, entry.index)) ? '' : null"
+                  [attr.data-expanded]="expandable() && isExpanded(keyOf(entry.row, entry.index)) ? '' : null"
+                  [attr.tabindex]="rowClickable() ? 0 : null"
+                  (click)="onRowClick($event, entry.row, keyOf(entry.row, entry.index))"
+                  (keydown)="onRowKeydown($event, entry.row)"
+                  [attr.class]="
+                    cn(
+                      'border-b border-line-subtle transition-colors duration-150 last:border-0 not-data-selected:hover:bg-surface-hover data-expanded:bg-primary-pale data-selected:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
+                      (rowClickable() || expandable()) && 'cursor-pointer',
+                      striped() && entry.index % 2 === 1 && 'bg-faint',
+                      slotClasses().row,
+                      rowClassName()?.(entry.row)
+                    )
+                  "
+                >
+                  @if (selectable()) {
+                    <td class="w-14.25 px-3 text-center" (click)="$event.stopPropagation()">
+                      <button
+                        type="button"
+                        role="checkbox"
+                        [attr.aria-checked]="isSelected(keyOf(entry.row, entry.index))"
+                        [attr.aria-label]="selectRowLabelFor(entry.row, entry.index)"
+                        (click)="toggleRow(keyOf(entry.row, entry.index))"
+                        class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                      >
+                        <fast-checkbox-box [checked]="isSelected(keyOf(entry.row, entry.index))" />
+                      </button>
+                    </td>
+                  }
+                  @for (col of resolvedColumns(); track col.key; let at = $index) {
+                    <td
+                      [attr.class]="
+                        cn(
+                          dense() ? 'h-12 px-4 py-2' : 'h-15.5 px-5 py-2.5',
+                          'align-middle text-body-sm font-normal text-fg-body',
+                          col.align === 'end'
+                            ? 'text-end tabular-nums'
+                            : col.align === 'center'
+                              ? 'text-center'
+                              : 'text-start',
+                          pinnedCellClass(col),
+                          slotClasses().cell,
+                          col.cellClassName
+                        )
+                      "
+                    >
+                      @if (expandable() && at === 0) {
+                        <button
+                          type="button"
+                          [attr.aria-expanded]="isExpanded(keyOf(entry.row, entry.index))"
+                          [attr.aria-controls]="isExpanded(keyOf(entry.row, entry.index)) ? panelId(entry.index) : null"
+                          [attr.aria-label]="expandRowLabelFor(entry.row, entry.index)"
+                          (click)="$event.stopPropagation(); toggleExpand(keyOf(entry.row, entry.index))"
+                          class="me-2 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 align-middle text-fg-secondary transition-colors duration-150 ease-standard hover:bg-subtle hover:text-fg focus-visible:outline-2 focus-visible:outline-focus"
+                        >
+                          <fast-icon
+                            [icon]="chevronRight"
+                            [className]="
+                              cn(
+                                'size-4 transition-transform duration-150 motion-reduce:transition-none rtl:rotate-180',
+                                isExpanded(keyOf(entry.row, entry.index)) && 'rotate-90 rtl:rotate-90'
+                              )
+                            "
+                          />
+                        </button>
+                      }
+                      @if (col.cellTemplate) {
+                        <ng-container
+                          *ngTemplateOutlet="col.cellTemplate; context: { $implicit: entry.row, row: entry.row }"
+                        />
+                      } @else {
+                        {{ cellText(entry.row, col) }}
+                      }
+                    </td>
+                  }
+                </tr>
+                @if (expandable() && isExpanded(keyOf(entry.row, entry.index))) {
+                  <tr class="border-b border-line-subtle bg-primary-pale last:border-0">
+                    <td
+                      [attr.id]="panelId(entry.index)"
+                      [attr.colspan]="totalColSpan()"
+                      class="px-5 py-3 text-caption text-fg-secondary"
+                    >
+                      @if (expandedTemplate()) {
+                        <ng-container
+                          *ngTemplateOutlet="expandedTemplate()!; context: { $implicit: entry.row, row: entry.row }"
+                        />
+                      } @else {
+                        {{ expandedText()(entry.row) }}
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+              @if (virtualSlice().bottomPad > 0) {
+                <tr aria-hidden="true">
+                  <td [attr.colspan]="totalColSpan()" [style.height.px]="virtualSlice().bottomPad" class="p-0"></td>
                 </tr>
               }
             }
-          }
-        </tbody>
-      </table>
+          </tbody>
+        </table>
+      </div>
     </div>
   `,
 })
@@ -395,40 +528,96 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
   protected readonly arrowDown = ArrowDown;
   protected readonly arrowUpDown = ChevronsUpDown;
   protected readonly chevronRight = ChevronRight;
+  protected readonly searchIcon = Search;
+  protected readonly downloadIcon = Download;
   private readonly uid = ++tableUid;
+  private readonly projectedColumns = contentChildren(FastColumnComponent);
+  private readonly scrollTop = signal(0);
 
   readonly rows = input<readonly T[]>([]);
   readonly columns = input<readonly DataTableColumn<T>[]>([]);
   readonly rowKey = input<((row: T, index: number) => string) | undefined>(undefined);
   readonly sort = model<DataTableSort | null>(null);
+  /** Enables Shift+Click multi-column sorting with visible priority badges. */
+  readonly multiSort = input(false, { transform: booleanAttribute });
+  /** Ordered active sort stack used when `multiSort` is enabled. */
+  readonly sorts = model<readonly DataTableSort[]>([]);
+  /** Shows the built-in global search bar and activates column filter inputs. */
+  readonly filterable = input(false, { transform: booleanAttribute });
+  /** Current global filter query (`[(filterQuery)]`). */
+  readonly filterQuery = model<string>("");
+  /** Per-column filter values keyed by column `key` (`[(columnFilters)]`). */
+  readonly columnFilters = model<Readonly<Record<string, string>>>({});
+  readonly filterPlaceholder = input<string>("Filter rows...");
+  /** Shows a built-in CSV download button in the toolbar. */
+  readonly exportable = input(false, { transform: booleanAttribute });
+  readonly exportFilename = input<string>("export.csv");
+  readonly exportLabel = input<string>("Export CSV");
+  /** Optional scroll viewport height in pixels to enable zero-dependency signal row windowing for large datasets. */
+  readonly virtualHeight = input<number | undefined>(undefined);
+  /** Estimated row height in pixels used when `virtualHeight` is active. */
+  readonly rowHeight = input<number>(52);
   readonly selectedKeys = model<string[]>([]);
-  readonly selectable = input<boolean>(false);
-  readonly expandable = input<boolean>(false);
+  readonly selectable = input(false, { transform: booleanAttribute });
+  readonly expandable = input(false, { transform: booleanAttribute });
   readonly expandedKeys = model<string[]>([]);
   readonly expandedText = input<(row: T) => string>(() => "");
   readonly expandedTemplate = input<TemplateRef<{ $implicit: T; row: T }> | undefined>(undefined);
   readonly emptyTemplate = input<TemplateRef<unknown> | undefined>(undefined);
-  readonly isLoading = input<boolean>(false);
+  /** Shows skeleton placeholder rows while data is fetching. */
+  readonly loading = input(false, { transform: booleanAttribute });
   readonly loadingRows = input<number>(5);
-  readonly stickyHeader = input<boolean>(false);
-  readonly rowClickable = input<boolean>(false);
+  readonly stickyHeader = input(false, { transform: booleanAttribute });
+  readonly rowClickable = input(false, { transform: booleanAttribute });
   readonly rowClassName = input<((row: T) => string | undefined) | undefined>(undefined);
-  readonly dense = input<boolean>(false);
-  readonly striped = input<boolean>(false);
+  readonly dense = input(false, { transform: booleanAttribute });
+  readonly striped = input(false, { transform: booleanAttribute });
   readonly emptyText = input<string>("No records found");
   readonly selectAllLabel = input<string>("Select all rows");
   readonly selectRowLabel = input<((row: T, index: number) => string) | undefined>(undefined);
   readonly expandLabel = input<string>("Toggle row details");
   readonly expandRowLabel = input<((row: T, index: number) => string) | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  /** Optional slot-level Tailwind class overrides (`container`, `table`, `header`, `row`, `cell`). */
+  readonly slotClasses = input<Partial<Record<"container" | "table" | "header" | "row" | "cell", string>>>({});
   readonly className = input<string>("");
 
   readonly rowClick = output<T>();
 
+  protected readonly resolvedColumns = computed<readonly DataTableColumn<T>[]>(() => {
+    const projected = this.projectedColumns().map<DataTableColumn<T>>((col) => ({
+      key: col.key(),
+      header: col.header(),
+      sortable: col.sortable(),
+      filterable: col.filterable(),
+      pinned: col.pinned(),
+      align: col.align(),
+      width: col.width(),
+      cellClassName: col.cellClassName(),
+      accessor: col.accessor() as ((row: T) => string | number) | undefined,
+      cellTemplate: col.cellTemplate() as TemplateRef<{ $implicit: T; row: T }> | undefined,
+    }));
+    const fromInput = this.columns();
+    if (projected.length === 0) return fromInput;
+    if (fromInput.length === 0) return projected;
+    return [...fromInput, ...projected];
+  });
+
+  protected readonly hasColumnFilters = computed(
+    () => this.filterable() && this.resolvedColumns().some((c) => c.filterable),
+  );
+
+  protected readonly activeSorts = computed<readonly DataTableSort[]>(() => {
+    const multi = this.sorts();
+    if (this.multiSort() && multi.length > 0) return multi;
+    const single = this.sort();
+    return single ? [single] : [];
+  });
+
   protected readonly headerCellClass = computed(() =>
     cn(
       "h-11.5 bg-muted px-5 text-body-sm font-semibold tracking-[0.02em] whitespace-nowrap text-fg-body shadow-[inset_0_1px_0_var(--fast-line),inset_0_-1px_0_var(--fast-line)]",
-      this.stickyHeader() && "sticky top-0 z-3",
+      (this.stickyHeader() || this.virtualHeight() !== undefined) && "sticky top-0 z-3",
     ),
   );
 
@@ -436,19 +625,70 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
     Array.from({ length: Math.max(1, this.loadingRows()) }, (_, i) => i),
   );
 
-  protected readonly totalColSpan = computed(() => this.columns().length + (this.selectable() ? 1 : 0));
+  protected readonly totalColSpan = computed(() => this.resolvedColumns().length + (this.selectable() ? 1 : 0));
+
+  protected readonly filteredRows = computed(() => {
+    const rows = this.rows();
+    const cols = this.resolvedColumns();
+    const globalQ = this.filterQuery().trim().toLowerCase();
+    const colFilters = this.columnFilters();
+    const activeColFilters = Object.entries(colFilters).filter(([, v]) => v.trim() !== "");
+    if (!globalQ && activeColFilters.length === 0) return rows;
+
+    return rows.filter((row) => {
+      if (globalQ) {
+        const matchedGlobal = cols.some((c) => this.cellText(row, c).toLowerCase().includes(globalQ));
+        if (!matchedGlobal) return false;
+      }
+      for (const [key, q] of activeColFilters) {
+        const col = cols.find((c) => c.key === key);
+        const text = col ? this.cellText(row, col) : String(row[key] ?? "");
+        if (!text.toLowerCase().includes(q.trim().toLowerCase())) return false;
+      }
+      return true;
+    });
+  });
 
   protected readonly sortedRows = computed(() => {
-    const list = [...this.rows()];
-    const activeSort = this.sort();
-    if (!activeSort) return list;
-    const col = this.columns().find((c) => c.key === activeSort.key);
-    const factor = activeSort.direction === "asc" ? 1 : -1;
+    const list = [...this.filteredRows()];
+    const active = this.activeSorts();
+    if (active.length === 0) return list;
+    const cols = this.resolvedColumns();
     return list.sort((a, b) => {
-      const av = col?.accessor ? col.accessor(a) : a[activeSort.key];
-      const bv = col?.accessor ? col.accessor(b) : b[activeSort.key];
-      return String(av ?? "").localeCompare(String(bv ?? ""), undefined, { numeric: true }) * factor;
+      for (const s of active) {
+        const col = cols.find((c) => c.key === s.key);
+        const factor = s.direction === "asc" ? 1 : -1;
+        const av = col?.accessor ? col.accessor(a) : a[s.key];
+        const bv = col?.accessor ? col.accessor(b) : b[s.key];
+        const cmp = String(av ?? "").localeCompare(String(bv ?? ""), undefined, { numeric: true }) * factor;
+        if (cmp !== 0) return cmp;
+      }
+      return 0;
     });
+  });
+
+  protected readonly virtualSlice = computed(() => {
+    const rows = this.sortedRows();
+    const vh = this.virtualHeight();
+    if (vh === undefined || vh <= 0 || this.expandable()) {
+      return {
+        items: rows.map((row, index) => ({ row, index })),
+        topPad: 0,
+        bottomPad: 0,
+      };
+    }
+    const rh = Math.max(24, this.rowHeight());
+    const overscan = 4;
+    const start = Math.max(0, Math.floor(this.scrollTop() / rh) - overscan);
+    const visibleCount = Math.ceil(vh / rh) + overscan * 2;
+    const end = Math.min(rows.length, start + visibleCount);
+    const items: { row: T; index: number }[] = [];
+    for (let i = start; i < end; i++) items.push({ row: rows[i]!, index: i });
+    return {
+      items,
+      topPad: start * rh,
+      bottomPad: Math.max(0, (rows.length - end) * rh),
+    };
   });
 
   protected readonly allSelected = computed(() => {
@@ -464,6 +704,61 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
     const sel = new Set(this.selectedKeys());
     return list.some((r, i) => sel.has(this.keyOf(r, i)));
   });
+
+  /** Returns the current filtered and sorted rows serialized as RFC 4180 CSV. */
+  toCsv(): string {
+    return dataTableToCsv(this.resolvedColumns(), this.sortedRows());
+  }
+
+  /** Downloads the current filtered and sorted rows as a `.csv` file in the browser. */
+  exportCsv(filename?: string): void {
+    if (typeof document === "undefined" || typeof URL === "undefined") return;
+    const csv = this.toCsv();
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename ?? this.exportFilename();
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  protected pinnedHeaderClass(col: DataTableColumn<T>): string {
+    if (col.pinned === "start") return "sticky inset-s-0 z-4 bg-muted shadow-[inset_-1px_0_0_var(--fast-line)]";
+    if (col.pinned === "end") return "sticky inset-e-0 z-4 bg-muted shadow-[inset_1px_0_0_var(--fast-line)]";
+    return "";
+  }
+
+  protected pinnedCellClass(col: DataTableColumn<T>): string {
+    if (col.pinned === "start")
+      return "sticky inset-s-0 z-2 bg-surface shadow-[inset_-1px_0_0_var(--fast-line-subtle)]";
+    if (col.pinned === "end") return "sticky inset-e-0 z-2 bg-surface shadow-[inset_1px_0_0_var(--fast-line-subtle)]";
+    return "";
+  }
+
+  protected sortFor(key: string): DataTableSort | undefined {
+    return this.activeSorts().find((s) => s.key === key);
+  }
+
+  protected sortRank(key: string): number {
+    return this.activeSorts().findIndex((s) => s.key === key) + 1;
+  }
+
+  protected ariaSortFor(col: DataTableColumn<T>): "ascending" | "descending" | "none" | null {
+    if (!col.sortable) return null;
+    const found = this.sortFor(col.key);
+    if (!found) return "none";
+    return found.direction === "asc" ? "ascending" : "descending";
+  }
+
+  protected setColumnFilter(key: string, val: string): void {
+    this.columnFilters.set({ ...this.columnFilters(), [key]: val });
+  }
+
+  protected onScroll(event: Event): void {
+    if (this.virtualHeight() === undefined) return;
+    this.scrollTop.set((event.target as HTMLElement).scrollTop);
+  }
 
   protected panelId(index: number): string {
     return `fast-dt-${this.uid}-panel-${index}`;
@@ -519,11 +814,22 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
     this.expandedKeys.set(cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]);
   }
 
-  protected toggleSort(key: string): void {
+  protected toggleSort(key: string, event?: MouseEvent): void {
+    if (this.multiSort() && event?.shiftKey) {
+      const cur = [...this.activeSorts()];
+      const idx = cur.findIndex((s) => s.key === key);
+      if (idx === -1) cur.push({ key, direction: "asc" });
+      else if (cur[idx]!.direction === "asc") cur[idx] = { key, direction: "desc" };
+      else cur.splice(idx, 1);
+      this.sorts.set(cur);
+      this.sort.set(cur[0] ?? null);
+      return;
+    }
     const cur = this.sort();
-    if (!cur || cur.key !== key) this.sort.set({ key, direction: "asc" });
-    else if (cur.direction === "asc") this.sort.set({ key, direction: "desc" });
-    else this.sort.set(null);
+    const next: DataTableSort | null =
+      !cur || cur.key !== key ? { key, direction: "asc" } : cur.direction === "asc" ? { key, direction: "desc" } : null;
+    this.sort.set(next);
+    if (this.multiSort()) this.sorts.set(next ? [next] : []);
   }
 
   protected onRowClick(event: MouseEvent, row: T, key: string): void {

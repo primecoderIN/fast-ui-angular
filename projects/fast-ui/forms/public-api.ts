@@ -8,11 +8,14 @@ export type {
   ChipGroupItem,
   ComboboxOption,
   DateOrder,
+  DateRangePreset,
   DateRangeValue,
   FieldOrientation,
   FieldSize,
   MentionSuggestion,
   NumberFieldLabels,
+  PasswordFieldLabels,
+  PasswordRule,
   PhoneCountry,
   PhoneFieldLabels,
   RadioOption,
@@ -39,6 +42,8 @@ export {
   FastFormTextAreaFieldComponent,
   FastFormTextFieldComponent,
 } from "./form-fields.components";
+
+export { FastFormCurrencyFieldComponent, FastFormPasswordFieldComponent } from "./form-enterprise-fields.components";
 
 export {
   FastFormAutocompleteFieldComponent,
