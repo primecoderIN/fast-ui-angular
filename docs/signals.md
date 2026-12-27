@@ -29,7 +29,7 @@ initializer, or `runInInjectionContext`.
 | Primitive          | Returns                                                                           | Purpose                                                                                                         |
 | ------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `injectTheme()`    | `{ themeMode, resolvedTheme, direction, branding, theme, nonce, insideProvider }` | Reads live Signal state from `FastUiThemeService` / `<fast-design-system-provider>` (`"system"` resolved live). |
-| `injectAppToast()` | `{ success, error, warning, info, dismiss, clear }`                               | Raises toasts through `FastUiToastService` / `<fast-app-toaster>`.                                              |
+| `injectAppToast()` | `{ success, error, warning, info, dismiss, clear }`                               | Raises toasts through `FastToastService` / `<fast-app-toaster>`.                                                |
 
 ```ts
 import { ChangeDetectionStrategy, Component } from "@angular/core";

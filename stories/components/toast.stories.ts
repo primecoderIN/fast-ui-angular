@@ -5,7 +5,7 @@ import {
   FastAppToasterComponent,
   FastButtonComponent,
   FastDesignSystemProviderComponent,
-  FastUiToastService,
+  FastToastService,
 } from "@primecoderin/fast-ui-angular";
 
 @Component({
@@ -28,7 +28,7 @@ import {
   `,
 })
 class ToastDemoComponent {
-  readonly toast = inject(FastUiToastService);
+  readonly toast = inject(FastToastService);
   private syncCount = 0;
 
   constructor() {
@@ -53,7 +53,7 @@ class ToastDemoComponent {
   `,
 })
 class ToastTranslatedComponent {
-  readonly toast = inject(FastUiToastService);
+  readonly toast = inject(FastToastService);
 
   constructor() {
     this.toast.clearAll();
@@ -76,7 +76,7 @@ const meta: Meta<FastAppToasterComponent> = {
     docs: {
       description: {
         component: [
-          "Raise a toast from any component via `inject(FastUiToastService)` (or `injectAppToast()` from `/signals`):",
+          "Raise a toast from any component via `inject(FastToastService)` (or `injectAppToast()` from `/signals`):",
           "`toast.success(message)`, `error`, `warning`, `info`.",
           "The toaster (`<fast-app-toaster>`) is hosted once by `FastDesignSystemProviderComponent`, which accepts",
           "localised titles, region name, and dismiss label via `[toastLabels]`.",

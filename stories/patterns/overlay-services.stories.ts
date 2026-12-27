@@ -10,7 +10,7 @@ import {
   FastDialogRef,
   FastDialogService,
   FastDrawerService,
-  FastUiToastService,
+  FastToastService,
   type DrawerSide,
 } from "@primecoderin/fast-ui-angular";
 import { keyboardFocus } from "../keyboard";
@@ -57,7 +57,7 @@ class OverlayServicesDemo {
   private readonly dialogs = inject(FastDialogService);
   private readonly drawers = inject(FastDrawerService);
   private readonly confirms = inject(FastConfirmService);
-  private readonly toast = inject(FastUiToastService);
+  private readonly toast = inject(FastToastService);
   readonly lastResult = signal("none");
 
   async openDialog(): Promise<void> {

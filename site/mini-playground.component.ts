@@ -288,7 +288,7 @@ const RELEASE_ROWS: readonly ReleaseRow[] = [
                   <fast-button variant="subtle" size="small">Subtle</fast-button>
                   <fast-button variant="tertiary" size="small">Tertiary</fast-button>
                   <fast-button variant="destructive" size="small">Destructive</fast-button>
-                  <fast-button variant="secondary" size="small" [isLoading]="true">Loading</fast-button>
+                  <fast-button variant="secondary" size="small" [loading]="true">Loading</fast-button>
                 </div>
               } @else {
                 <div class="flex flex-col gap-3 pt-1">

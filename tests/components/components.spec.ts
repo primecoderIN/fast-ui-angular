@@ -22,7 +22,7 @@ import {
   FastTimelineComponent,
   FastTreeViewComponent,
   FastUiThemeService,
-  FastUiToastService,
+  FastToastService,
   createTheme,
   provideFastUi,
 } from "@primecoderin/fast-ui-angular";
@@ -295,7 +295,7 @@ describe("Compiled APF Angular components and signals (TestBed)", () => {
     toast.success("Deployed!", { tone: "brand", timeoutMs: 0 });
     toaster.detectChanges();
     expect((toaster.nativeElement as HTMLElement).textContent).toContain("Deployed!");
-    TestBed.inject(FastUiToastService).clearAll();
+    TestBed.inject(FastToastService).clearAll();
 
     const disclosure = TestBed.runInInjectionContext(() => createDisclosure());
     expect(disclosure.open()).toBe(false);

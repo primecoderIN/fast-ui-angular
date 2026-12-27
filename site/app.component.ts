@@ -540,7 +540,7 @@ const FEATURES: readonly FeaturePillar[] = [
               </fast-container>
             </section>
 
-            <!-- 166 Components Catalogue (matches fast-ui-react 9-card mono pill layout) -->
+            <!-- 184 Components Catalogue (matches fast-ui-react 9-card mono pill layout) -->
             <section
               id="components"
               aria-labelledby="components-heading"

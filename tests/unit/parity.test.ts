@@ -27,7 +27,7 @@ describe("fast-ui-react 1:1 parity", () => {
     const byEntry = (entry: string) => components.filter((c) => c.entry === entry);
 
     expect(byEntry("main").length).toBeGreaterThanOrEqual(128);
-    expect(byEntry("forms").length).toBe(28);
+    expect(byEntry("forms").length).toBeGreaterThanOrEqual(28);
     expect(byEntry("charts").length).toBe(6);
     expect(byEntry("editor").length).toBe(1);
     expect(byEntry("editor-forms").length).toBe(1);

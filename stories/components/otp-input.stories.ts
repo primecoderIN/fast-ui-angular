@@ -13,7 +13,7 @@ const meta: Meta<FastOtpInputComponent> = {
     value: "",
     length: 6,
     masked: false,
-    readOnly: false,
+    readonly: false,
     disabled: false,
     invalid: false,
     ariaLabel: "Verification code",
@@ -22,7 +22,7 @@ const meta: Meta<FastOtpInputComponent> = {
   argTypes: {
     length: { control: { type: "number", min: 2, max: 10 } },
     masked: { control: "boolean" },
-    readOnly: { control: "boolean" },
+    readonly: { control: "boolean" },
     disabled: { control: "boolean" },
     invalid: { control: "boolean" },
   },
@@ -33,7 +33,7 @@ const meta: Meta<FastOtpInputComponent> = {
         [(value)]="value"
         [length]="length"
         [masked]="masked"
-        [readOnly]="readOnly"
+        [readonly]="readonly"
         [disabled]="disabled"
         [invalid]="invalid"
         [aria-label]="ariaLabel"
@@ -66,7 +66,7 @@ export const States: Story = {
         <fast-otp-input value="4821" aria-label="Partly filled" [getDigitLabel]="partlyLabel" />
         <fast-otp-input value="482193" [invalid]="true" aria-label="Rejected" [getDigitLabel]="rejectedLabel" />
         <fast-otp-input value="482193" [masked]="true" aria-label="Masked" [getDigitLabel]="maskedLabel" />
-        <fast-otp-input value="482193" [readOnly]="true" aria-label="Read only" [getDigitLabel]="readOnlyLabel" />
+        <fast-otp-input value="482193" [readonly]="true" aria-label="Read only" [getDigitLabel]="readOnlyLabel" />
         <fast-otp-input value="482193" [disabled]="true" aria-label="Disabled" [getDigitLabel]="disabledLabel" />
       </div>
     `,
@@ -158,7 +158,7 @@ export const Clipboard: Story = {
 /** A read only code cannot be pasted over, and a disabled one takes no clipboard at all. */
 export const ReadOnlyIgnoresPaste: Story = {
   tags: ["!autodocs"],
-  args: { value: "482193", readOnly: true },
+  args: { value: "482193", readonly: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("textbox", { name: "Digit 1 of 6" }));
@@ -170,7 +170,7 @@ export const ReadOnlyIgnoresPaste: Story = {
 /** A read only code cannot be typed over or deleted: Backspace changes nothing while the arrow keys still move. */
 export const ReadOnlyKeyboard: Story = {
   tags: ["!autodocs"],
-  args: { value: "4821", readOnly: true },
+  args: { value: "4821", readonly: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const fifth = canvas.getByRole("textbox", { name: "Digit 5 of 6" });

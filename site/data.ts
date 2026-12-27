@@ -1,7 +1,7 @@
 import type { TenantBranding } from "@primecoderin/fast-ui-angular";
 
 export const PACKAGE_NAME = "@primecoderin/fast-ui-angular";
-export const PACKAGE_VERSION = "1.0.0";
+export const PACKAGE_VERSION = "1.1.0";
 export const GITHUB_URL = "https://github.com/primecoderIN/fast-ui-angular";
 export const NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}`;
 export const MCP_NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}-mcp`;
@@ -756,7 +756,7 @@ export const COMPARISONS: readonly ComparisonRow[] = [
   {
     library: "Angular Material",
     difference:
-      "Follows Material Design 3 with SCSS theming and a smaller core widget set. fast-ui-angular ships 166 business components (pickers, charts, TipTap editor, command palette, tour) on Tailwind CSS 4 with runtime multi-tenant branding.",
+      "Follows Material Design 3 with SCSS theming and a smaller core widget set. fast-ui-angular ships 184 business components (pickers, charts, TipTap editor, command palette, tour) on Tailwind CSS 4 with runtime multi-tenant branding.",
   },
   {
     library: "PrimeNG",
@@ -777,7 +777,7 @@ export const COMPARISONS: readonly ComparisonRow[] = [
 
 export const MCP_TOOLS = [
   { name: "get_overview", desc: "Install, setup, and 6-entry APF guide" },
-  { name: "list_exports", desc: "All 166 components, 29 signals, services, directives & types" },
+  { name: "list_exports", desc: "All 184 components, 29 signals, services, directives & types" },
   { name: "get_export", desc: "Selector, import path & full Signal inputs/models/outputs" },
   { name: "list_tokens", desc: "All 161 --fast-* tokens with groups, Tailwind utilities & values" },
   { name: "list_guides / get_guide", desc: "All 22 guides (setup, SSR, theming, forms, signals, testing...)" },

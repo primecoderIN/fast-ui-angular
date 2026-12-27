@@ -168,7 +168,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
               <fast-button variant="primary" size="small">Small</fast-button>
               <fast-button variant="primary" size="medium">Medium</fast-button>
               <fast-button variant="primary" size="large">Large</fast-button>
-              <fast-button variant="secondary" [isLoading]="true">Loading</fast-button>
+              <fast-button variant="secondary" [loading]="true">Loading</fast-button>
               <fast-button variant="secondary" [disabled]="true">Disabled</fast-button>
             </div>
           </div>

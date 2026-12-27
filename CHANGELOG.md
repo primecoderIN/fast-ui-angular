@@ -4,6 +4,48 @@ All notable changes to `@primecoderin/fast-ui-angular` are documented in this fi
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-27
+
+Major developer experience, Angular 22 Signal Forms, enterprise data, AI chat UI, and MCP v1.1 upgrade (184 standalone
+components, 6 directives, 29 signal primitives, 26 CDK test harnesses):
+
+- **Canonical API Polish & Angular 22 Signal Forms Readiness:**
+  - Unified `readonly` (replacing `readOnly`), `loading` (replacing `isLoading`), and `FastToastService` (replacing
+    `FastUiToastService`) across all components, stories, docs, and tests.
+  - Added Angular `{ transform: booleanAttribute }` transforms on boolean inputs (`disabled`, `required`, `readonly`,
+    `loading`, `fullWidth`, `striped`, `dense`, `selectable`, `expandable`, `multiple`, `showTicks`, etc.) so bare
+    HTML attributes work natively (`<fast-button disabled loading>`).
+  - Updated `<fast-status-badge>` to accept projected `<ng-content />` with optional `[label]`.
+  - Forwarded `[required]` / `aria-required` across all `/forms` and `/editor-forms` wrappers.
+  - Wired Angular 22 Stable Signal Forms (`FormValueControl` / `FormCheckboxControl`) compliance across plain controls
+    (`readonly`, `invalid`, `required`, and `(touch)` output emitted on blur).
+  - Added lightweight `slotClasses` overrides on complex composites (`FastSelectFieldComponent`, `FastTabsComponent`,
+    `FastDataTableComponent`) and quick `presets` on `FastDateRangePickerComponent`, `prefix`/`suffix` on
+    `FastNumberFieldComponent`, `integerOnly`/`groupSize` on `FastOtpInputComponent`, and `showTicks` on `FastSliderComponent`.
+- **Declarative Child Composition:**
+  - Added `<fast-tab>` inside `<fast-tabs>`, `<fast-accordion-item>` inside `<fast-accordion>`, and `<fast-column>`
+    inside `<fast-data-table>` alongside existing `[items]` / `[columns]` arrays.
+- **Enterprise Data & Financial/Auth Inputs:**
+  - Upgraded `FastDataTableComponent` with global & per-column filtering (`filterable`, `[(filterQuery)]`,
+    `[(columnFilters)]`), Shift+Click multi-column sorting (`multiSort`, `[(sorts)]`), logical start/end column pinning
+    (`pinned: "start" | "end"`), built-in RFC 4180 CSV export (`dataTableToCsv`, `exportCsv()`, `exportable`), and
+    optional zero-dependency signal virtual row windowing (`virtualHeight`, `rowHeight`).
+  - Added `FastTreeTableComponent`, `FastVirtualListComponent`, `FastImageLightboxComponent`,
+    `FastPasswordFieldComponent` (+ `evaluatePasswordStrength` & `FastFormPasswordFieldComponent`), and
+    `FastCurrencyFieldComponent` (+ `FastFormCurrencyFieldComponent`).
+- **AI Chat UI, Enterprise Admin, Utility Directives & Harnesses:**
+  - Added AI chat UI primitives: `FastMessageBubbleComponent`, `FastMessageScrollerComponent`, `FastCodeBlockComponent`,
+    and `FastTraceComponent`.
+  - Added enterprise admin components: `FastReorderListComponent`, `FastWatermarkComponent`, `FastAffixComponent`, and
+    `FastBackToTopComponent`.
+  - Added 4 zero-bloat utility directives: `FastAutoFocusDirective`, `FastSensitiveDirective`,
+    `FastHighlightDirective` (DOM-safe, zero `innerHTML`), and `FastKeyFilterDirective`.
+  - Expanded `@primecoderin/fast-ui-angular/testing` from 14 to **26 Angular CDK `ComponentHarness` classes**.
+- **MCP Server v1.1 (`@primecoderin/fast-ui-angular-mcp`):**
+  - Added `get_example` (Storybook-backed code examples), `validate_usage` (static Angular `<fast-*>` template
+    validator), `fast-ui://index.json` + per-component `fast-ui://components/<selector>` resources, and 4 built-in
+    prompts (`use_component`, `build_form`, `theme_app`, `audit_usage`).
+
 ## 1.0.0 - 2026-12-25
 
 Initial release of `@primecoderin/fast-ui-angular`, an accessible Angular 19–22 design system and component library

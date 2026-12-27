@@ -33,10 +33,11 @@ describe("MCP server over stdio (@primecoderin/fast-ui-angular-mcp)", () => {
     expect(bin).not.toContain("\r");
   });
 
-  it("exposes all 7 read-only documentation tools and guide resources", async () => {
+  it("exposes all 9 read-only documentation tools, component/guide resources, and 4 prompts", async () => {
     expect(client.getServerVersion()?.name).toBe("fast-ui-angular");
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual([
+      "get_example",
       "get_export",
       "get_guide",
       "get_overview",
@@ -44,31 +45,37 @@ describe("MCP server over stdio (@primecoderin/fast-ui-angular-mcp)", () => {
       "list_guides",
       "list_tokens",
       "search_docs",
+      "validate_usage",
     ]);
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
     }
 
     const { resources } = await client.listResources();
-    expect(resources.length).toBe(22);
+    expect(resources.length).toBeGreaterThanOrEqual(200);
+    expect(resources.some((r) => r.uri === "fast-ui://index.json")).toBe(true);
     expect(resources.some((r) => r.uri === "fast-ui://guides/getting-started")).toBe(true);
+    expect(resources.some((r) => r.uri === "fast-ui://components/fast-button")).toBe(true);
 
     const readRes = await client.readResource({ uri: "fast-ui://guides/getting-started" });
     const firstContent = readRes.contents[0] as { text?: string } | undefined;
     expect(firstContent?.text).toContain("# Getting started");
+
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((p) => p.name).sort()).toEqual(["audit_usage", "build_form", "theme_app", "use_component"]);
   });
 
-  it("answers all 7 tools accurately including inputs/models/outputs and guides", async () => {
+  it("answers all 9 tools accurately including get_example and validate_usage", async () => {
     const overview = await call("get_overview");
     expect(overview.isError).toBe(false);
     expect(overview.text).toContain("@primecoderin/fast-ui-angular");
-    expect(overview.text).toContain("166 components");
+    expect(overview.text).toContain("184 components");
     expect(overview.text).toContain("161 design tokens");
     expect(overview.text).toContain("22 guides");
 
     const forms = await call("list_exports", { kind: "component", entry: "forms" });
     expect(forms.isError).toBe(false);
-    expect(forms.text).toContain("28 exports:");
+    expect(forms.text).toContain("30 exports:");
 
     const drawer = await call("get_export", { name: "FastDrawerComponent" });
     expect(drawer.isError).toBe(false);
@@ -79,6 +86,24 @@ describe("MCP server over stdio (@primecoderin/fast-ui-angular-mcp)", () => {
     expect(bySelector.isError).toBe(false);
     expect(bySelector.text).toContain("FastButtonComponent");
     expect(bySelector.text).toContain("(clicked)");
+
+    const example = await call("get_example", { name: "fast-tabs" });
+    expect(example.isError).toBe(false);
+    expect(example.text).toContain("<fast-tabs");
+
+    const validMarkup = await call("validate_usage", {
+      code: `<fast-button loading variant="primary" (clicked)="save()">Save</fast-button>`,
+    });
+    expect(validMarkup.isError).toBe(false);
+    expect(validMarkup.text).toContain("VALID:");
+
+    const invalidMarkup = await call("validate_usage", {
+      code: `<fast-button [isLoading]="true" [unknownProp]="1">Save</fast-button><fast-nonexistent />`,
+    });
+    expect(invalidMarkup.isError).toBe(false);
+    expect(invalidMarkup.text).toContain("Use `[loading]` instead");
+    expect(invalidMarkup.text).toContain("Unknown input `[unknownProp]`");
+    expect(invalidMarkup.text).toContain("Unknown component selector `<fast-nonexistent>`");
 
     const tokens = await call("list_tokens", { query: "primary" });
     expect(tokens.isError).toBe(false);

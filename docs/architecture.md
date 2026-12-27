@@ -13,7 +13,7 @@ and what a consuming application receives.
 | `projects/fast-ui/src/components/inputs/`                     | Plain text, choice, numeric, advanced and date/time input components                                                                     |
 | `projects/fast-ui/src/components/overlays/`                   | Dialogs, drawers, popovers, tooltips, menus, context menus, command palette and tour                                                     |
 | `projects/fast-ui/src/components/nav-data/`                   | Navigation, tabs, pagination, stepper, toolbar, menubar, carousel, table and data table                                                  |
-| `projects/fast-ui/src/provider/`                              | `FastDesignSystemProviderComponent`, `FastUiThemeService`, `provideFastUi`, `FastUiToastService`, `FastAppToasterComponent`              |
+| `projects/fast-ui/src/provider/`                              | `FastDesignSystemProviderComponent`, `FastUiThemeService`, `provideFastUi`, `FastToastService`, `FastAppToasterComponent`                |
 | `projects/fast-ui/src/theme/`                                 | `createTheme`, tenant branding, theme switching, chart palette helpers and generated `token-names.ts`                                    |
 | `projects/fast-ui/src/styles/`                                | `tokens.css` (161 `--fast-*` variables), `theme.css` (Tailwind 4 mappings), `global.css`, `foundation.css`, `index.css`, generated fonts |
 | `projects/fast-ui/src/helpers/`, `icons/`, `types/`, `utils/` | Pure date/time/mask/phone/color/file/progress/QR logic, Lucide `FastIconComponent` & `FAST_ICONS`, `cn()`, field & layout helpers        |

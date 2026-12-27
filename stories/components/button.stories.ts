@@ -13,7 +13,7 @@ const meta: Meta<FastButtonComponent> = {
     size: "medium",
     disabled: false,
     disabledFocusable: false,
-    isLoading: false,
+    loading: false,
     fullWidth: false,
     type: "button",
   },
@@ -39,7 +39,7 @@ const meta: Meta<FastButtonComponent> = {
         [size]="size"
         [disabled]="disabled"
         [disabledFocusable]="disabledFocusable"
-        [isLoading]="isLoading"
+        [loading]="loading"
         [fullWidth]="fullWidth"
         [type]="type"
       >Save changes</fast-button>
@@ -101,14 +101,14 @@ export const WithIcon: Story = {
 };
 
 /**
- * `isLoading` shows a spinner and ignores clicks; `disabledFocusable` looks disabled but stays in the
+ * `loading` shows a spinner and ignores clicks; `disabledFocusable` looks disabled but stays in the
  * tab order. Both keep focus on the button. `disabled` removes it from the tab order.
  */
 export const States: Story = {
   render: () => ({
     template: `
       <div class="flex flex-wrap items-center gap-3">
-        <fast-button variant="primary" [isLoading]="true">Saving</fast-button>
+        <fast-button variant="primary" [loading]="true">Saving</fast-button>
         <fast-button variant="primary" [disabled]="true">Disabled</fast-button>
         <fast-button variant="primary" [disabledFocusable]="true">Disabled, focusable</fast-button>
         <fast-button variant="secondary" [disabled]="true">Disabled</fast-button>
@@ -131,7 +131,7 @@ export const FullWidth: Story = {
 
 /**
  * Tab moves to the button and Enter or Space presses it. The focus ring shows for keyboard focus only.
- * A busy (`isLoading`) or `disabledFocusable` button stays in the tab order so focus is not lost while
+ * A busy (`loading`) or `disabledFocusable` button stays in the tab order so focus is not lost while
  * it works; `disabled` takes it out.
  */
 export const Keyboard: Story = {
@@ -176,7 +176,7 @@ const onFormClick = fn().mockName("clicked");
 const onFormSubmit = fn().mockName("submit");
 
 /**
- * A busy button (`isLoading`) is marked busy, keeps its focus, and ignores clicks. Inside a form a button
+ * A busy button (`loading`) is marked busy, keeps its focus, and ignores clicks. Inside a form a button
  * does not submit unless it is given `type="submit"`.
  */
 export const BusyAndFormInteractions: Story = {
@@ -191,7 +191,7 @@ export const BusyAndFormInteractions: Story = {
     },
     template: `
       <form class="flex flex-wrap items-center gap-3" (submit)="onSubmit($event)">
-        <fast-button variant="primary" [isLoading]="true" (clicked)="onFormClick($event)">Saving</fast-button>
+        <fast-button variant="primary" [loading]="true" (clicked)="onFormClick($event)">Saving</fast-button>
         <fast-button variant="secondary" (clicked)="onFormClick($event)">Preview</fast-button>
         <fast-button type="submit" variant="primary">Submit</fast-button>
       </form>

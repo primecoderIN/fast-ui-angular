@@ -14,7 +14,7 @@ const meta: Meta<FastRatingComponent> = {
     value: 3,
     max: 5,
     size: "medium",
-    readOnly: false,
+    readonly: false,
     disabled: false,
     clearable: false,
     invalid: false,
@@ -24,7 +24,7 @@ const meta: Meta<FastRatingComponent> = {
     value: { control: { type: "number", min: 0, max: 10 } },
     max: { control: { type: "number", min: 1, max: 10 } },
     size: { control: "select", options: ["small", "medium", "large"] },
-    readOnly: { control: "boolean" },
+    readonly: { control: "boolean" },
     disabled: { control: "boolean" },
     clearable: { control: "boolean" },
     invalid: { control: "boolean" },
@@ -37,7 +37,7 @@ const meta: Meta<FastRatingComponent> = {
           [(value)]="value"
           [max]="max"
           [size]="size"
-          [readOnly]="readOnly"
+          [readonly]="readonly"
           [disabled]="disabled"
           [clearable]="clearable"
           [invalid]="invalid"
@@ -56,9 +56,9 @@ type Story = StoryObj<FastRatingComponent>;
 /** Interactive star rating with roving-tabindex keyboard support and live value readout. */
 export const Playground: Story = {};
 
-/** `readOnly` shows a rating as an image whose accessible name announces the current score. */
+/** `readonly` shows a rating as an image whose accessible name announces the current score. */
 export const ReadOnly: Story = {
-  args: { readOnly: true, value: 4 },
+  args: { readonly: true, value: 4 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("img", { name: "Rate this order: 4 of 5 stars" })).toBeVisible();
@@ -96,7 +96,7 @@ export const Sizes: Story = {
     template: `
       <div class="flex flex-col gap-3">
         @for (size of sizes; track size) {
-          <fast-rating [aria-label]="size" [size]="size" [value]="3" [readOnly]="true" [getValueLabel]="getValueLabel" />
+          <fast-rating [aria-label]="size" [size]="size" [value]="3" [readonly]="true" [getValueLabel]="getValueLabel" />
         }
       </div>
     `,

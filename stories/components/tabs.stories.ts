@@ -1,7 +1,7 @@
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { Activity, LayoutGrid, Settings } from "lucide";
 import { expect, userEvent, within } from "storybook/test";
-import { FastTabsComponent, type TabItem } from "@primecoderin/fast-ui-angular";
+import { FastTabComponent, FastTabsComponent, type TabItem } from "@primecoderin/fast-ui-angular";
 import { keyboardFocus, readingKeys } from "../keyboard";
 
 const ITEMS: readonly TabItem[] = [
@@ -20,7 +20,7 @@ const ICON_ITEMS: readonly TabItem[] = [
 const meta: Meta<FastTabsComponent> = {
   title: "Components/Tabs",
   component: FastTabsComponent,
-  decorators: [moduleMetadata({ imports: [FastTabsComponent] })],
+  decorators: [moduleMetadata({ imports: [FastTabsComponent, FastTabComponent] })],
   args: {
     items: ITEMS,
     value: "overview",
@@ -75,6 +75,27 @@ export const Pills: Story = {
 /** Compact tab padding for tight toolbars and drawers. */
 export const Small: Story = {
   args: { size: "small" },
+};
+
+/** Declarative `<fast-tab>` children let each panel contain rich Angular templates directly in markup. */
+export const Declarative: Story = {
+  render: () => ({
+    template: `
+      <div class="max-w-xl">
+        <fast-tabs value="summary" aria-label="Declarative tabs">
+          <fast-tab id="summary" label="Summary">
+            <p class="m-0 py-2 text-body-sm text-fg-secondary">Projected summary template content.</p>
+          </fast-tab>
+          <fast-tab id="metrics" label="Metrics" badge="3">
+            <p class="m-0 py-2 text-body-sm text-fg-secondary">Projected metrics template content.</p>
+          </fast-tab>
+          <fast-tab id="audit" label="Audit" disabled>
+            <p class="m-0 py-2 text-body-sm text-fg-secondary">Disabled tab content.</p>
+          </fast-tab>
+        </fast-tabs>
+      </div>
+    `,
+  }),
 };
 
 /** Roomier tab padding for top-level page headers. */

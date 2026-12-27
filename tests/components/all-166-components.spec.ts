@@ -57,6 +57,12 @@ const REQUIRED_INPUTS: Record<string, Record<string, unknown>> = {
   FastFormMaskedFieldComponent: { mask: "99-99", control: new FormControl("", { nonNullable: true }) },
   FastFormCheckboxFieldComponent: { label: "Agree", control: new FormControl(false, { nonNullable: true }) },
   FastFormSwitchFieldComponent: { label: "Active", control: new FormControl(false, { nonNullable: true }) },
+  FastTabComponent: { id: "overview", label: "Overview" },
+  FastAccordionItemComponent: { id: "item-1", title: "Overview" },
+  FastColumnComponent: { key: "name", header: "Name" },
+  FastCodeBlockComponent: { code: "console.log('fast-ui');" },
+  FastTraceComponent: { title: "Tool call" },
+  FastWatermarkComponent: { text: "CONFIDENTIAL" },
 };
 
 beforeAll(() => {
@@ -83,7 +89,7 @@ describe(`All ${allComponents.length} standalone components across Light, Dark, 
         providers: [Main.provideFastUi({ themeMode: mode.themeMode, direction: mode.direction })],
       });
 
-      expect(allComponents.length).toBe(166);
+      expect(allComponents.length).toBe(184);
 
       for (const meta of allComponents) {
         const mod = ENTRY_MAP[meta.entry];

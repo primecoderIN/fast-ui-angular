@@ -12,6 +12,7 @@ import { FolderKanban } from "lucide";
 import { expect, userEvent, within } from "storybook/test";
 import {
   FastCardComponent,
+  FastColumnComponent,
   FastDataTableComponent,
   FastEmptyStateComponent,
   FastStatusBadgeComponent,
@@ -75,7 +76,7 @@ const rowNames = (table: HTMLElement): string[] =>
           [(expandedKeys)]="expandedKeys"
           [expandRowLabel]="expandRowLabel"
           [expandedText]="expandedText"
-          [isLoading]="isLoading()"
+          [loading]="loading()"
           [loadingRows]="loadingRows()"
           [dense]="dense()"
           [striped]="striped()"
@@ -97,7 +98,7 @@ class DataTableStoryHostComponent {
   readonly rows = input<readonly Project[]>(PROJECTS);
   readonly selectable = input<boolean>(false);
   readonly expandable = input<boolean>(false);
-  readonly isLoading = input<boolean>(false);
+  readonly loading = input<boolean>(false);
   readonly loadingRows = input<number>(3);
   readonly dense = input<boolean>(false);
   readonly striped = input<boolean>(false);
@@ -143,7 +144,7 @@ class DataTableStoryHostComponent {
         <fast-data-table
           [rows]="rows"
           [columns]="columns"
-          [isLoading]="true"
+          [loading]="true"
           [loadingRows]="2"
           aria-label="Loading projects"
         />
@@ -169,18 +170,53 @@ class DataTableStatesHostComponent {
   ];
 }
 
+@Component({
+  selector: "sb-data-table-enterprise",
+  imports: [FastCardComponent, FastColumnComponent, FastDataTableComponent, FastStatusBadgeComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <fast-card padding="none">
+      <fast-data-table
+        [rows]="rows"
+        filterable
+        multiSort
+        exportable
+        exportFilename="projects.csv"
+        aria-label="Enterprise projects"
+      >
+        <fast-column key="name" header="Name" sortable filterable pinned="start" width="32%" />
+        <fast-column key="owner" header="Owner" sortable filterable />
+        <fast-column key="status" header="Status">
+          <ng-template let-project>
+            <fast-status-badge [tone]="project.tone" size="small">{{ project.status }}</fast-status-badge>
+          </ng-template>
+        </fast-column>
+        <fast-column key="tasks" header="Tasks" sortable align="end" pinned="end" />
+      </fast-data-table>
+    </fast-card>
+  `,
+})
+class DataTableEnterpriseHostComponent {
+  protected readonly rows = PROJECTS;
+}
+
 const meta: Meta<FastDataTableComponent<Project>> = {
   title: "Patterns/DataTable",
   component: FastDataTableComponent,
   decorators: [
     moduleMetadata({
-      imports: [FastDataTableComponent, DataTableStoryHostComponent, DataTableStatesHostComponent],
+      imports: [
+        FastDataTableComponent,
+        DataTableStoryHostComponent,
+        DataTableStatesHostComponent,
+        DataTableEnterpriseHostComponent,
+      ],
     }),
   ],
   args: {
     selectable: false,
     expandable: false,
-    isLoading: false,
+    loading: false,
     loadingRows: 3,
     dense: false,
     striped: false,
@@ -192,7 +228,7 @@ const meta: Meta<FastDataTableComponent<Project>> = {
       <sb-data-table-host
         [selectable]="selectable"
         [expandable]="expandable"
-        [isLoading]="isLoading"
+        [loading]="loading"
         [loadingRows]="loadingRows"
         [dense]="dense"
         [striped]="striped"
@@ -223,15 +259,22 @@ export const DenseAndStriped: Story = {
   args: { dense: true, striped: true },
 };
 
-/** `isLoading` renders animated skeleton placeholder rows and sets `aria-busy="true"` on the table. */
+/** `loading` renders animated skeleton placeholder rows and sets `aria-busy="true"` on the table. */
 export const Loading: Story = {
-  args: { isLoading: true, loadingRows: 3 },
+  args: { loading: true, loadingRows: 3 },
 };
 
 /** With zero rows, `emptyTemplate` renders an inline `FastEmptyStateComponent` inside the table body. */
 export const Empty: Story = {
   render: () => ({
     template: `<sb-data-table-host [rows]="[]" />`,
+  }),
+};
+
+/** Declarative `<fast-column>` children with global + per-column filters, Shift+Click multi-column sorting, logical column pinning, and CSV export. */
+export const DeclarativeEnterprise: Story = {
+  render: () => ({
+    template: `<sb-data-table-enterprise />`,
   }),
 };
 

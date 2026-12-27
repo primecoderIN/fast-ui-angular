@@ -29,7 +29,7 @@ import {
   FastSwitchFieldComponent,
   FastTabsComponent,
   FastTextFieldComponent,
-  FastUiToastService,
+  FastToastService,
   provideFastUi,
   provideFastUiDefaults,
   provideFastUiDensity,
@@ -88,7 +88,7 @@ describe("Tier 1 Angular-Native DX: Global DI Config, Density & i18n Labels", ()
   it("applies composable provideFastUiDensity, provideFastUiLocale, provideFastUiLabels, and provideFastUiDefaults", () => {
     class GlobalConfigHostComponent {
       readonly theme = injectTheme();
-      readonly toast = inject(FastUiToastService);
+      readonly toast = inject(FastToastService);
     }
     Component({
       imports: [FastDesignSystemProviderComponent, FastDateTimePickerComponent],
@@ -215,7 +215,7 @@ describe("Tier 1 Programmatic Overlay Services (FastDialogService, FastDrawerSer
 describe("Tier 1 CDK ComponentHarnesses (@primecoderin/fast-ui-angular/testing)", () => {
   it("drives all 14 ComponentHarnesses cleanly via TestbedHarnessEnvironment", async () => {
     class HarnessHostComponent {
-      readonly toast = inject(FastUiToastService);
+      readonly toast = inject(FastToastService);
       readonly clicks = signal(0);
       readonly workspace = signal("");
       readonly error = signal<string | undefined>("Workspace is required");

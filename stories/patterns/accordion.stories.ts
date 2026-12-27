@@ -1,7 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, signal, viewChild, type TemplateRef } from "@angular/core";
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { FastAccordionComponent, FastButtonComponent, type AccordionItem } from "@primecoderin/fast-ui-angular";
+import {
+  FastAccordionComponent,
+  FastAccordionItemComponent,
+  FastButtonComponent,
+  type AccordionItem,
+} from "@primecoderin/fast-ui-angular";
 import { keyboardFocus } from "../keyboard";
 
 const ITEMS: readonly AccordionItem[] = [
@@ -68,7 +73,7 @@ class AccordionNestedHostComponent {
 const meta: Meta<FastAccordionComponent> = {
   title: "Patterns/Accordion",
   component: FastAccordionComponent,
-  decorators: [moduleMetadata({ imports: [FastAccordionComponent] })],
+  decorators: [moduleMetadata({ imports: [FastAccordionComponent, FastAccordionItemComponent] })],
   args: {
     items: ITEMS,
     value: ["shipping"],
@@ -113,6 +118,24 @@ export const Playground: Story = {
 /** `variant="bordered"` wraps the accordion in a card-like bordered surface container. */
 export const Bordered: Story = {
   args: { variant: "bordered", value: ["shipping"] },
+};
+
+/** Declarative `<fast-accordion-item>` children project rich templates directly without building TS arrays. */
+export const Declarative: Story = {
+  render: () => ({
+    template: `
+      <div class="max-w-120">
+        <fast-accordion variant="bordered" [value]="['billing']">
+          <fast-accordion-item id="billing" title="Billing & invoices">
+            <p class="m-0">Download VAT-ready PDF invoices directly from account settings.</p>
+          </fast-accordion-item>
+          <fast-accordion-item id="security" title="Security & SSO">
+            <p class="m-0">SAML 2.0 and OIDC single sign-on are included on enterprise plans.</p>
+          </fast-accordion-item>
+        </fast-accordion>
+      </div>
+    `,
+  }),
 };
 
 /** `multiple` lets any number of sections stay open simultaneously. */

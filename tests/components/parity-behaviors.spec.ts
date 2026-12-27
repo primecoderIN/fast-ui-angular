@@ -454,7 +454,7 @@ describe("1:1 React parity behavioral suite across Waves 1–6", () => {
     selectAllBtn.click();
     dt.detectChanges();
     expect(dt.componentInstance.selectedKeys()).toEqual(["p1-99", "p2-1"]);
-    dt.componentRef.setInput("isLoading", true);
+    dt.componentRef.setInput("loading", true);
     dt.componentRef.setInput("loadingRows", 3);
     dt.detectChanges();
     expect((dt.nativeElement as HTMLElement).querySelector("table")?.getAttribute("aria-busy")).toBe("true");

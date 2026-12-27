@@ -36,7 +36,7 @@ const meta: Meta<FastNumberFieldComponent> = {
     step: 1,
     size: "medium",
     disabled: false,
-    readOnly: false,
+    readonly: false,
     invalid: false,
     required: false,
     ariaLabel: "Quantity",
@@ -60,7 +60,7 @@ const meta: Meta<FastNumberFieldComponent> = {
           [placeholder]="placeholder"
           [size]="size"
           [disabled]="disabled"
-          [readOnly]="readOnly"
+          [readonly]="readonly"
           [invalid]="invalid"
           [required]="required"
           [aria-label]="ariaLabel"
@@ -126,9 +126,9 @@ export const Disabled: Story = {
   args: { disabled: true },
 };
 
-/** `readOnly`: the number can be focused and copied, while typing, arrow keys, and stepper buttons cannot mutate it. */
+/** `readonly`: the number can be focused and copied, while typing, arrow keys, and stepper buttons cannot mutate it. */
 export const ReadOnly: Story = {
-  args: { readOnly: true },
+  args: { readonly: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const input = canvas.getByRole("spinbutton", { name: "Quantity" });

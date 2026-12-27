@@ -9,15 +9,15 @@ import { FastButtonComponent, FastSpinnerComponent } from "@primecoderin/fast-ui
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex items-center gap-3">
-      <fast-button variant="secondary" (clicked)="isLoading.set(true)">Load results</fast-button>
-      @if (isLoading()) {
+      <fast-button variant="secondary" (clicked)="loading.set(true)">Load results</fast-button>
+      @if (loading()) {
         <fast-spinner [size]="size()" [label]="label()" [inherit]="inherit()" />
       }
     </div>
   `,
 })
 class StorySpinnerLiveComponent {
-  protected readonly isLoading = signal(false);
+  protected readonly loading = signal(false);
 
   readonly size = input<"tiny" | "small" | "medium" | "large">("medium");
   readonly label = input<string | undefined>("Loading results");
