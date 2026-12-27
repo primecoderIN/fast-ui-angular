@@ -10,6 +10,12 @@ export interface MemberDoc {
   description: string;
 }
 
+export interface ExampleDoc {
+  title: string;
+  source: string;
+  template: string;
+}
+
 export interface ExportDoc {
   name: string;
   selector?: string;
@@ -22,6 +28,7 @@ export interface ExportDoc {
   signatures?: string[];
   declaration?: string;
   relatedTypes?: string[];
+  examples?: ExampleDoc[];
 }
 
 export interface TokenDoc {

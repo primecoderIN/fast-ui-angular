@@ -567,3 +567,268 @@ export class FastToasterHarness extends ComponentHarness {
     await btn.click();
   }
 }
+
+/** Angular CDK `ComponentHarness` for `<fast-number-field>`. */
+export class FastNumberFieldHarness extends ComponentHarness {
+  static hostSelector = "fast-number-field";
+
+  private readonly input = this.locatorFor('input[role="spinbutton"]');
+  private readonly buttons = this.locatorForAll("button");
+
+  async getValue(): Promise<string> {
+    return (await this.input()).getProperty<string>("value");
+  }
+
+  async setValue(val: string): Promise<void> {
+    const el = await this.input();
+    await el.clear();
+    await el.sendKeys(val);
+    await el.blur();
+  }
+
+  async increment(): Promise<void> {
+    const btns = await this.buttons();
+    const inc = btns[btns.length - 1];
+    if (!inc) throw new Error("FastNumberFieldHarness: increment button not found");
+    await inc.click();
+  }
+
+  async decrement(): Promise<void> {
+    const btns = await this.buttons();
+    const dec = btns[0];
+    if (!dec) throw new Error("FastNumberFieldHarness: decrement button not found");
+    await dec.click();
+  }
+
+  async isDisabled(): Promise<boolean> {
+    return (await this.input()).getProperty<boolean>("disabled");
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-password-field>`. */
+export class FastPasswordFieldHarness extends ComponentHarness {
+  static hostSelector = "fast-password-field";
+
+  private readonly input = this.locatorFor("input");
+  private readonly toggleBtn = this.locatorFor("button");
+
+  async getValue(): Promise<string> {
+    return (await this.input()).getProperty<string>("value");
+  }
+
+  async setValue(val: string): Promise<void> {
+    const el = await this.input();
+    await el.clear();
+    await el.sendKeys(val);
+    await el.blur();
+  }
+
+  async isRevealed(): Promise<boolean> {
+    return (await (await this.input()).getAttribute("type")) === "text";
+  }
+
+  async toggleReveal(): Promise<void> {
+    await (await this.toggleBtn()).click();
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-currency-field>`. */
+export class FastCurrencyFieldHarness extends ComponentHarness {
+  static hostSelector = "fast-currency-field";
+
+  private readonly input = this.locatorFor("input");
+
+  async getValue(): Promise<string> {
+    return (await this.input()).getProperty<string>("value");
+  }
+
+  async setValue(val: string): Promise<void> {
+    const el = await this.input();
+    await el.focus();
+    await el.clear();
+    await el.sendKeys(val);
+    await el.blur();
+  }
+
+  async isDisabled(): Promise<boolean> {
+    return (await this.input()).getProperty<boolean>("disabled");
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-otp-input>`. */
+export class FastOtpInputHarness extends ComponentHarness {
+  static hostSelector = "fast-otp-input";
+
+  private readonly slots = this.locatorForAll("input");
+
+  async getSlotCount(): Promise<number> {
+    return (await this.slots()).length;
+  }
+
+  async getValue(): Promise<string> {
+    const list = await this.slots();
+    const chars = await Promise.all(list.map((s) => s.getProperty<string>("value")));
+    return chars.join("");
+  }
+
+  async enterCode(code: string): Promise<void> {
+    const list = await this.slots();
+    for (let i = 0; i < Math.min(list.length, code.length); i++) {
+      const slot = list[i]!;
+      await slot.clear();
+      await slot.sendKeys(code[i]!);
+    }
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-radio-group-field>`. */
+export class FastRadioGroupFieldHarness extends ComponentHarness {
+  static hostSelector = "fast-radio-group-field";
+
+  private readonly inputs = this.locatorForAll('input[type="radio"]');
+  private readonly labels = this.locatorForAll("label");
+
+  async getSelectedValue(): Promise<string | null> {
+    for (const radio of await this.inputs()) {
+      if (await radio.getProperty<boolean>("checked")) {
+        return radio.getProperty<string>("value");
+      }
+    }
+    return null;
+  }
+
+  async selectByLabel(text: string | RegExp): Promise<void> {
+    for (const lbl of await this.labels()) {
+      const content = (await lbl.text()).trim();
+      const matched = typeof text === "string" ? content.includes(text) : text.test(content);
+      if (matched) {
+        await lbl.click();
+        return;
+      }
+    }
+    throw new Error(`FastRadioGroupFieldHarness: no option matching ${String(text)}`);
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-slider>`. */
+export class FastSliderHarness extends ComponentHarness {
+  static hostSelector = "fast-slider";
+
+  private readonly thumbs = this.locatorForAll('[role="slider"]');
+
+  async getValues(): Promise<number[]> {
+    const list = await this.thumbs();
+    return Promise.all(list.map(async (t) => Number((await t.getAttribute("aria-valuenow")) ?? 0)));
+  }
+
+  async isDisabled(): Promise<boolean> {
+    const first = (await this.thumbs())[0];
+    return first ? (await first.getAttribute("aria-disabled")) === "true" : false;
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-rating>`. */
+export class FastRatingHarness extends ComponentHarness {
+  static hostSelector = "fast-rating";
+
+  private readonly stars = this.locatorForAll('[role="radio"]');
+
+  async getStarCount(): Promise<number> {
+    return (await this.stars()).length;
+  }
+
+  async getValue(): Promise<number> {
+    const list = await this.stars();
+    for (let i = 0; i < list.length; i++) {
+      if ((await list[i]!.getAttribute("aria-checked")) === "true") return i + 1;
+    }
+    return 0;
+  }
+
+  async rate(star: number): Promise<void> {
+    const list = await this.stars();
+    const target = list[star - 1];
+    if (!target) throw new Error(`FastRatingHarness: star ${star} out of bounds`);
+    await target.click();
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-date-input>`. */
+export class FastDateInputHarness extends ComponentHarness {
+  static hostSelector = "fast-date-input";
+
+  private readonly segments = this.locatorForAll('[role="spinbutton"]');
+
+  async getSegmentTexts(): Promise<string[]> {
+    return Promise.all((await this.segments()).map(async (s) => (await s.text()).trim()));
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-tree-table>`. */
+export class FastTreeTableHarness extends ComponentHarness {
+  static hostSelector = "fast-tree-table";
+
+  private readonly rows = this.locatorForAll('tbody tr[role="row"]');
+
+  async getVisibleRowCount(): Promise<number> {
+    return (await this.rows()).length;
+  }
+
+  async toggleExpandAt(rowIndex: number): Promise<void> {
+    const btns = await this.locatorForAll(`tbody tr[role="row"]:nth-child(${rowIndex + 1}) button[aria-expanded]`)();
+    const btn = btns[0];
+    if (!btn) throw new Error(`FastTreeTableHarness: row ${rowIndex} has no expand button`);
+    await btn.click();
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-breadcrumbs>`. */
+export class FastBreadcrumbHarness extends ComponentHarness {
+  static hostSelector = "fast-breadcrumbs";
+
+  private readonly items = this.locatorForAll("li");
+
+  async getItemTexts(): Promise<string[]> {
+    return Promise.all((await this.items()).map(async (item) => (await item.text()).trim()));
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-stepper>`. */
+export class FastStepperHarness extends ComponentHarness {
+  static hostSelector = "fast-stepper";
+
+  private readonly steps = this.locatorForAll("li");
+
+  async getStepCount(): Promise<number> {
+    return (await this.steps()).length;
+  }
+
+  async getCurrentStepText(): Promise<string | null> {
+    for (const step of await this.steps()) {
+      const current = await this.locatorForOptional('[aria-current="step"]')();
+      if (current) return (await current.text()).trim();
+      void step;
+    }
+    return null;
+  }
+}
+
+/** Angular CDK `ComponentHarness` for `<fast-tooltip>`. */
+export class FastTooltipHarness extends ComponentHarness {
+  static hostSelector = "fast-tooltip";
+
+  private readonly docRoot = this.documentRootLocatorFactory();
+
+  async show(): Promise<void> {
+    await (await this.host()).hover();
+  }
+
+  async hide(): Promise<void> {
+    await (await this.host()).mouseAway();
+  }
+
+  async getTooltipText(): Promise<string | null> {
+    const tip = await this.docRoot.locatorForOptional('[role="tooltip"]')();
+    return tip ? (await tip.text()).trim() : null;
+  }
+}

@@ -56,9 +56,10 @@ const server = new McpServer(
   {
     instructions: [
       `Use this server whenever you write, review or explain Angular code using ${catalog.package}.`,
-      "Start with get_overview. Before using a component, call get_export to check its exact selector and Signal inputs/models/outputs.",
+      "Start with get_overview. Before using a component, call get_export or get_example to check its exact selector, Signal inputs/models/outputs, and real template examples.",
+      "Before finalizing generated Angular templates, call validate_usage to verify every <fast-*> selector and binding against the real catalog.",
       "For colours, radii, shadows and typography use --fast-* token utilities from list_tokens, never raw colours or default Tailwind scales.",
-      "Setup, SSR/zoneless, theming, CSP nonce, Reactive Forms, Signals, charts, i18n/RTL and testing: list_guides, get_guide.",
+      "Setup, SSR/zoneless, theming, CSP nonce, Reactive Forms, Signal Forms, Signals, charts, i18n/RTL and testing: list_guides, get_guide.",
     ].join(" "),
   },
 );
@@ -338,7 +339,248 @@ server.registerTool(
   },
 );
 
-// Expose all guides as MCP resources too (`fast-ui://guides/<topic>`).
+const componentBySelector = new Map<string, ExportDoc>();
+for (const item of catalog.exports) {
+  if (item.kind === "component" && item.selector) {
+    for (const part of item.selector.split(",")) {
+      const sel = part.trim().toLowerCase();
+      if (sel.startsWith("fast-")) componentBySelector.set(sel, item);
+    }
+  }
+}
+
+const STANDARD_BINDINGS = new Set([
+  "id",
+  "class",
+  "style",
+  "title",
+  "role",
+  "slot",
+  "dir",
+  "lang",
+  "hidden",
+  "tabindex",
+  "tabIndex",
+  "autofocus",
+  "formControl",
+  "formControlName",
+  "ngModel",
+  "field",
+  "formField",
+  "click",
+  "keydown",
+  "keyup",
+  "focus",
+  "blur",
+  "mouseenter",
+  "mouseleave",
+  "pointerdown",
+  "pointerup",
+  "input",
+  "change",
+]);
+
+const LEGACY_SUGGESTIONS: Readonly<Record<string, string>> = {
+  isLoading: "loading",
+  readOnly: "readonly",
+  isDisabled: "disabled",
+  isRequired: "required",
+  ariaLabel: "aria-label",
+  ariaLabelledBy: "aria-labelledby",
+  ariaDescribedBy: "aria-describedby",
+  ariaInvalid: "invalid",
+};
+
+const validateTemplateMarkup = (code: string): string => {
+  const issues: string[] = [];
+  const checkedTags: string[] = [];
+  const tagRe = /<(fast-[a-z0-9-]+)([\s\S]*?)\/?>/gi;
+  let match: RegExpExecArray | null;
+
+  while ((match = tagRe.exec(code)) !== null) {
+    const tag = (match[1] ?? "").toLowerCase();
+    const attrsRaw = match[2] ?? "";
+    const comp = componentBySelector.get(tag);
+    if (!comp) {
+      const candidates = [...componentBySelector.keys()]
+        .filter((s) => s.includes(tag.replace(/^fast-/, "").split("-")[0] ?? ""))
+        .slice(0, 5);
+      issues.push(
+        `ERROR: Unknown component selector \`<${tag}>\`.${candidates.length ? ` Did you mean: ${candidates.map((c) => `\`<${c}>\``).join(", ")}?` : ""}`,
+      );
+      continue;
+    }
+    checkedTags.push(tag);
+    const members = comp.members ?? [];
+    const inputNames = new Set(members.filter((m) => m.kind === "input" || m.kind === "model").map((m) => m.name));
+    const modelNames = new Set(members.filter((m) => m.kind === "model").map((m) => m.name));
+    const outputNames = new Set([
+      ...members.filter((m) => m.kind === "output").map((m) => m.name),
+      ...members.filter((m) => m.kind === "model").map((m) => `${m.name}Change`),
+    ]);
+    const requiredInputs = members.filter((m) => m.required).map((m) => m.name);
+
+    const presentBindings = new Set<string>();
+    const attrRe =
+      /(\[\([a-zA-Z0-9_-]+\)\]|\[[a-zA-Z0-9_.:-]+\]|\([a-zA-Z0-9_.-]+\)|[a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g;
+    let am: RegExpExecArray | null;
+    while ((am = attrRe.exec(attrsRaw)) !== null) {
+      const token = am[1] ?? "";
+      if (!token || token.startsWith("#") || token.startsWith("*") || token.startsWith("@")) continue;
+
+      if (token.startsWith("[(") && token.endsWith(")]")) {
+        const name = token.slice(2, -2);
+        presentBindings.add(name);
+        if (!STANDARD_BINDINGS.has(name) && !modelNames.has(name)) {
+          const hint = inputNames.has(name)
+            ? ` \`${name}\` is a one-way input, not a two-way model — use \`[${name}]\`.`
+            : "";
+          issues.push(`ERROR on \`<${tag}>\`: Invalid two-way binding \`[(${name})]\`.${hint}`);
+        }
+      } else if (token.startsWith("[") && token.endsWith("]")) {
+        const name = token.slice(1, -1);
+        if (name.startsWith("attr.") || name.startsWith("class.") || name.startsWith("style.")) continue;
+        presentBindings.add(name);
+        if (!STANDARD_BINDINGS.has(name) && !inputNames.has(name)) {
+          const fix = LEGACY_SUGGESTIONS[name];
+          issues.push(
+            `ERROR on \`<${tag}>\`: Unknown input \`[${name}]\`.${fix && inputNames.has(fix) ? ` Use \`[${fix}]\` instead.` : ""}`,
+          );
+        }
+      } else if (token.startsWith("(") && token.endsWith(")")) {
+        const name = token.slice(1, -1);
+        const baseEvent = name.split(".")[0] ?? name;
+        if (!STANDARD_BINDINGS.has(baseEvent) && !outputNames.has(name)) {
+          issues.push(
+            `ERROR on \`<${tag}>\`: Unknown output \`(${name})\`. Valid outputs: ${[...outputNames].map((o) => `\`(${o})\``).join(", ") || "none"}.`,
+          );
+        }
+      } else {
+        if (token.startsWith("aria-") || token.startsWith("data-") || token.startsWith("fast")) continue;
+        presentBindings.add(token);
+        if (!STANDARD_BINDINGS.has(token) && !inputNames.has(token)) {
+          const fix = LEGACY_SUGGESTIONS[token];
+          issues.push(
+            `WARN on \`<${tag}>\`: Attribute \`${token}\` is not a declared input.${fix && inputNames.has(fix) ? ` Use \`${fix}\` instead.` : ""}`,
+          );
+        }
+      }
+    }
+
+    for (const req of requiredInputs) {
+      if (!presentBindings.has(req)) {
+        issues.push(`ERROR on \`<${tag}>\`: Missing required input \`[${req}]\`.`);
+      }
+    }
+  }
+
+  if (checkedTags.length === 0 && issues.length === 0) {
+    return "No `<fast-*>` tags found in the supplied template snippet.";
+  }
+  if (issues.length === 0) {
+    return `VALID: Checked ${checkedTags.length} component tag(s) (${[...new Set(checkedTags)].map((t) => `\`<${t}>\``).join(", ")}) — all selectors, required inputs, models, and outputs match ${catalog.package}@${catalog.version}.`;
+  }
+  return [
+    `Found ${issues.length} issue(s) across ${checkedTags.length} tag(s):`,
+    "",
+    ...issues.map((i) => `- ${i}`),
+  ].join("\n");
+};
+
+server.registerTool(
+  "get_example",
+  {
+    title: "Get component code examples",
+    description:
+      "Return real Storybook-backed Angular import and template examples for a component name or <fast-*> selector.",
+    inputSchema: { name: z.string().min(1) },
+    annotations: READ_ONLY,
+  },
+  ({ name }) => {
+    const q = name.trim().toLowerCase().replace(/^<|>$/g, "");
+    const match =
+      catalog.exports.find((e) => e.name.toLowerCase() === q) ??
+      catalog.exports.find((e) =>
+        e.selector
+          ?.toLowerCase()
+          .split(",")
+          .some((s) => s.trim() === q),
+      );
+    if (!match) return text(`No component named "${name}" found.`);
+    const examples = match.examples ?? [];
+    if (examples.length === 0) {
+      return text(
+        [
+          `# ${match.name} Example`,
+          "",
+          "```ts",
+          match.import,
+          "```",
+          "",
+          match.selector
+            ? `\`\`\`html\n<${match.selector.split(",")[0]?.trim()} />\n\`\`\``
+            : "No template example available.",
+        ].join("\n"),
+      );
+    }
+    const lines = [`# ${match.name} Examples`, "", "```ts", match.import, "```"];
+    for (const ex of examples) {
+      lines.push("", `## ${ex.title} (\`${ex.source}\`)`, "", "```html", ex.template, "```");
+    }
+    return text(lines.join("\n"));
+  },
+);
+
+server.registerTool(
+  "validate_usage",
+  {
+    title: "Validate Angular template usage",
+    description:
+      "Validate supplied Angular HTML template markup containing <fast-*> tags against the real component catalog (selectors, required inputs, models, outputs, and legacy prop names).",
+    inputSchema: { code: z.string().min(1) },
+    annotations: READ_ONLY,
+  },
+  ({ code }) => text(validateTemplateMarkup(code)),
+);
+
+// Expose all guides, components, and the catalog index as MCP resources.
+server.registerResource(
+  "catalog-index",
+  "fast-ui://index.json",
+  {
+    title: `${catalog.package} catalog index`,
+    description: "Structured summary of all entries, components, directives, services, signals, harnesses, and guides.",
+    mimeType: "application/json",
+  },
+  (uri) => ({
+    contents: [
+      {
+        uri: uri.href,
+        mimeType: "application/json",
+        text: JSON.stringify(
+          {
+            package: catalog.package,
+            version: catalog.version,
+            entries: catalog.entries,
+            counts: {
+              exports: catalog.exports.length,
+              components: catalog.exports.filter((e) => e.kind === "component").length,
+              directives: catalog.exports.filter((e) => e.kind === "directive").length,
+              services: catalog.exports.filter((e) => e.kind === "service").length,
+              signals: catalog.exports.filter((e) => e.kind === "signal").length,
+              harnesses: catalog.exports.filter((e) => e.kind === "harness").length,
+              tokens: catalog.tokens.length,
+              guides: catalog.guides.length,
+            },
+          },
+          null,
+          2,
+        ),
+      },
+    ],
+  }),
+);
+
 for (const guide of catalog.guides) {
   server.registerResource(
     guide.topic,
@@ -349,6 +591,98 @@ for (const guide of catalog.guides) {
     }),
   );
 }
+
+for (const [sel, comp] of componentBySelector.entries()) {
+  server.registerResource(
+    sel,
+    `fast-ui://components/${sel}`,
+    { title: comp.name, description: comp.description || `${comp.name} (<${sel}>)`, mimeType: "text/markdown" },
+    (uri) => ({
+      contents: [{ uri: uri.href, mimeType: "text/markdown", text: formatExport(comp) }],
+    }),
+  );
+}
+
+// Built-in workflow prompts for AI coding assistants.
+server.registerPrompt(
+  "use_component",
+  {
+    title: "Use a fast-ui-angular component",
+    description: "Look up a component's exact Signal API and Storybook examples, then write idiomatic Angular code.",
+    argsSchema: { component: z.string().min(1).describe("Component name or <fast-*> selector") },
+  },
+  ({ component }) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `Look up "${component}" with get_export and get_example, then write a standalone Angular component using only verified selectors, Signal bindings, and --fast-* token utilities. Validate the template with validate_usage before answering.`,
+        },
+      },
+    ],
+  }),
+);
+
+server.registerPrompt(
+  "build_form",
+  {
+    title: "Build an accessible Angular form",
+    description: "Build a validated form using Angular 22 Signal Forms or @primecoderin/fast-ui-angular/forms.",
+    argsSchema: { description: z.string().min(1).describe("Fields and validation rules to build") },
+  },
+  ({ description }) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `Read get_guide("forms") and list_exports(entry="forms"), then build an accessible Angular form for: ${description}. Use canonical readonly/loading/required inputs, zero hard-coded unlocalized strings where labels are configurable, and verify the template with validate_usage.`,
+        },
+      },
+    ],
+  }),
+);
+
+server.registerPrompt(
+  "theme_app",
+  {
+    title: "Configure multi-tenant theming and dark mode",
+    description: "Set up provideFastUi, createTheme, applyTenantBranding, and CSP nonce safely.",
+    argsSchema: { requirements: z.string().optional().describe("Brand colors, dark mode, RTL, or CSP requirements") },
+  },
+  ({ requirements }) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `Read get_guide("theming") and list_tokens(group="tones"), then implement runtime theming and dark mode for: ${requirements ?? "light/dark/RTL with custom primary brand color"}.`,
+        },
+      },
+    ],
+  }),
+);
+
+server.registerPrompt(
+  "audit_usage",
+  {
+    title: "Audit Angular template for fast-ui-angular issues",
+    description: "Validate an Angular template's <fast-*> tags, bindings, tokens, and accessibility.",
+    argsSchema: { template: z.string().min(1).describe("Angular HTML template snippet to audit") },
+  },
+  ({ template }) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `Run validate_usage on the following template, check any token classes with list_tokens, and list concrete fixes:\n\n\`\`\`html\n${template}\n\`\`\``,
+        },
+      },
+    ],
+  }),
+);
 
 try {
   await server.connect(new StdioServerTransport());

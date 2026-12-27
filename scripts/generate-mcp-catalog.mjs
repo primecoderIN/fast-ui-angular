@@ -1,5 +1,5 @@
 // Writes mcp/catalog.json from all 6 Angular entry points, tokens.css, theme.css, and docs/*.md.
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
@@ -53,6 +53,8 @@ const CONVENTIONAL_MEMBER_DOCS = {
   invalid: "Marks the control invalid (`aria-invalid`).",
   required: "Marks the field required.",
   readonly: "Prevents editing while keeping the value focusable.",
+  loading: "Shows a loading indicator and marks the control busy.",
+  slotClasses: "Optional slot-level Tailwind class overrides for internal parts.",
   "aria-label": "Accessible name where no visible label names the control.",
   "aria-labelledby": "ID of the element that labels this control.",
   "aria-describedby": "IDs of elements that describe this control (hint or error).",
@@ -73,6 +75,7 @@ const CONVENTIONAL_MEMBER_DOCS = {
   icon: "Lucide `IconNode` or `FAST_ICONS` key.",
   clicked: "Emitted when activated (does not collide with native DOM click bubbling).",
   blurred: "Emitted when the control loses focus.",
+  touch: "Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur.",
 };
 
 const config = ts.readConfigFile(path.join(ROOT, "tsconfig.lib.json"), (f) => ts.sys.readFile(f));
@@ -315,6 +318,45 @@ for (const match of themeCss.matchAll(
   for (const utility of UTILITY[kind](key)) {
     if (!token.utilities.includes(utility)) token.utilities.push(utility);
   }
+}
+
+// ---------------------------------------------------------------- story examples
+
+const storyFiles = [];
+const walkStories = (dir) => {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkStories(full);
+    else if (entry.name.endsWith(".stories.ts")) storyFiles.push(full);
+  }
+};
+walkStories(path.join(ROOT, "stories"));
+
+const examplesBySelector = new Map();
+for (const file of storyFiles) {
+  const src = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+  const rel = relPath(file);
+  const storyMatches = [...src.matchAll(/export const (\w+):\s*Story\s*=\s*\{[\s\S]*?template:\s*`([\s\S]*?)`/g)];
+  for (const [, storyName, rawTemplate] of storyMatches) {
+    const template = rawTemplate.trim();
+    if (!template || template.length > 1600) continue;
+    const selectors = new Set([...template.matchAll(/<(fast-[a-z0-9-]+)/g)].map((m) => m[1]));
+    for (const sel of selectors) {
+      const list = examplesBySelector.get(sel) ?? [];
+      if (list.length < 3 && !list.some((x) => x.title === storyName && x.source === rel)) {
+        list.push({ title: storyName, source: rel, template });
+        examplesBySelector.set(sel, list);
+      }
+    }
+  }
+}
+
+for (const item of exportsList) {
+  if (item.kind !== "component" || !item.selector) continue;
+  const primarySel = item.selector.split(",")[0].trim();
+  const found = examplesBySelector.get(primarySel);
+  if (found && found.length > 0) item.examples = found;
 }
 
 // ---------------------------------------------------------------- guides

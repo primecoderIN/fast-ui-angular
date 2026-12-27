@@ -19,7 +19,7 @@ export {
 export { FastAppToasterComponent } from "./provider/app-toaster.component";
 export {
   ENGLISH_TOAST_LABELS,
-  FastUiToastService,
+  FastToastService,
   TOAST_LIMIT,
   TOAST_TIMEOUT_MS,
   type ToastEntry,
@@ -99,5 +99,14 @@ export * from "./components/inputs/index";
 // Overlays, Popups & Menus (18 components)
 export * from "./components/overlays/index";
 
-// Navigation & Data Display (26 components)
+// Navigation & Data Display
 export * from "./components/nav-data/index";
+
+// Utility Directives (AutoFocus, Sensitive, Highlight, KeyFilter)
+export {
+  FastAutoFocusDirective,
+  FastHighlightDirective,
+  FastKeyFilterDirective,
+  FastSensitiveDirective,
+  type KeyFilterPreset,
+} from "./directives/utility.directives";

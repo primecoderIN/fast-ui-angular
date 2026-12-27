@@ -6,6 +6,7 @@ export {
   FastPaginationComponent,
   FastSideNavComponent,
   FastStepperComponent,
+  FastTabComponent,
   FastTabsComponent,
   FastToolbarButtonComponent,
   FastToolbarComponent,
@@ -23,6 +24,8 @@ export {
 } from "./navigation.components";
 
 export {
+  dataTableToCsv,
+  FastColumnComponent,
   FastDataTableComponent,
   FastTableBodyComponent,
   FastTableCaptionComponent,
@@ -35,6 +38,40 @@ export {
   type DataTableColumn,
   type DataTableSort,
 } from "./table.components";
+
+export {
+  ENGLISH_LIGHTBOX_LABELS,
+  ENGLISH_TREE_TABLE_LABELS,
+  FastImageLightboxComponent,
+  FastTreeTableComponent,
+  FastVirtualListComponent,
+  type ImageLightboxLabels,
+  type LightboxImage,
+  type TreeTableLabels,
+  type TreeTableNode,
+} from "./enterprise-data.components";
+
+export {
+  ENGLISH_CODE_BLOCK_LABELS,
+  FastCodeBlockComponent,
+  FastMessageBubbleComponent,
+  FastMessageScrollerComponent,
+  FastTraceComponent,
+  type CodeBlockLabels,
+  type MessageRole,
+  type TraceStep,
+  type TraceStepStatus,
+} from "./ai-chat.components";
+
+export {
+  ENGLISH_REORDER_LABELS,
+  FastAffixComponent,
+  FastBackToTopComponent,
+  FastReorderListComponent,
+  FastWatermarkComponent,
+  type ReorderItem,
+  type ReorderListLabels,
+} from "./admin-utilities.components";
 
 export {
   FastCarouselComponent,
