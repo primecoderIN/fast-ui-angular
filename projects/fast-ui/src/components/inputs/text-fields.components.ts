@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -77,7 +78,7 @@ let nextFieldUid = 0;
           [readOnly]="readonly()"
           [value]="value()"
           (input)="onInput($event)"
-          (blur)="blurred.emit($event)"
+          (blur)="onBlur($event)"
           [attr.class]="fieldInput"
         />
         @if (suffix()) {
@@ -122,14 +123,14 @@ export class FastTextFieldComponent {
 
   readonly value = model<string>("");
   readonly label = input<string | undefined>(undefined);
-  readonly hideLabel = input<boolean>(false);
+  readonly hideLabel = input(false, { transform: booleanAttribute });
   readonly name = input<string | undefined>(undefined);
   readonly hint = input<string | undefined>(undefined);
   readonly errorMessage = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
   readonly placeholder = input<string | undefined>(undefined);
   readonly type = input<"text" | "email" | "password" | "url" | "tel" | "search">("text");
-  readonly passwordReveal = input<boolean>(false);
+  readonly passwordReveal = input(false, { transform: booleanAttribute });
   readonly showPasswordLabel = input<string>("Show password");
   readonly hidePasswordLabel = input<string>("Hide password");
   readonly acceptInput = input<((next: string) => boolean) | undefined>(undefined);
@@ -137,12 +138,12 @@ export class FastTextFieldComponent {
   readonly inputMode = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
-  readonly readonly = input<boolean>(false);
-  readonly touched = input<boolean>(false);
-  readonly dirty = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
   readonly leadingIcon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly trailingIcon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly prefix = input<string | undefined>(undefined);
@@ -152,6 +153,8 @@ export class FastTextFieldComponent {
   readonly className = input<string>("");
 
   readonly blurred = output<FocusEvent>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
   protected readonly effectiveType = computed(() =>
@@ -168,6 +171,11 @@ export class FastTextFieldComponent {
 
   focus(): void {
     this.inputEl()?.nativeElement.focus();
+  }
+
+  protected onBlur(event: FocusEvent): void {
+    this.blurred.emit(event);
+    this.touch.emit();
   }
 
   protected onInput(event: Event): void {
@@ -236,7 +244,7 @@ const RESIZE_CLS: Record<"none" | "vertical" | "horizontal" | "both", string> = 
           [readOnly]="readonly()"
           [value]="value()"
           (input)="onInput($event)"
-          (blur)="blurred.emit($event)"
+          (blur)="onBlur($event)"
           [attr.class]="cn(fieldInput, 'min-h-19', resizeClass())"
         ></textarea>
       </div>
@@ -261,7 +269,7 @@ export class FastTextAreaFieldComponent {
 
   readonly value = model<string>("");
   readonly label = input<string | undefined>(undefined);
-  readonly hideLabel = input<boolean>(false);
+  readonly hideLabel = input(false, { transform: booleanAttribute });
   readonly name = input<string | undefined>(undefined);
   readonly hint = input<string | undefined>(undefined);
   readonly errorMessage = input<string | undefined>(undefined);
@@ -270,20 +278,22 @@ export class FastTextAreaFieldComponent {
   readonly rows = input<number>(4);
   readonly resize = input<"none" | "vertical" | "horizontal" | "both">("vertical");
   readonly maxLength = input<number | undefined>(undefined);
-  readonly showCount = input<boolean>(false);
+  readonly showCount = input(false, { transform: booleanAttribute });
   readonly autoComplete = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
-  readonly readonly = input<boolean>(false);
-  readonly touched = input<boolean>(false);
-  readonly dirty = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
   readonly blurred = output<FocusEvent>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
@@ -298,6 +308,11 @@ export class FastTextAreaFieldComponent {
 
   focus(): void {
     this.textareaEl()?.nativeElement.focus();
+  }
+
+  protected onBlur(event: FocusEvent): void {
+    this.blurred.emit(event);
+    this.touch.emit();
   }
 
   protected onInput(event: Event): void {
@@ -354,7 +369,7 @@ export class FastTextAreaFieldComponent {
           [readOnly]="readonly()"
           [value]="displayValue()"
           (input)="onInput($event)"
-          (blur)="blurred.emit($event)"
+          (blur)="onBlur($event)"
           [attr.class]="fieldInput"
         />
         @if (successMessage() && !isInvalid()) {
@@ -383,7 +398,7 @@ export class FastMaskedTextFieldComponent {
   readonly placeholderChar = input<string>("_");
   readonly valueMode = input<"masked" | "unmasked">("masked");
   readonly label = input<string | undefined>(undefined);
-  readonly hideLabel = input<boolean>(false);
+  readonly hideLabel = input(false, { transform: booleanAttribute });
   readonly name = input<string | undefined>(undefined);
   readonly hint = input<string | undefined>(undefined);
   readonly errorMessage = input<string | undefined>(undefined);
@@ -391,16 +406,18 @@ export class FastMaskedTextFieldComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
-  readonly readonly = input<boolean>(false);
-  readonly touched = input<boolean>(false);
-  readonly dirty = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
   readonly blurred = output<FocusEvent>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
   readonly completed = output<string>();
 
   protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
@@ -417,6 +434,11 @@ export class FastMaskedTextFieldComponent {
 
   focus(): void {
     this.inputEl()?.nativeElement.focus();
+  }
+
+  protected onBlur(event: FocusEvent): void {
+    this.blurred.emit(event);
+    this.touch.emit();
   }
 
   protected onInput(event: Event): void {
@@ -449,21 +471,28 @@ export class FastMaskedTextFieldComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div [attr.data-disabled]="disabled() ? '' : null" [attr.class]="cn(controlClass(), className())">
+    <div
+      [attr.data-disabled]="disabled() ? '' : null"
+      [attr.data-invalid]="invalid() ? '' : null"
+      [attr.class]="cn(controlClass(), className())"
+    >
       <fast-icon [icon]="searchIcon" className="size-4 text-fg-tertiary" />
       <input
         #inputEl
         type="search"
         [attr.placeholder]="placeholder() ?? null"
         [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
         [disabled]="disabled()"
+        [readOnly]="readonly()"
         [value]="value()"
         (input)="onInput($event)"
-        (blur)="blurred.emit($event)"
+        (blur)="onBlur($event)"
         (keydown.enter)="submitted.emit(value())"
         [attr.class]="cn(fieldInput, '[&::-webkit-search-cancel-button]:appearance-none')"
       />
-      @if (value().length > 0 && !disabled()) {
+      @if (value().length > 0 && !disabled() && !readonly()) {
         <fast-button
           variant="subtle"
           size="small"
@@ -489,14 +518,28 @@ export class FastSearchInputComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly clearLabel = input<string>("Clear search");
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
   readonly submitted = output<string>();
   readonly blurred = output<FocusEvent>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
+
+  focus(): void {
+    this.inputEl()?.nativeElement.focus();
+  }
+
+  protected onBlur(event: FocusEvent): void {
+    this.blurred.emit(event);
+    this.touch.emit();
+  }
 
   protected onInput(event: Event): void {
     this.value.set((event.target as HTMLInputElement).value);
@@ -590,11 +633,11 @@ export class FastEditableTextComponent {
 
   readonly value = model<string>("");
   readonly placeholder = input<string>("Click to edit");
-  readonly multiline = input<boolean>(false);
+  readonly multiline = input(false, { transform: booleanAttribute });
   readonly size = input<"small" | "medium" | "large">("medium");
-  readonly allowEmpty = input<boolean>(false);
+  readonly allowEmpty = input(false, { transform: booleanAttribute });
   readonly maxLength = input<number | undefined>(undefined);
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly editLabel = input<string>("Edit value");
   readonly inputLabel = input<string | undefined>(undefined);
   readonly className = input<string>("");

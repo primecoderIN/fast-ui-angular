@@ -2,7 +2,7 @@ import { inject, type Signal } from "@angular/core";
 import type { Locale } from "date-fns";
 import {
   FastUiThemeService,
-  FastUiToastService,
+  FastToastService,
   type FastUiComponentDefaults,
   type FastUiGlobalLabels,
   type TenantBranding,
@@ -43,5 +43,5 @@ export const injectTheme = (): ThemeSignals => {
   };
 };
 
-/** Injects `FastUiToastService` for raising application toasts. */
-export const injectAppToast = (): FastUiToastService => inject(FastUiToastService);
+/** Injects `FastToastService` for raising application toasts. */
+export const injectAppToast = (): FastToastService => inject(FastToastService);

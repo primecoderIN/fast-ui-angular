@@ -44,10 +44,10 @@ export interface ToastEntry {
 
 /**
  * Signal-backed application toast service. Equivalent of React's `useAppToast()`.
- * Inject directly via `inject(FastUiToastService)` or `injectAppToast()`.
+ * Inject directly via `inject(FastToastService)` or `injectAppToast()`.
  */
 @Injectable({ providedIn: "root" })
-export class FastUiToastService {
+export class FastToastService {
   private readonly _toasts = signal<readonly ToastEntry[]>([]);
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private sequence = 0;

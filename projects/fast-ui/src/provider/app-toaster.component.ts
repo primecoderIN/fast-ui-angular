@@ -18,7 +18,7 @@ import { restoreFocus } from "../utils/first-field";
 import { FastUiThemeService } from "./design-system.service";
 import {
   ENGLISH_TOAST_LABELS,
-  FastUiToastService,
+  FastToastService,
   type ToastIntent,
   type ToastLabels,
   type ToastLabelsInput,
@@ -45,7 +45,7 @@ const BRAND_TONE = {
 } as const;
 
 /**
- * Renders the application toast stack powered by `FastUiToastService`, with `F6` keyboard jump + focus restoration,
+ * Renders the application toast stack powered by `FastToastService`, with `F6` keyboard jump + focus restoration,
  * hover & focus-within life-bar pausing, swipe-to-dismiss, and custom timeout animation duration.
  */
 @Component({
@@ -105,7 +105,7 @@ const BRAND_TONE = {
   `,
 })
 export class FastAppToasterComponent {
-  protected readonly toastService = inject(FastUiToastService);
+  protected readonly toastService = inject(FastToastService);
   private readonly themeService = inject(FastUiThemeService);
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);

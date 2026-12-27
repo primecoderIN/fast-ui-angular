@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
 import { cva } from "class-variance-authority";
 import { FastIconComponent } from "../../icons/icon.component";
 import type { FastIconName, FastIconNode } from "../../icons/icons";
@@ -95,20 +95,20 @@ const buttonVariants = /* @__PURE__ */ cva(
       [attr.title]="title() ?? null"
       [disabled]="nativeDisabled()"
       [attr.aria-disabled]="ariaDisabled() ? 'true' : null"
-      [attr.aria-busy]="isLoading() ? 'true' : null"
+      [attr.aria-busy]="loading() ? 'true' : null"
       [attr.aria-label]="ariaLabel() ?? null"
       [attr.aria-pressed]="ariaPressed() ?? null"
       [attr.aria-expanded]="ariaExpanded() ?? null"
       [attr.aria-controls]="ariaControls() ?? null"
       [attr.aria-haspopup]="ariaHaspopup() ?? null"
-      [attr.data-loading]="isLoading() ? '' : null"
-      [attr.data-disabled]="isEffectivelyDisabled() || isLoading() ? '' : null"
+      [attr.data-loading]="loading() ? '' : null"
+      [attr.data-disabled]="isEffectivelyDisabled() || loading() ? '' : null"
       [attr.data-variant]="variant()"
       [attr.class]="buttonClass()"
       (click)="handleClick($event)"
     >
       @if (iconPosition() === "start") {
-        @if (isLoading()) {
+        @if (loading()) {
           <svg aria-hidden="true" viewBox="0 0 24 24" class="size-3.5 shrink-0 animate-spin motion-reduce:animate-none">
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
             <path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3" />
@@ -119,7 +119,7 @@ const buttonVariants = /* @__PURE__ */ cva(
       }
       <ng-content />
       @if (iconPosition() === "end") {
-        @if (isLoading()) {
+        @if (loading()) {
           <svg aria-hidden="true" viewBox="0 0 24 24" class="size-3.5 shrink-0 animate-spin motion-reduce:animate-none">
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity="0.25" stroke-width="3" />
             <path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3" />
@@ -128,7 +128,7 @@ const buttonVariants = /* @__PURE__ */ cva(
           <fast-icon [icon]="icon()" />
         }
       }
-      @if (trailingIcon() && !isLoading()) {
+      @if (trailingIcon() && !loading()) {
         <fast-icon [icon]="trailingIcon()" />
       }
     </button>
@@ -138,12 +138,13 @@ export class FastButtonComponent {
   readonly variant = input<ButtonVariant>("primary");
   readonly size = input<ButtonSize>("medium");
   readonly type = input<"button" | "submit" | "reset">("button");
-  readonly disabled = input<boolean>(false);
-  readonly disabledFocusable = input<boolean>(false);
-  readonly isLoading = input<boolean>(false);
-  readonly iconOnly = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly disabledFocusable = input(false, { transform: booleanAttribute });
+  /** Shows a loading spinner and sets `aria-busy="true"` while keeping the button focusable. */
+  readonly loading = input(false, { transform: booleanAttribute });
+  readonly iconOnly = input(false, { transform: booleanAttribute });
   readonly iconPosition = input<"start" | "end">("start");
-  readonly fullWidth = input<boolean>(false);
+  readonly fullWidth = input(false, { transform: booleanAttribute });
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly trailingIcon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly id = input<string | undefined>(undefined);
@@ -158,8 +159,8 @@ export class FastButtonComponent {
   readonly clicked = output<MouseEvent>();
 
   protected readonly isEffectivelyDisabled = computed(() => this.disabled() || this.disabledFocusable());
-  protected readonly nativeDisabled = computed(() => this.disabled() && !this.disabledFocusable() && !this.isLoading());
-  protected readonly ariaDisabled = computed(() => this.isLoading() || this.disabledFocusable());
+  protected readonly nativeDisabled = computed(() => this.disabled() && !this.disabledFocusable() && !this.loading());
+  protected readonly ariaDisabled = computed(() => this.loading() || this.disabledFocusable());
 
   protected readonly buttonClass = computed(() =>
     cn(
@@ -174,7 +175,7 @@ export class FastButtonComponent {
   );
 
   protected handleClick(event: MouseEvent): void {
-    if (this.isEffectivelyDisabled() || this.isLoading()) {
+    if (this.isEffectivelyDisabled() || this.loading()) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;

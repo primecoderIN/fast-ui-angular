@@ -1,5 +1,6 @@
 import { OverlayModule } from "@angular/cdk/overlay";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -122,7 +123,13 @@ let choiceUid = 0;
           (click)="toggle()"
           (blur)="onTriggerBlur()"
           (keydown)="onKeydown($event)"
-          [attr.class]="cn(controlClass(), 'cursor-pointer justify-between data-[popup-open]:border-primary-active')"
+          [attr.class]="
+            cn(
+              controlClass(),
+              'cursor-pointer justify-between data-popup-open:border-primary-active',
+              slotClasses().trigger
+            )
+          "
         >
           <span [attr.class]="cn('min-w-0 flex-1 truncate text-start', !selectedOption() && 'text-fg-tertiary')">
             {{ selectedOption()?.label ?? placeholder() ?? "" }}
@@ -163,7 +170,7 @@ let choiceUid = 0;
             [attr.id]="listboxId"
             [attr.aria-labelledby]="label() ? labelId : null"
             [attr.aria-label]="!label() ? (ariaLabel() ?? 'Options') : null"
-            [attr.class]="cn(popup.popup, 'w-full')"
+            [attr.class]="cn(popup.popup, 'w-full', slotClasses().popup)"
             (keydown)="onKeydown($event)"
           >
             @for (opt of options(); track opt.value; let i = $index) {
@@ -177,7 +184,7 @@ let choiceUid = 0;
                 [attr.data-disabled]="opt.disabled ? '' : null"
                 (mouseenter)="!opt.disabled && highlighted.set(i)"
                 (click)="choose(opt)"
-                [attr.class]="cn(popup.item, 'w-full text-start')"
+                [attr.class]="cn(popup.item, 'w-full text-start', slotClasses().option)"
               >
                 <span [attr.class]="popup.indicator">
                   @if (value() === opt.value) {
@@ -218,24 +225,29 @@ export class FastSelectFieldComponent {
   readonly value = model<string>("");
   readonly options = input<readonly SelectOption[]>([]);
   readonly label = input<string | undefined>(undefined);
-  readonly hideLabel = input<boolean>(false);
+  readonly hideLabel = input(false, { transform: booleanAttribute });
   readonly placeholder = input<string | undefined>(undefined);
   readonly hint = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
   readonly errorMessage = input<string | undefined>(undefined);
-  readonly clearable = input<boolean>(false);
+  readonly clearable = input(false, { transform: booleanAttribute });
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
-  readonly touched = input<boolean>(false);
-  readonly dirty = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  /** Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). */
+  readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
   protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
   protected readonly selectedOption = computed(() => this.options().find((o) => o.value === this.value()));
@@ -251,7 +263,7 @@ export class FastSelectFieldComponent {
   }
 
   private openPopup(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const width = this.triggerBtn()?.nativeElement.getBoundingClientRect().width;
     if (width && width > 0) this.panelMinWidth.set(Math.round(width));
     const opts = this.options();
@@ -270,11 +282,15 @@ export class FastSelectFieldComponent {
     if (!this.open()) return;
     this.open.set(false);
     this.blurred.emit();
+    this.touch.emit();
     if (restore) restoreFocus(this.triggerBtn()?.nativeElement);
   }
 
   protected onTriggerBlur(): void {
-    if (!this.isOpen()) this.blurred.emit();
+    if (!this.isOpen()) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 
   protected onOutsideClick(event: MouseEvent): void {
@@ -406,7 +422,7 @@ export class FastSelectFieldComponent {
           [attr.aria-required]="required() ? 'true' : null"
           [attr.aria-describedby]="describedBy()"
           (change)="onChange($event)"
-          (blur)="blurred.emit()"
+          (blur)="onBlur()"
         />
         <fast-checkbox-box
           className="mt-0.5 peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-page"
@@ -439,7 +455,7 @@ export class FastCheckboxFieldComponent {
   protected readonly hintId = `fast-chk-hint-${this.uid}`;
 
   readonly checked = model<boolean>(false);
-  readonly indeterminate = input<boolean>(false);
+  readonly indeterminate = input(false, { transform: booleanAttribute });
   readonly label = input.required<string>();
   readonly name = input<string | undefined>(undefined);
   readonly size = input<"medium" | "large">("medium");
@@ -447,11 +463,14 @@ export class FastCheckboxFieldComponent {
   readonly hint = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
   readonly errorMessage = input<string | undefined>(undefined);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormCheckboxControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
   protected readonly describedBy = computed(() => {
@@ -461,7 +480,16 @@ export class FastCheckboxFieldComponent {
     return ids.length > 0 ? ids.join(" ") : null;
   });
 
+  protected onBlur(): void {
+    this.blurred.emit();
+    this.touch.emit();
+  }
+
   protected onChange(event: Event): void {
+    if (this.readonly()) {
+      (event.target as HTMLInputElement).checked = this.checked();
+      return;
+    }
     this.checked.set((event.target as HTMLInputElement).checked);
   }
 }
@@ -554,12 +582,15 @@ export class FastCheckboxGroupFieldComponent {
   readonly errorMessage = input<string | undefined>(undefined);
   readonly orientation = input<"vertical" | "horizontal">("vertical");
   readonly layout = input<"vertical" | "horizontal" | undefined>(undefined);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly effectiveLayout = computed(() => this.layout() ?? this.orientation());
   protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
@@ -575,7 +606,7 @@ export class FastCheckboxGroupFieldComponent {
   }
 
   protected toggleOption(opt: CheckboxOption): void {
-    if (this.disabled() || opt.disabled) return;
+    if (this.disabled() || this.readonly() || opt.disabled) return;
     const current = this.value();
     this.value.set(current.includes(opt.value) ? current.filter((v) => v !== opt.value) : [...current, opt.value]);
   }
@@ -583,6 +614,7 @@ export class FastCheckboxGroupFieldComponent {
   protected onFocusOut(event: FocusEvent): void {
     if (!this.groupEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 }
@@ -610,10 +642,15 @@ export class FastCheckboxGroupFieldComponent {
             [attr.for]="switchId"
             [attr.data-disabled]="disabled() ? '' : null"
             [attr.class]="
-              cn('flex cursor-pointer flex-col data-[disabled]:cursor-not-allowed data-[disabled]:text-fg-disabled')
+              cn('flex cursor-pointer flex-col data-disabled:cursor-not-allowed data-disabled:text-fg-disabled')
             "
           >
-            <span class="text-body-sm font-normal text-fg-body">{{ label() }}</span>
+            <span class="text-body-sm font-normal text-fg-body">
+              {{ label() }}
+              @if (required()) {
+                <span aria-hidden="true" class="ms-0.5 text-error-text">*</span>
+              }
+            </span>
             @if (description()) {
               <span class="text-caption text-fg-secondary">{{ description() }}</span>
             }
@@ -626,12 +663,13 @@ export class FastCheckboxGroupFieldComponent {
           [attr.aria-checked]="checked()"
           [attr.aria-label]="hideLabel() ? (ariaLabel() ?? label()) : (ariaLabel() ?? null)"
           [attr.aria-invalid]="isInvalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
           [attr.aria-describedby]="describedBy()"
           [disabled]="disabled()"
           [attr.data-checked]="checked() ? '' : null"
           [attr.data-disabled]="disabled() ? '' : null"
           (click)="toggle()"
-          (blur)="blurred.emit()"
+          (blur)="onBlur()"
           class="relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-pill border border-transparent bg-line transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-subtle data-checked:bg-primary data-checked:disabled:opacity-50"
         >
           <span
@@ -658,16 +696,20 @@ export class FastSwitchFieldComponent {
 
   readonly checked = model<boolean>(false);
   readonly label = input.required<string>();
-  readonly hideLabel = input<boolean>(false);
+  readonly hideLabel = input(false, { transform: booleanAttribute });
   readonly description = input<string | undefined>(undefined);
   readonly hint = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
   readonly errorMessage = input<string | undefined>(undefined);
-  readonly invalid = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormCheckboxControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
   protected readonly describedBy = computed(() => {
@@ -677,8 +719,13 @@ export class FastSwitchFieldComponent {
     return ids.length > 0 ? ids.join(" ") : null;
   });
 
+  protected onBlur(): void {
+    this.blurred.emit();
+    this.touch.emit();
+  }
+
   protected toggle(): void {
-    if (!this.disabled()) this.checked.set(!this.checked());
+    if (!this.disabled() && !this.readonly()) this.checked.set(!this.checked());
   }
 }
 
@@ -775,12 +822,15 @@ export class FastRadioGroupFieldComponent {
   readonly errorMessage = input<string | undefined>(undefined);
   readonly orientation = input<"vertical" | "horizontal">("vertical");
   readonly layout = input<"vertical" | "horizontal" | undefined>(undefined);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly effectiveLayout = computed(() => this.layout() ?? this.orientation());
   protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
@@ -792,12 +842,13 @@ export class FastRadioGroupFieldComponent {
   });
 
   protected select(opt: RadioOption): void {
-    if (!this.disabled() && !opt.disabled) this.value.set(opt.value);
+    if (!this.disabled() && !this.readonly() && !opt.disabled) this.value.set(opt.value);
   }
 
   protected onFocusOut(event: FocusEvent): void {
     if (!this.groupEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 }
@@ -883,16 +934,19 @@ export class FastCardChoiceComponent {
 
   readonly options = input<readonly CardChoiceOption[]>([]);
   readonly value = model<string | string[]>("");
-  readonly multiple = input<boolean>(false);
+  readonly multiple = input(false, { transform: booleanAttribute });
   readonly columns = input<1 | 2 | 3>(1);
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly gridClass = computed(() =>
     cn(
@@ -921,7 +975,7 @@ export class FastCardChoiceComponent {
   }
 
   protected toggle(opt: CardChoiceOption): void {
-    if (this.disabled() || opt.disabled) return;
+    if (this.disabled() || this.readonly() || opt.disabled) return;
     if (this.multiple()) {
       const arr = Array.isArray(this.value()) ? (this.value() as string[]) : [];
       this.value.set(arr.includes(opt.value) ? arr.filter((v) => v !== opt.value) : [...arr, opt.value]);
@@ -952,6 +1006,7 @@ export class FastCardChoiceComponent {
   protected onFocusOut(event: FocusEvent): void {
     if (!this.groupEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 }
@@ -1123,7 +1178,7 @@ export class FastPhoneFieldComponent {
   readonly defaultCountry = input<string>("+1");
   readonly maxDigits = input<number>(13);
   readonly label = input<string | undefined>(undefined);
-  readonly hideLabel = input<boolean>(false);
+  readonly hideLabel = input(false, { transform: booleanAttribute });
   readonly name = input<string | undefined>(undefined);
   readonly placeholder = input<string | undefined>(undefined);
   readonly hint = input<string | undefined>(undefined);
@@ -1131,9 +1186,10 @@ export class FastPhoneFieldComponent {
   readonly errorMessage = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
   readonly labels = input<PhoneFieldLabels>({
     countryCode: "Country calling code",
     phoneNumber: "Phone number",
@@ -1141,6 +1197,8 @@ export class FastPhoneFieldComponent {
   });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
@@ -1182,7 +1240,7 @@ export class FastPhoneFieldComponent {
   });
 
   protected toggleCountry(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const next = !this.countryOpen();
     this.countryQuery.set("");
     this.countryOpen.set(next);
@@ -1216,6 +1274,10 @@ export class FastPhoneFieldComponent {
   }
 
   protected onDigitsInput(event: Event): void {
+    if (this.readonly()) {
+      (event.target as HTMLInputElement).value = this.parts().digits;
+      return;
+    }
     const inputEl = event.target as HTMLInputElement;
     const digits = inputEl.value.replace(/\D/g, "").slice(0, this.maxDigits());
     if (inputEl.value !== digits) inputEl.value = digits;
@@ -1240,6 +1302,7 @@ export class FastPhoneFieldComponent {
     if (this.countryOpen()) return;
     if (!this.boxEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 }

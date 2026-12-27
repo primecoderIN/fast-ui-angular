@@ -1,6 +1,7 @@
 import { isPlatformBrowser } from "@angular/common";
 import {
   AfterViewInit,
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   effect,
@@ -118,7 +119,7 @@ const htmlOf = (editor: Editor): string => (editor.isEmpty ? "" : editor.getHTML
       [attr.data-disabled]="disabled() ? '' : null"
       [attr.class]="
         cn(
-          'overflow-hidden rounded-md border border-line bg-surface text-fg transition-[border-color,box-shadow] duration-150 ease-standard focus-within:border-primary-active focus-within:ring-3 focus-within:ring-primary/12 data-[disabled]:bg-subtle data-[disabled]:text-fg-secondary data-[invalid]:border-error-solid data-[invalid]:ring-3 data-[invalid]:ring-error-solid/8',
+          'overflow-hidden rounded-md border border-line bg-surface text-fg transition-[border-color,box-shadow] duration-150 ease-standard focus-within:border-primary-active focus-within:ring-3 focus-within:ring-primary/12 data-disabled:bg-subtle data-disabled:text-fg-secondary data-invalid:border-error-solid data-invalid:ring-3 data-invalid:ring-error-solid/8',
           className()
         )
       "
@@ -247,9 +248,10 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
   private editor: Editor | null = null;
 
   readonly value = model<string>("");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly minHeight = input<number>(160);
   readonly labels = input<RichTextEditorLabels>(ENGLISH_EDITOR_LABELS);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -258,6 +260,8 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
   readonly className = input<string>("");
 
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly linkOpen = signal<boolean>(false);
   protected readonly linkAddress = signal<string>("");
@@ -283,9 +287,9 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
       }
     });
     effect(() => {
-      const isDisabled = this.disabled();
-      this.editor?.setEditable(!isDisabled);
-      if (isDisabled && untracked(() => this.linkOpen())) this.linkOpen.set(false);
+      const locked = this.disabled() || this.readonly();
+      this.editor?.setEditable(!locked);
+      if (locked && untracked(() => this.linkOpen())) this.linkOpen.set(false);
     });
     effect(() => {
       const attrs = this.buildEditorAttributes();
@@ -307,6 +311,7 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
     if (this.invalid()) attrs["aria-invalid"] = "true";
     if (this.required()) attrs["aria-required"] = "true";
     if (this.disabled()) attrs["aria-disabled"] = "true";
+    if (this.readonly()) attrs["aria-readonly"] = "true";
     return attrs;
   }
 
@@ -331,7 +336,7 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
       element: host,
       extensions: [getEditorKit(), linkShortcutExt],
       content: this.value(),
-      editable: !this.disabled(),
+      editable: !this.disabled() && !this.readonly(),
       ...(nonce ? { injectNonce: nonce } : {}),
       editorProps: { attributes: this.buildEditorAttributes() },
       onUpdate: ({ editor }) => {
@@ -340,7 +345,10 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
       },
       onSelectionUpdate: () => this.syncMarks(),
       onTransaction: () => this.syncMarks(),
-      onBlur: () => this.blurred.emit(),
+      onBlur: () => {
+        this.blurred.emit();
+        this.touch.emit();
+      },
     });
     this.syncMarks();
   }

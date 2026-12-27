@@ -1,5 +1,6 @@
 import { isPlatformBrowser, NgTemplateOutlet } from "@angular/common";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -131,7 +132,7 @@ let dataDisplayUid = 0;
               (click)="selectSingle(item)"
               [attr.class]="
                 cn(
-                  'flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent text-start outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset data-[checked]:bg-primary-light disabled:cursor-not-allowed disabled:opacity-48',
+                  'flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent text-start outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset data-checked:bg-primary-light disabled:cursor-not-allowed disabled:opacity-48',
                   dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5'
                 )
               "
@@ -770,7 +771,7 @@ const SLIDE_BASIS: Record<1 | 2 | 3, string> = {
                 >
                   <span
                     aria-hidden="true"
-                    class="size-2 rounded-full bg-line-strong transition-colors group-aria-[current=true]/dot:bg-primary"
+                    class="size-2 rounded-full bg-line-strong transition-colors group-aria-current/dot:bg-primary"
                   ></span>
                 </button>
               }
@@ -1079,8 +1080,11 @@ export class FastTransferListComponent {
 
   readonly items = input<readonly TransferListItem[]>([]);
   readonly value = model<string[]>([]);
-  readonly searchable = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly searchable = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly listHeight = input<number>(240);
   readonly labels = input<TransferListLabels>({
     available: "Available",
@@ -1096,6 +1100,9 @@ export class FastTransferListComponent {
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
+  readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly chosenHeading = computed(() => this.labels().chosen ?? this.labels().selected ?? "Selected");
 

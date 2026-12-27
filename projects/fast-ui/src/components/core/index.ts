@@ -16,6 +16,7 @@ export {
 
 export {
   FastAccordionComponent,
+  FastAccordionItemComponent,
   FastAppShellComponent,
   FastAspectRatioComponent,
   FastCollapsibleComponent,

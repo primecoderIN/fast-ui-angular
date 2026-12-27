@@ -330,7 +330,7 @@ export class FastHoverPopoverComponent {
           <fast-button
             [variant]="isDanger() ? 'destructive' : 'primary'"
             size="small"
-            [isLoading]="isBusy()"
+            [loading]="isBusy()"
             (clicked)="confirm()"
           >
             {{ confirmLabel() }}

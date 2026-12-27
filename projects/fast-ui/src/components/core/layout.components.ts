@@ -1,9 +1,11 @@
 import { A11yModule } from "@angular/cdk/a11y";
 import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from "@angular/common";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChildren,
   DestroyRef,
   effect,
   ElementRef,
@@ -12,8 +14,8 @@ import {
   model,
   PLATFORM_ID,
   signal,
+  TemplateRef,
   viewChild,
-  type TemplateRef,
 } from "@angular/core";
 import { ChevronDown, ChevronRight, Menu, X } from "lucide";
 import { dividerRange, normalizeSizes, reconcileSizes, resizeSizes, sameIds } from "../../helpers/panel-sizes";
@@ -350,8 +352,27 @@ export class FastAspectRatioComponent {
 }
 
 /**
+ * Declarative child accordion section projected inside `<fast-accordion>`.
+ * Use alongside or instead of `[items]` when accordion bodies contain rich Angular templates.
+ */
+@Component({
+  selector: "fast-accordion-item",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ng-template><ng-content /></ng-template>`,
+})
+export class FastAccordionItemComponent {
+  readonly id = input.required<string>();
+  readonly title = input.required<string>();
+  readonly disabled = input(false, { transform: booleanAttribute });
+
+  /** Projected panel template rendered by parent `FastAccordionComponent` when expanded. */
+  readonly contentTemplate = viewChild.required(TemplateRef);
+}
+
+/**
  * Expandable/collapsible accordion supporting single or multiple open sections, smooth height transitions,
  * unique ARIA IDs, heading levels, and ArrowUp/ArrowDown/Home/End keyboard navigation.
+ * Accepts either data-driven `[items]` or declarative `<fast-accordion-item>` children.
  */
 @Component({
   selector: "fast-accordion",
@@ -371,7 +392,7 @@ export class FastAspectRatioComponent {
       "
       (keydown)="onKeydown($event)"
     >
-      @for (item of items(); track item.id; let i = $index) {
+      @for (item of resolvedItems(); track item.id; let i = $index) {
         <div>
           <div role="heading" [attr.aria-level]="headingLevel()" class="m-0">
             <button
@@ -438,14 +459,28 @@ export class FastAccordionComponent {
   protected readonly chevronDown = ChevronDown;
   private readonly uid = ++nextLayoutUid;
   private readonly rootEl = viewChild<ElementRef<HTMLDivElement>>("rootEl");
+  private readonly projectedItems = contentChildren(FastAccordionItemComponent);
 
   readonly items = input<readonly AccordionItem[]>([]);
   readonly value = model<string[]>([]);
-  readonly multiple = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly multiple = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly headingLevel = input<2 | 3 | 4 | 5 | 6>(3);
   readonly variant = input<"flush" | "bordered">("flush");
   readonly className = input<string>("");
+
+  protected readonly resolvedItems = computed<readonly AccordionItem[]>(() => {
+    const projected = this.projectedItems().map<AccordionItem>((item) => ({
+      id: item.id(),
+      title: item.title(),
+      disabled: item.disabled(),
+      contentTemplate: item.contentTemplate(),
+    }));
+    const fromInput = this.items();
+    if (projected.length === 0) return fromInput;
+    if (fromInput.length === 0) return projected;
+    return [...fromInput, ...projected];
+  });
 
   protected triggerId(index: number): string {
     return `fast-acc-${this.uid}-t-${index}`;

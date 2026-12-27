@@ -1,6 +1,7 @@
 import { OverlayModule } from "@angular/cdk/overlay";
 import { isPlatformBrowser } from "@angular/common";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -635,6 +636,12 @@ export class FastCalendarComponent {
   }
 }
 
+/** Named quick-select date range preset displayed beside the range calendar (e.g. `"Last 7 days"`). */
+export interface DateRangePreset {
+  label: string;
+  range: DateRangeValue;
+}
+
 /** Popover trigger + `FastCalendarComponent` for choosing a `{ start, end }` date range, portaled via CDK Overlay. */
 @Component({
   selector: "fast-date-range-picker",
@@ -653,6 +660,8 @@ export class FastCalendarComponent {
         [attr.aria-label]="ariaLabelledBy() ? null : computedAriaLabel()"
         [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
         [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
         [attr.aria-expanded]="isOpen()"
         [attr.aria-haspopup]="'dialog'"
         [attr.data-popup-open]="isOpen() ? '' : null"
@@ -663,7 +672,7 @@ export class FastCalendarComponent {
         [attr.class]="
           cn(
             fieldControl({ size: size() }),
-            'cursor-pointer justify-between data-[popup-open]:border-primary-active',
+            'cursor-pointer justify-between data-popup-open:border-primary-active',
             className()
           )
         "
@@ -697,8 +706,23 @@ export class FastCalendarComponent {
           #popupEl
           role="dialog"
           [attr.aria-label]="labels().chooseRange"
-          [attr.class]="cn(popup.popup, 'overflow-x-hidden p-0')"
+          [attr.class]="cn(popup.popup, 'flex flex-col overflow-x-hidden p-0 sm:flex-row')"
         >
+          @if (presets().length > 0) {
+            <div
+              class="flex shrink-0 flex-wrap gap-1 border-b border-line p-2 sm:w-40 sm:flex-col sm:border-e sm:border-b-0"
+            >
+              @for (preset of presets(); track preset.label) {
+                <button
+                  type="button"
+                  (click)="applyPreset(preset)"
+                  [attr.class]="cn(popup.item, 'w-auto text-start text-caption sm:w-full')"
+                >
+                  {{ preset.label }}
+                </button>
+              }
+            </div>
+          }
           <fast-calendar
             mode="range"
             [value]="value()"
@@ -729,13 +753,17 @@ export class FastDateRangePickerComponent {
   readonly value = model<DateRangeValue>({ start: "", end: "" });
   readonly min = input<string | undefined>(undefined);
   readonly max = input<string | undefined>(undefined);
+  /** Optional quick-select presets shown alongside the calendar (e.g. `"Last 7 days"`). */
+  readonly presets = input<readonly DateRangePreset[]>([]);
   readonly placeholder = input<string | undefined>(undefined);
   readonly labels = input<DateRangePickerLabels>(ENGLISH_RANGE_LABELS);
   readonly localeInput = input<Locale | undefined>(undefined, { alias: "locale" });
   protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.theme.locale() ?? enUS);
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly icon = input<FastIconNode | FastIconName | undefined>(undefined);
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -743,8 +771,10 @@ export class FastDateRangePickerComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
 
   protected readonly displayText = computed(() => {
     const v = this.value();
@@ -762,13 +792,14 @@ export class FastDateRangePickerComponent {
   );
 
   protected toggle(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const next = !this.open();
     this.open.set(next);
     if (next) {
       focusSoon(() => this.popupEl()?.nativeElement.querySelector<HTMLElement>("[data-focus-target]"));
     } else {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 
@@ -776,11 +807,21 @@ export class FastDateRangePickerComponent {
     if (!this.open()) return;
     this.open.set(false);
     this.blurred.emit();
+    this.touch.emit();
     if (restore) restoreFocus(this.triggerBtn()?.nativeElement);
   }
 
   protected onTriggerBlur(): void {
-    if (!this.isOpen()) this.blurred.emit();
+    if (!this.isOpen()) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
+  }
+
+  protected applyPreset(preset: DateRangePreset): void {
+    if (this.disabled() || this.readonly()) return;
+    this.value.set({ start: preset.range.start, end: preset.range.end });
+    this.close(true);
   }
 
   protected onOutsideClick(event: MouseEvent): void {
@@ -834,7 +875,7 @@ export class FastDateRangePickerComponent {
         [attr.class]="
           cn(
             fieldControl({ size: size() }),
-            'cursor-pointer justify-between data-[popup-open]:border-primary-active',
+            'cursor-pointer justify-between data-popup-open:border-primary-active',
             className()
           )
         "
@@ -953,12 +994,12 @@ export class FastDateTimePickerComponent {
 
   readonly value = model<string>("");
   readonly mode = input<PickerKind>("date");
-  readonly showSeconds = input<boolean>(false);
+  readonly showSeconds = input(false, { transform: booleanAttribute });
   readonly min = input<string | undefined>(undefined);
   readonly max = input<string | undefined>(undefined);
   readonly defaultTime = input<string | undefined>(undefined);
-  readonly clearable = input<boolean>(false);
-  readonly showNow = input<boolean>(true);
+  readonly clearable = input(false, { transform: booleanAttribute });
+  readonly showNow = input(true, { transform: booleanAttribute });
   readonly display = input<"full" | "dayMonth">("full");
   readonly placeholder = input<string | undefined>(undefined);
   readonly labelsInput = input<DateTimePickerLabels | undefined>(undefined, { alias: "labels" });
@@ -969,8 +1010,10 @@ export class FastDateTimePickerComponent {
     ...this.labelsInput(),
   }));
   protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.theme.locale() ?? enUS);
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly size = input<FieldSize>("medium");
   readonly icon = input<FastIconNode | FastIconName | undefined>(undefined);
   readonly id = input<string | undefined>(undefined);
@@ -979,8 +1022,10 @@ export class FastDateTimePickerComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
   protected readonly withSeconds = computed(() => this.showSeconds() && this.mode() !== "date");
   protected readonly bounds = computed(() => readBounds(this.min(), this.max(), this.mode()));
   protected readonly parts = computed(() => readPickerValue(this.value(), this.mode()));
@@ -1012,7 +1057,7 @@ export class FastDateTimePickerComponent {
   });
 
   protected toggle(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const next = !this.open();
     if (next) {
       this.openedFallback.set(roundTime(timeOrNow(this.defaultTime()), this.withSeconds()));
@@ -1022,6 +1067,7 @@ export class FastDateTimePickerComponent {
       focusSoon(() => this.popupEl()?.nativeElement.querySelector<HTMLElement>("[data-initial-focus]"));
     } else {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 
@@ -1029,11 +1075,15 @@ export class FastDateTimePickerComponent {
     if (!this.open()) return;
     this.open.set(false);
     this.blurred.emit();
+    this.touch.emit();
     if (restore) restoreFocus(this.triggerBtn()?.nativeElement);
   }
 
   protected onTriggerBlur(): void {
-    if (!this.isOpen()) this.blurred.emit();
+    if (!this.isOpen()) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 
   protected onOutsideClick(event: MouseEvent): void {
@@ -1206,15 +1256,16 @@ export class FastDateInputComponent {
   readonly order = input<DateOrder>("dmy");
   readonly min = input<string | undefined>(undefined);
   readonly max = input<string | undefined>(undefined);
-  readonly showCalendar = input<boolean>(true);
-  readonly clearable = input<boolean>(false);
+  readonly showCalendar = input(true, { transform: booleanAttribute });
+  readonly clearable = input(false, { transform: booleanAttribute });
   readonly labels = input<DateInputLabels>(ENGLISH_DATE_INPUT_LABELS);
   readonly localeInput = input<Locale | undefined>(undefined, { alias: "locale" });
   private readonly themeForLocale = inject(FastUiThemeService);
   protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.themeForLocale.locale() ?? enUS);
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly size = input<FieldSize>("medium");
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -1222,9 +1273,11 @@ export class FastDateInputComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly open = signal(false);
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
 
   private readonly draft = signal<DateSegments>({ day: null, month: null, year: null });
   private lastSynced = "";
@@ -1547,15 +1600,16 @@ export class FastTimeInputComponent {
 
   readonly value = model<string>("");
   readonly hourCycle = input<TimeHourCycle>(24);
-  readonly showSeconds = input<boolean>(false);
+  readonly showSeconds = input(false, { transform: booleanAttribute });
   readonly min = input<string | undefined>(undefined);
   readonly max = input<string | undefined>(undefined);
-  readonly showSliders = input<boolean>(true);
-  readonly clearable = input<boolean>(false);
+  readonly showSliders = input(true, { transform: booleanAttribute });
+  readonly clearable = input(false, { transform: booleanAttribute });
   readonly labels = input<TimeInputLabels>(ENGLISH_TIME_INPUT_LABELS);
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly size = input<FieldSize>("medium");
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -1563,9 +1617,11 @@ export class FastTimeInputComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly open = signal(false);
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
 
   private readonly draft = signal<TimeSegments>({ hour: null, minute: null, second: null, period: "am" });
   private lastSynced = "";
@@ -1930,9 +1986,15 @@ export class FastMonthPickerComponent {
   private readonly themeForMonth = inject(FastUiThemeService);
   protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.themeForMonth.locale() ?? enUS);
   readonly labels = input<MonthPickerLabels>(ENGLISH_MONTH_PICKER_LABELS);
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
+  readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   private readonly movedYear = signal<number | null>(null);
   private readonly movedIndex = signal<number | null>(null);
@@ -2128,9 +2190,15 @@ export class FastYearPickerComponent {
   readonly max = input<number | undefined>(undefined);
   readonly defaultYear = input<number | undefined>(undefined);
   readonly labels = input<YearPickerLabels>(ENGLISH_YEAR_PICKER_LABELS);
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
+  readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   private readonly movedDecade = signal<number | null>(null);
   private readonly movedYear = signal<number | null>(null);

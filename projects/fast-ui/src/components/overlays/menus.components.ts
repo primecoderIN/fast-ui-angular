@@ -255,7 +255,7 @@ export class FastMenuItemComponent {
       [attr.class]="
         cn(
           popup.item,
-          'w-full justify-between text-start data-[checked]:bg-primary-light data-[checked]:text-primary-text',
+          'w-full justify-between text-start data-checked:bg-primary-light data-checked:text-primary-text',
           isLarge() && 'min-h-10 text-body-lg',
           className()
         )
@@ -334,7 +334,7 @@ export class FastMenuRadioGroupComponent {
       [attr.class]="
         cn(
           popup.item,
-          'w-full justify-between text-start data-[checked]:bg-primary-light data-[checked]:text-primary-text',
+          'w-full justify-between text-start data-checked:bg-primary-light data-checked:text-primary-text',
           isLarge() && 'min-h-10 text-body-lg',
           className()
         )
@@ -431,7 +431,7 @@ export class FastMenuSeparatorComponent {
       [attr.class]="
         cn(
           popup.item,
-          'w-full justify-between text-start data-[popup-open]:bg-primary-light data-[popup-open]:text-primary-text',
+          'w-full justify-between text-start data-popup-open:bg-primary-light data-popup-open:text-primary-text',
           className()
         )
       "

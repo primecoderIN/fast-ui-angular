@@ -1,5 +1,6 @@
 import { OverlayModule } from "@angular/cdk/overlay";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -98,7 +99,7 @@ let advUid = 0;
         [attr.data-invalid]="invalid() ? '' : null"
         [attr.data-disabled]="disabled() ? '' : null"
         [attr.data-popup-open]="isOpen() ? '' : null"
-        [attr.class]="cn(fieldControl({ size: size() }), 'data-[popup-open]:border-primary-active', className())"
+        [attr.class]="cn(fieldControl({ size: size() }), 'data-popup-open:border-primary-active', className())"
       >
         <input
           #inputEl
@@ -214,17 +215,20 @@ export class FastComboboxComponent {
   readonly emptyText = input<string>("No matches");
   readonly resultsLabel = input<((count: number) => string) | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
   protected readonly selectedLabel = computed(() => this.options().find((o) => o.value === this.value())?.label ?? "");
   protected readonly filtered = computed(() => {
     const q = (this.query() ?? "").trim().toLowerCase();
@@ -331,6 +335,7 @@ export class FastComboboxComponent {
     if (this.popupEl()?.nativeElement.contains(next)) return;
     this.close();
     this.blurred.emit();
+    this.touch.emit();
   }
 
   protected onOutsideClick(event: MouseEvent): void {
@@ -338,6 +343,7 @@ export class FastComboboxComponent {
     if (this.inputEl()?.nativeElement.parentElement?.contains(target)) return;
     this.close();
     this.blurred.emit();
+    this.touch.emit();
   }
 }
 
@@ -441,15 +447,18 @@ export class FastAutocompleteComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly noMatchesLabel = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly filtered = computed(() => {
     const q = this.value().trim().toLowerCase();
@@ -509,12 +518,14 @@ export class FastAutocompleteComponent {
     if (this.popupEl()?.nativeElement.contains(event.relatedTarget as Node | null)) return;
     this.open.set(false);
     this.blurred.emit();
+    this.touch.emit();
   }
 
   protected onOutsideClick(event: MouseEvent): void {
     if (this.inputEl()?.nativeElement.parentElement?.contains(event.target as Node)) return;
     this.open.set(false);
     this.blurred.emit();
+    this.touch.emit();
   }
 }
 
@@ -653,15 +664,18 @@ export class FastMultiSelectComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly labels = input<MultiSelectLabels>({ empty: "No matches", removeItem: "Remove" });
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly isOpen = computed(() => this.open() && !this.disabled());
   protected readonly filtered = computed(() => {
@@ -842,15 +856,18 @@ export class FastTagsInputComponent {
   readonly isValidTag = input<((tag: string) => boolean) | undefined>(undefined);
   readonly labels = input<TagsInputLabels>({ removeTag: "Remove" });
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected removeLabelFor(tag: string): string {
     const rm = this.labels().removeTag;
@@ -888,6 +905,7 @@ export class FastTagsInputComponent {
   protected onBlur(): void {
     if (this.draft().trim() !== "") this.commitMany([this.draft()]);
     this.blurred.emit();
+    this.touch.emit();
   }
 
   protected removeAt(index: number): void {
@@ -935,6 +953,8 @@ export class FastTagsInputComponent {
         "
         [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
         [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
         [attr.aria-expanded]="isOpen()"
         aria-haspopup="listbox"
         [attr.data-popup-open]="isOpen() ? '' : null"
@@ -945,7 +965,7 @@ export class FastTagsInputComponent {
         [attr.class]="
           cn(
             fieldControl({ size: size() }),
-            'cursor-pointer justify-between data-[popup-open]:border-primary-active',
+            'cursor-pointer justify-between data-popup-open:border-primary-active',
             className()
           )
         "
@@ -1062,16 +1082,20 @@ export class FastTreeSelectComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly emptyText = input<string>("No matches");
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
 
   protected readonly selectedLabel = computed(() => {
     const target = this.value();
@@ -1138,11 +1162,15 @@ export class FastTreeSelectComponent {
     this.open.set(false);
     this.query.set("");
     this.blurred.emit();
+    this.touch.emit();
     if (restore) restoreFocus(this.triggerBtn()?.nativeElement);
   }
 
   protected onTriggerBlur(): void {
-    if (!this.isOpen()) this.blurred.emit();
+    if (!this.isOpen()) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 
   protected onOutsideClick(event: MouseEvent): void {
@@ -1205,6 +1233,8 @@ export class FastTreeSelectComponent {
         "
         [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
         [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
         [attr.aria-expanded]="isOpen()"
         aria-haspopup="dialog"
         [attr.data-popup-open]="isOpen() ? '' : null"
@@ -1215,7 +1245,7 @@ export class FastTreeSelectComponent {
         [attr.class]="
           cn(
             fieldControl({ size: size() }),
-            'cursor-pointer justify-between data-[popup-open]:border-primary-active',
+            'cursor-pointer justify-between data-popup-open:border-primary-active',
             className()
           )
         "
@@ -1312,16 +1342,20 @@ export class FastCascaderComponent {
   readonly separator = input<string>(" / ");
   readonly labels = input<CascaderLabels>({ empty: "No options" });
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
   protected readonly effectivePath = computed(() => (this.activePath().length > 0 ? this.activePath() : this.value()));
 
   protected readonly columns = computed<readonly (readonly CascaderOption[])[]>(() => {
@@ -1371,11 +1405,15 @@ export class FastCascaderComponent {
     this.open.set(false);
     this.activePath.set([]);
     this.blurred.emit();
+    this.touch.emit();
     if (restore) restoreFocus(this.triggerBtn()?.nativeElement);
   }
 
   protected onTriggerBlur(): void {
-    if (!this.isOpen()) this.blurred.emit();
+    if (!this.isOpen()) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 
   protected onOutsideClick(event: MouseEvent): void {
@@ -1474,6 +1512,8 @@ export class FastCascaderComponent {
         [attr.aria-label]="ariaLabel() ?? labels().dropzone"
         [attr.aria-labelledby]="ariaLabelledBy() ?? null"
         [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
         [attr.data-dragging]="dragging() ? '' : null"
         [attr.data-invalid]="invalid() ? '' : null"
         [attr.data-disabled]="disabled() ? '' : null"
@@ -1561,14 +1601,16 @@ export class FastFileUploadComponent {
 
   readonly files = model<File[]>([]);
   readonly accept = input<string | undefined>(undefined);
-  readonly multiple = input<boolean>(true);
+  readonly multiple = input(true, { transform: booleanAttribute });
   readonly maxSizeBytes = input<number | undefined>(undefined);
   readonly maxFiles = input<number | undefined>(undefined);
   readonly statuses = input<ReadonlyMap<File, FileUploadStatus> | undefined>(undefined);
   readonly description = input<string | undefined>(undefined);
   readonly locale = input<string | undefined>(undefined);
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly name = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -1583,6 +1625,8 @@ export class FastFileUploadComponent {
 
   readonly rejected = output<FileUploadRejection[]>();
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms touch signal emitted on file change. */
+  readonly touch = output<void>();
 
   protected statusFor(file: File): FileUploadStatus | undefined {
     return this.statuses()?.get(file);
@@ -1642,6 +1686,7 @@ export class FastFileUploadComponent {
     this.files.set(result.files);
     if (result.rejected.length > 0) this.rejected.emit(result.rejected);
     this.blurred.emit();
+    this.touch.emit();
   }
 }
 
@@ -1746,9 +1791,10 @@ export class FastMentionsInputComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly rows = input<number>(4);
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
@@ -1757,6 +1803,8 @@ export class FastMentionsInputComponent {
 
   readonly mentioned = output<MentionSuggestion>();
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly filtered = computed(() => {
     const m = this.activeMention();
@@ -1861,6 +1909,7 @@ export class FastMentionsInputComponent {
     if (this.popupEl()?.nativeElement.contains(event.relatedTarget as Node | null)) return;
     this.activeMention.set(null);
     this.blurred.emit();
+    this.touch.emit();
   }
 
   protected onOutsideClick(event: MouseEvent): void {

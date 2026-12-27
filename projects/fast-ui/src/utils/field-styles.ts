@@ -39,7 +39,7 @@ export const fieldControl = /* @__PURE__ */ cva(
     "data-invalid:border-error-solid data-invalid:ring-3 data-invalid:ring-error-solid/8",
     "data-invalid:focus-within:border-error-solid data-invalid:focus-within:ring-error-solid/20",
     "data-disabled:cursor-not-allowed data-disabled:bg-subtle data-disabled:text-fg-secondary",
-    "[&>svg]:size-4.25 [&>svg]:text-fg-tertiary data-[disabled]:[&>svg]:text-fg-disabled",
+    "[&>svg]:size-4.25 [&>svg]:text-fg-tertiary data-disabled:[&>svg]:text-fg-disabled",
   ],
   {
     variants: {

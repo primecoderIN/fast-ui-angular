@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -324,7 +325,7 @@ const BADGE_DOT: Record<StatusTone, string> = {
   reserved: "bg-reserved-solid ring-3 ring-reserved-solid/15",
 };
 
-/** Status pill with halo semantic colour dot and accessible label. */
+/** Status pill with halo semantic colour dot; accepts either `[label]` or projected `<ng-content />`. */
 @Component({
   selector: "fast-status-badge",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -334,7 +335,11 @@ const BADGE_DOT: Record<StatusTone, string> = {
       @if (dot()) {
         <span aria-hidden="true" [attr.class]="cn('size-1.75 shrink-0 rounded-full', dotClass())"></span>
       }
-      <span>{{ label() }}</span>
+      @if (label()) {
+        <span>{{ label() }}</span>
+      } @else {
+        <ng-content />
+      }
     </span>
   `,
 })
@@ -342,8 +347,9 @@ export class FastStatusBadgeComponent {
   protected readonly cn = cn;
 
   readonly tone = input<StatusTone>("neutral");
-  readonly label = input.required<string>();
-  readonly dot = input<boolean>(true);
+  /** Optional text label; omit to project content directly via `<fast-status-badge>Active</fast-status-badge>`. */
+  readonly label = input<string | undefined>(undefined);
+  readonly dot = input(true, { transform: booleanAttribute });
   readonly size = input<"small" | "medium">("medium");
   readonly className = input<string>("");
 

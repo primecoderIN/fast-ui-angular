@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from "@angular/core";
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from "@angular/core";
 import { NgControl, type AbstractControl, type ControlValueAccessor } from "@angular/forms";
 import {
   FastFieldFrameComponent,
@@ -47,6 +56,7 @@ let editorFieldUid = 0;
       <fast-rich-text-editor
         [value]="currentValue()"
         [disabled]="isDisabled()"
+        [readonly]="readonly()"
         [invalid]="isInvalid()"
         [required]="required()"
         [minHeight]="minHeight()"
@@ -70,13 +80,14 @@ export class FastFormRichTextFieldComponent implements ControlValueAccessor {
 
   readonly control = input<AbstractControl<string | null> | null | undefined>(undefined);
   readonly label = input<string | undefined>(undefined);
-  readonly hideLabel = input<boolean>(false);
+  readonly hideLabel = input(false, { transform: booleanAttribute });
   readonly hint = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((message: string) => string) | undefined>(undefined);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
   readonly minHeight = input<number>(160);

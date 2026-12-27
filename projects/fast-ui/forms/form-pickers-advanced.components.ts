@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import type { AbstractControl } from "@angular/forms";
 import {
   FastAutocompleteComponent,
@@ -19,6 +19,7 @@ import {
   type CascaderOption,
   type ComboboxOption,
   type DateOrder,
+  type DateRangePreset,
   type DateRangeValue,
   type FieldOrientation,
   type FieldSize,
@@ -60,6 +61,7 @@ import { bindFormControl, buildDescribedBy } from "./form-control-bridge";
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event)"
@@ -75,8 +77,8 @@ export class FastFormColorFieldComponent {
   readonly hideLabel = input<boolean>(false);
   readonly hint = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -128,6 +130,7 @@ export class FastFormColorFieldComponent {
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event); bound.touch()"
@@ -146,8 +149,8 @@ export class FastFormComboboxFieldComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -199,6 +202,7 @@ export class FastFormComboboxFieldComponent {
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event)"
@@ -217,8 +221,8 @@ export class FastFormAutocompleteFieldComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -270,6 +274,7 @@ export class FastFormAutocompleteFieldComponent {
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event); bound.touch()"
@@ -288,8 +293,8 @@ export class FastFormMultiSelectFieldComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -347,6 +352,7 @@ export class FastFormMultiSelectFieldComponent {
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event); bound.touch()"
@@ -365,8 +371,8 @@ export class FastFormTagsInputFieldComponent {
   readonly maxTags = input<number | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -449,8 +455,8 @@ export class FastFormDateInputFieldComponent {
   readonly successMessage = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -529,8 +535,8 @@ export class FastFormTimeInputFieldComponent {
   readonly successMessage = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -589,6 +595,7 @@ export class FastFormTimeInputFieldComponent {
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event)"
@@ -614,8 +621,8 @@ export class FastFormDateTimeFieldComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -663,11 +670,13 @@ export class FastFormDateTimeFieldComponent {
       <fast-date-range-picker
         [min]="min()"
         [max]="max()"
+        [presets]="presets()"
         [placeholder]="placeholder()"
         [size]="size()"
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event)"
@@ -680,6 +689,7 @@ export class FastFormDateRangeFieldComponent {
   readonly control = input<AbstractControl<DateRangeValue> | null | undefined>(undefined);
   readonly min = input<string | undefined>(undefined);
   readonly max = input<string | undefined>(undefined);
+  readonly presets = input<readonly DateRangePreset[]>([]);
   readonly label = input<string | undefined>(undefined);
   readonly hideLabel = input<boolean>(false);
   readonly hint = input<string | undefined>(undefined);
@@ -687,8 +697,8 @@ export class FastFormDateRangeFieldComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -746,6 +756,7 @@ export class FastFormDateRangeFieldComponent {
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event); bound.touch()"
@@ -764,8 +775,8 @@ export class FastFormTreeSelectFieldComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -817,6 +828,7 @@ export class FastFormTreeSelectFieldComponent {
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event); bound.touch()"
@@ -835,8 +847,8 @@ export class FastFormCascaderFieldComponent {
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -893,6 +905,7 @@ export class FastFormCascaderFieldComponent {
         [files]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (filesChange)="bound.write($event); bound.touch()"
@@ -911,8 +924,8 @@ export class FastFormFileUploadFieldComponent {
   readonly hideLabel = input<boolean>(false);
   readonly hint = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -967,6 +980,8 @@ export class FastFormFileUploadFieldComponent {
         [labels]="labels()"
         [value]="bound.value()"
         [disabled]="bound.disabled()"
+        [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event); bound.touch()"
@@ -992,8 +1007,8 @@ export class FastFormTransferListFieldComponent {
   readonly hideLabel = input<boolean>(false);
   readonly hint = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");
@@ -1051,6 +1066,7 @@ export class FastFormTransferListFieldComponent {
         [value]="bound.value()"
         [disabled]="bound.disabled()"
         [invalid]="bound.invalid()"
+        [required]="required()"
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event)"
@@ -1069,8 +1085,8 @@ export class FastFormMentionsFieldComponent {
   readonly hideLabel = input<boolean>(false);
   readonly hint = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly errorMessage = input<string | undefined>(undefined);
   readonly formatError = input<((msg: string) => string) | undefined>(undefined);
   readonly className = input<string>("");

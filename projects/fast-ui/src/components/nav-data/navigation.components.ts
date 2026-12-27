@@ -1,9 +1,11 @@
 import { OverlayModule } from "@angular/cdk/overlay";
-import { isPlatformBrowser } from "@angular/common";
+import { NgTemplateOutlet, isPlatformBrowser } from "@angular/common";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChildren,
   DestroyRef,
   effect,
   ElementRef,
@@ -15,6 +17,7 @@ import {
   output,
   PLATFORM_ID,
   signal,
+  TemplateRef,
   untracked,
   viewChild,
   type Signal,
@@ -36,9 +39,30 @@ export interface TabItem {
   id: string;
   label: string;
   content?: string | undefined;
+  contentTemplate?: TemplateRef<unknown> | undefined;
   icon?: FastIconNode | FastIconName | undefined;
   badge?: string | undefined;
   disabled?: boolean | undefined;
+}
+
+/**
+ * Declarative child tab item projected inside `<fast-tabs>`.
+ * Use alongside or instead of `[items]` when tab panels contain rich Angular templates.
+ */
+@Component({
+  selector: "fast-tab",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ng-template><ng-content /></ng-template>`,
+})
+export class FastTabComponent {
+  readonly id = input.required<string>();
+  readonly label = input.required<string>();
+  readonly icon = input<FastIconNode | FastIconName | undefined>(undefined);
+  readonly badge = input<string | undefined>(undefined);
+  readonly disabled = input(false, { transform: booleanAttribute });
+
+  /** Projected panel template rendered by parent `FastTabsComponent` when this tab is active. */
+  readonly contentTemplate = viewChild.required(TemplateRef);
 }
 
 export interface BreadcrumbItem {
@@ -108,26 +132,30 @@ let navUid = 0;
 /**
  * Accessible tablist with underline or pills style, `small`/`medium`/`large` sizing,
  * roving tabindex, RTL-aware Arrow/Home/End focus movement, and linked `role="tabpanel"`.
+ * Accepts either data-driven `[items]` or declarative `<fast-tab>` children.
  */
 @Component({
   selector: "fast-tabs",
-  imports: [FastIconComponent],
+  imports: [NgTemplateOutlet, FastIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div [attr.class]="cn('flex flex-col gap-3', className())">
+    <div [attr.class]="cn('flex flex-col gap-3', slotClasses().root, className())">
       <div
         #tablistEl
         role="tablist"
         [attr.aria-label]="ariaLabel() ?? null"
         [attr.class]="
-          variant() === 'pills'
-            ? 'inline-flex flex-wrap gap-1 rounded-md border border-line bg-subtle p-1'
-            : 'flex flex-wrap gap-1 border-b border-line'
+          cn(
+            variant() === 'pills'
+              ? 'inline-flex flex-wrap gap-1 rounded-md border border-line bg-subtle p-1'
+              : 'flex flex-wrap gap-1 border-b border-line',
+            slotClasses().tablist
+          )
         "
         (keydown)="onKeydown($event)"
       >
-        @for (item of items(); track item.id; let i = $index) {
+        @for (item of resolvedItems(); track item.id; let i = $index) {
           <button
             type="button"
             role="tab"
@@ -141,7 +169,7 @@ let navUid = 0;
             [attr.data-active]="activeId() === item.id ? '' : null"
             [attr.data-disabled]="item.disabled ? '' : null"
             (click)="select(item)"
-            [attr.class]="tabClass()"
+            [attr.class]="cn(tabClass(), slotClasses().tab)"
           >
             @if (item.icon) {
               <fast-icon [icon]="item.icon" className="size-3.5 shrink-0" />
@@ -163,11 +191,14 @@ let navUid = 0;
         [attr.class]="
           cn(
             'text-body-sm text-fg-body outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset',
+            slotClasses().panel,
             panelClassName()
           )
         "
       >
-        @if (activeTab()?.content) {
+        @if (activeTab()?.contentTemplate) {
+          <ng-container [ngTemplateOutlet]="activeTab()!.contentTemplate!" />
+        } @else if (activeTab()?.content) {
           {{ activeTab()!.content }}
         }
         <ng-content />
@@ -181,19 +212,37 @@ export class FastTabsComponent {
   private readonly uid = ++navUid;
   protected readonly panelId = `fast-tabs-panel-${this.uid}`;
   private readonly tablistEl = viewChild<ElementRef<HTMLDivElement>>("tablistEl");
+  private readonly projectedTabs = contentChildren(FastTabComponent);
 
   readonly items = input<readonly TabItem[]>([]);
   readonly value = model<string>("");
   readonly variant = input<"underline" | "pills">("underline");
   readonly size = input<"small" | "medium" | "large">("medium");
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  /** Optional slot-level Tailwind class overrides (`root`, `tablist`, `tab`, `panel`). */
+  readonly slotClasses = input<Partial<Record<"root" | "tablist" | "tab" | "panel", string>>>({});
   readonly className = input<string>("");
   readonly panelClassName = input<string>("");
 
-  protected readonly activeId = computed(() => this.value() || this.items()[0]?.id || "");
-  protected readonly activeTab = computed(() => this.items().find((i) => i.id === this.activeId()));
+  protected readonly resolvedItems = computed<readonly TabItem[]>(() => {
+    const projected = this.projectedTabs().map<TabItem>((tab) => ({
+      id: tab.id(),
+      label: tab.label(),
+      icon: tab.icon(),
+      badge: tab.badge(),
+      disabled: tab.disabled(),
+      contentTemplate: tab.contentTemplate(),
+    }));
+    const fromInput = this.items();
+    if (projected.length === 0) return fromInput;
+    if (fromInput.length === 0) return projected;
+    return [...fromInput, ...projected];
+  });
+
+  protected readonly activeId = computed(() => this.value() || this.resolvedItems()[0]?.id || "");
+  protected readonly activeTab = computed(() => this.resolvedItems().find((i) => i.id === this.activeId()));
   protected readonly activeTabId = computed(() => {
-    const idx = this.items().findIndex((i) => i.id === this.activeId());
+    const idx = this.resolvedItems().findIndex((i) => i.id === this.activeId());
     return idx >= 0 ? this.tabId(idx) : null;
   });
 
@@ -219,7 +268,7 @@ export class FastTabsComponent {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    const enabled = this.items().filter((i) => !i.disabled);
+    const enabled = this.resolvedItems().filter((i) => !i.disabled);
     if (enabled.length === 0) return;
     const isRtl = this.theme.direction() === "rtl";
     const nextKey = isRtl ? "ArrowLeft" : "ArrowRight";
@@ -618,7 +667,7 @@ const STEP_INDICATOR: Record<StepStatus, string> = {
               <span
                 aria-hidden="true"
                 [attr.class]="
-                  cn('absolute start-[13.5px] top-8 bottom-1 w-px', i < activeStep() ? 'bg-primary' : 'bg-line')
+                  cn('absolute inset-s-[13.5px] top-8 bottom-1 w-px', i < activeStep() ? 'bg-primary' : 'bg-line')
                 "
               ></span>
             } @else {
@@ -793,7 +842,7 @@ export class FastToolbarComponent implements FastToolbarContext {
       (click)="onClick($event)"
       [attr.class]="
         cn(
-          'inline-flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1.5 rounded-sm border-0 bg-transparent px-2 text-caption font-medium text-fg-secondary outline-none transition-colors duration-150 ease-standard hover:bg-subtle hover:text-fg focus-visible:ring-2 focus-visible:ring-focus aria-pressed:bg-primary-light aria-pressed:text-primary-text data-[disabled]:cursor-not-allowed data-[disabled]:text-fg-disabled data-[disabled]:hover:bg-transparent [&_svg]:size-4',
+          'inline-flex h-8 min-w-8 cursor-pointer items-center justify-center gap-1.5 rounded-sm border-0 bg-transparent px-2 text-caption font-medium text-fg-secondary outline-none transition-colors duration-150 ease-standard hover:bg-subtle hover:text-fg focus-visible:ring-2 focus-visible:ring-focus aria-pressed:bg-primary-light aria-pressed:text-primary-text data-disabled:cursor-not-allowed data-disabled:text-fg-disabled data-disabled:hover:bg-transparent [&_svg]:size-4',
           className()
         )
       "

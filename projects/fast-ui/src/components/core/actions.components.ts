@@ -1,5 +1,6 @@
 import { OverlayModule } from "@angular/cdk/overlay";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -100,7 +101,7 @@ export class FastButtonGroupComponent {
         [variant]="variant()"
         [size]="size()"
         [disabled]="disabled()"
-        [isLoading]="isLoading()"
+        [loading]="loading()"
         [icon]="icon()"
         className="rounded-e-none"
         (clicked)="primaryClick.emit($event)"
@@ -110,7 +111,7 @@ export class FastButtonGroupComponent {
       <button
         #triggerBtn
         type="button"
-        [disabled]="disabled() || isLoading()"
+        [disabled]="disabled() || loading()"
         [attr.aria-label]="menuLabel()"
         [attr.aria-expanded]="menuOpen()"
         aria-haspopup="menu"
@@ -124,7 +125,7 @@ export class FastButtonGroupComponent {
       <ng-template
         cdkConnectedOverlay
         [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="menuOpen() && !disabled() && !isLoading()"
+        [cdkConnectedOverlayOpen]="menuOpen() && !disabled() && !loading()"
         [cdkConnectedOverlayPositions]="positions"
         [cdkConnectedOverlayViewportMargin]="8"
         [cdkConnectedOverlayPush]="true"
@@ -181,8 +182,9 @@ export class FastSplitButtonComponent {
   readonly variant = input<ButtonVariant>("primary");
   readonly size = input<ButtonSize>("medium");
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
-  readonly disabled = input<boolean>(false);
-  readonly isLoading = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Shows a loading spinner and disables triggers. */
+  readonly loading = input(false, { transform: booleanAttribute });
   readonly menuLabel = input<string>("More actions");
   readonly className = input<string>("");
 
@@ -205,7 +207,7 @@ export class FastSplitButtonComponent {
   });
 
   protected openMenu(): void {
-    if (this.disabled() || this.isLoading()) return;
+    if (this.disabled() || this.loading()) return;
     this.menuOpen.set(true);
     focusSoon(() => this.menuEl()?.nativeElement.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)'));
   }
@@ -476,11 +478,17 @@ export class FastSegmentedControlComponent {
   readonly items = input<readonly SegmentedItem[]>([]);
   readonly value = model<string>("");
   readonly size = input<"small" | "medium">("medium");
-  readonly fullWidth = input<boolean>(false);
-  readonly fill = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly fullWidth = input(false, { transform: booleanAttribute });
+  readonly fill = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
+  readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly isFull = computed(() => this.fullWidth() || this.fill());
 
@@ -505,11 +513,11 @@ export class FastSegmentedControlComponent {
   }
 
   protected select(item: SegmentedItem): void {
-    if (!this.disabled() && !item.disabled) this.value.set(item.value);
+    if (!this.disabled() && !this.readonly() && !item.disabled) this.value.set(item.value);
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const buttons = Array.from(this.groupEl()?.nativeElement.querySelectorAll<HTMLElement>('[role="radio"]') ?? []);
     const idx = buttons.indexOf(event.target as HTMLElement);
     if (idx === -1) return;
@@ -641,23 +649,27 @@ export class FastChipGroupComponent {
 
   readonly items = input<readonly ChipGroupItem[]>([]);
   readonly value = model<string[]>([]);
-  readonly multiple = input<boolean>(true);
-  readonly showCheck = input<boolean>(true);
+  readonly multiple = input(true, { transform: booleanAttribute });
+  readonly showCheck = input(true, { transform: booleanAttribute });
   readonly size = input<"small" | "medium">("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected isChecked(val: string): boolean {
     return this.value().includes(val);
   }
 
   protected onChipChange(item: ChipGroupItem, next: boolean): void {
-    if (this.disabled() || item.disabled) return;
+    if (this.disabled() || this.readonly() || item.disabled) return;
     const current = this.value();
     if (this.multiple()) {
       this.value.set(
@@ -690,6 +702,7 @@ export class FastChipGroupComponent {
   protected onFocusOut(event: FocusEvent): void {
     if (!this.groupEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 }

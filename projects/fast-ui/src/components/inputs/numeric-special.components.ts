@@ -1,5 +1,6 @@
 import { OverlayModule } from "@angular/cdk/overlay";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -55,13 +56,16 @@ export interface ColorPickerLabels {
     >
       <button
         type="button"
-        [disabled]="disabled() || readOnly() || atMin()"
+        [disabled]="disabled() || readonly() || atMin()"
         [attr.aria-label]="labels().decrement"
         (click)="adjust(-step())"
         class="inline-flex h-full w-9 shrink-0 cursor-pointer items-center justify-center border-e border-line bg-transparent text-fg-secondary transition-colors not-disabled:hover:bg-primary-pale not-disabled:hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:text-fg-disabled"
       >
         <fast-icon [icon]="minusIcon" className="size-3.5" />
       </button>
+      @if (prefix()) {
+        <span class="shrink-0 ps-2.5 text-fg-tertiary select-none">{{ prefix() }}</span>
+      }
       <input
         #inputEl
         type="text"
@@ -80,7 +84,7 @@ export interface ColorPickerLabels {
         [attr.aria-valuemax]="max() ?? null"
         [attr.aria-valuenow]="value() ?? null"
         [disabled]="disabled()"
-        [readOnly]="readOnly()"
+        [readOnly]="readonly()"
         [value]="shownText()"
         (focus)="onFocus()"
         (input)="onInput($event)"
@@ -88,9 +92,12 @@ export interface ColorPickerLabels {
         (blur)="onBlur()"
         [attr.class]="cn(fieldInput, 'px-3 text-center tabular-nums')"
       />
+      @if (suffix()) {
+        <span class="shrink-0 pe-2.5 text-fg-tertiary select-none">{{ suffix() }}</span>
+      }
       <button
         type="button"
-        [disabled]="disabled() || readOnly() || atMax()"
+        [disabled]="disabled() || readonly() || atMax()"
         [attr.aria-label]="labels().increment"
         (click)="adjust(step())"
         class="inline-flex h-full w-9 shrink-0 cursor-pointer items-center justify-center border-s border-line bg-transparent text-fg-secondary transition-colors not-disabled:hover:bg-primary-pale not-disabled:hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:text-fg-disabled"
@@ -116,12 +123,16 @@ export class FastNumberFieldComponent {
   readonly largeStep = input<number | undefined>(undefined);
   readonly format = input<Intl.NumberFormatOptions | undefined>(undefined);
   readonly locale = input<string | undefined>(undefined);
+  /** Optional text prefix shown inside the control before the input (e.g. `"$"`). */
+  readonly prefix = input<string | undefined>(undefined);
+  /** Optional text suffix shown inside the control after the input (e.g. `"%"` or `"kg"`). */
+  readonly suffix = input<string | undefined>(undefined);
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly readOnly = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly name = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -130,6 +141,8 @@ export class FastNumberFieldComponent {
   readonly labels = input<NumberFieldLabels>({ increment: "Increase", decrement: "Decrease" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
   protected readonly atMin = computed(() => {
@@ -178,6 +191,10 @@ export class FastNumberFieldComponent {
     }
   }
 
+  focus(): void {
+    this.inputEl()?.nativeElement.focus();
+  }
+
   protected onBlur(): void {
     const raw = this.editingText();
     this.editingText.set(null);
@@ -191,10 +208,11 @@ export class FastNumberFieldComponent {
       }
     }
     this.blurred.emit();
+    this.touch.emit();
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.disabled() || this.readOnly()) return;
+    if (this.disabled() || this.readonly()) return;
     const big = this.largeStep() ?? this.step() * 10;
     if (event.key === "ArrowUp") {
       event.preventDefault();
@@ -218,7 +236,7 @@ export class FastNumberFieldComponent {
   }
 
   protected adjust(delta: number): void {
-    if (this.disabled() || this.readOnly()) return;
+    if (this.disabled() || this.readonly()) return;
     const base = this.value() ?? this.min() ?? 0;
     this.setClamped(base + delta);
     if (this.editingText() !== null) {
@@ -271,7 +289,7 @@ export class FastNumberFieldComponent {
           <div
             [attr.class]="
               cn(
-                'absolute inset-y-0 rounded-pill group-data-[disabled]/slider:bg-fg-disabled',
+                'absolute inset-y-0 rounded-pill group-data-disabled/slider:bg-fg-disabled',
                 invalid() ? 'bg-error-solid' : 'bg-primary'
               )
             "
@@ -282,6 +300,16 @@ export class FastNumberFieldComponent {
                 : percentOf(singleValue())
             "
           ></div>
+
+          @if (showTicks() && ticks().length > 0) {
+            @for (tick of ticks(); track tick) {
+              <span
+                aria-hidden="true"
+                [style.inset-inline-start.%]="percentOf(tick)"
+                class="pointer-events-none absolute top-1/2 size-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg-tertiary/60 rtl:translate-x-1/2"
+              ></span>
+            }
+          }
 
           @if (isRange()) {
             <div
@@ -295,10 +323,11 @@ export class FastNumberFieldComponent {
               [attr.aria-valuenow]="rangeValues()[0]"
               [attr.aria-valuetext]="valueTextFor(rangeValues()[0])"
               [attr.aria-invalid]="invalid() ? 'true' : null"
+              [attr.aria-required]="required() ? 'true' : null"
               [attr.aria-disabled]="disabled() ? 'true' : null"
               [style.inset-inline-start.%]="percentOf(rangeValues()[0])"
               (keydown)="onThumbKeydown(0, $event)"
-              (blur)="blurred.emit()"
+              (blur)="onThumbBlur()"
               [attr.class]="thumbClass()"
             ></div>
             <div
@@ -312,10 +341,11 @@ export class FastNumberFieldComponent {
               [attr.aria-valuenow]="rangeValues()[1]"
               [attr.aria-valuetext]="valueTextFor(rangeValues()[1])"
               [attr.aria-invalid]="invalid() ? 'true' : null"
+              [attr.aria-required]="required() ? 'true' : null"
               [attr.aria-disabled]="disabled() ? 'true' : null"
               [style.inset-inline-start.%]="percentOf(rangeValues()[1])"
               (keydown)="onThumbKeydown(1, $event)"
-              (blur)="blurred.emit()"
+              (blur)="onThumbBlur()"
               [attr.class]="thumbClass()"
             ></div>
           } @else {
@@ -330,10 +360,11 @@ export class FastNumberFieldComponent {
               [attr.aria-valuenow]="singleValue()"
               [attr.aria-valuetext]="valueTextFor(singleValue())"
               [attr.aria-invalid]="invalid() ? 'true' : null"
+              [attr.aria-required]="required() ? 'true' : null"
               [attr.aria-disabled]="disabled() ? 'true' : null"
               [style.inset-inline-start.%]="percentOf(singleValue())"
               (keydown)="onThumbKeydown(0, $event)"
-              (blur)="blurred.emit()"
+              (blur)="onThumbBlur()"
               [attr.class]="thumbClass()"
             ></div>
           }
@@ -354,10 +385,14 @@ export class FastSliderComponent {
   readonly step = input<number>(1);
   readonly largeStep = input<number | undefined>(undefined);
   readonly minStepsBetweenValues = input<number>(0);
-  readonly range = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly showValue = input<boolean>(false);
+  readonly range = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly showValue = input(false, { transform: booleanAttribute });
+  /** Renders subtle step tick marks along the slider track (capped to 25 marks). */
+  readonly showTicks = input(false, { transform: booleanAttribute });
   readonly thumbLabels = input<readonly [string, string] | undefined>(undefined);
   readonly getValueText = input<((val: number) => string) | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -367,6 +402,25 @@ export class FastSliderComponent {
 
   readonly valueCommitted = output<number | readonly number[]>();
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
+
+  protected readonly ticks = computed<readonly number[]>(() => {
+    if (!this.showTicks()) return [];
+    const mn = this.min();
+    const mx = this.max();
+    const st = Math.max(1e-6, this.step());
+    const count = Math.floor((mx - mn) / st);
+    if (count <= 0 || count > 24) return [];
+    const out: number[] = [];
+    for (let i = 0; i <= count; i++) out.push(mn + i * st);
+    return out;
+  });
+
+  protected onThumbBlur(): void {
+    this.blurred.emit();
+    this.touch.emit();
+  }
 
   private activeThumb: { index: 0 | 1; pointerId: number } | null = null;
 
@@ -431,7 +485,7 @@ export class FastSliderComponent {
   }
 
   protected onTrackPointerDown(event: PointerEvent): void {
-    if (this.disabled() || event.button !== 0) return;
+    if (this.disabled() || this.readonly() || event.button !== 0) return;
     const track = this.trackEl()?.nativeElement;
     if (!track) return;
     track.setPointerCapture?.(event.pointerId);
@@ -461,7 +515,7 @@ export class FastSliderComponent {
   }
 
   protected onThumbKeydown(index: 0 | 1, event: KeyboardEvent): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const st = this.step();
     const big = this.largeStep() ?? st * 10;
     const forward = this.theme.direction() === "rtl" ? -1 : 1;
@@ -494,7 +548,7 @@ export class FastSliderComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    @if (readOnly()) {
+    @if (readonly()) {
       <span
         role="img"
         [attr.aria-label]="ariaLabel() ? ariaLabel() + ': ' + labelFor(value()) : labelFor(value())"
@@ -569,11 +623,12 @@ export class FastRatingComponent {
 
   readonly value = model<number>(0);
   readonly max = input<number>(5);
-  readonly readOnly = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
-  readonly clearable = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
+  /** Renders as read-only `<span role="img">`. */
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly clearable = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly size = input<"small" | "medium" | "large">("medium");
   readonly getValueLabel = input<((star: number, max: number) => string) | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -581,6 +636,8 @@ export class FastRatingComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly stars = computed(() => Array.from({ length: Math.max(1, this.max()) }, (_, i) => i + 1));
   protected readonly shown = computed(() => this.hovered() || this.value());
@@ -599,7 +656,7 @@ export class FastRatingComponent {
   }
 
   protected select(star: number): void {
-    if (this.disabled() || this.readOnly()) return;
+    if (this.disabled() || this.readonly()) return;
     if (this.clearable() && this.value() === star) {
       this.value.set(0);
       this.hovered.set(0);
@@ -609,7 +666,7 @@ export class FastRatingComponent {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.disabled() || this.readOnly()) return;
+    if (this.disabled() || this.readonly()) return;
     const buttons = Array.from(this.groupEl()?.nativeElement.querySelectorAll<HTMLElement>('[role="radio"]') ?? []);
     const idx = buttons.indexOf(event.target as HTMLElement);
     if (idx === -1) return;
@@ -629,13 +686,14 @@ export class FastRatingComponent {
   protected onFocusOut(event: FocusEvent): void {
     if (!this.groupEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 }
 
 /**
- * RTL-safe (`dir="ltr"`) one-time passcode digit input with digit-only filtering, ArrowLeft/ArrowRight/Home/End,
- * proper Backspace clearing, SMS `one-time-code` autocomplete, and whole-code copy/cut/paste support.
+ * RTL-safe (`dir="ltr"`) one-time passcode input with digit-only or alphanumeric filtering, visual group separators,
+ * ArrowLeft/ArrowRight/Home/End, Backspace clearing, SMS `one-time-code` autocomplete, and whole-code copy/cut/paste.
  */
 @Component({
   selector: "fast-otp-input",
@@ -652,15 +710,19 @@ export class FastRatingComponent {
       [attr.class]="cn('inline-flex items-center gap-2', className())"
     >
       @for (slot of slots(); track slot) {
+        @if (groupSize() && slot > 0 && slot % groupSize()! === 0) {
+          <span aria-hidden="true" class="mx-0.5 text-fg-tertiary select-none">{{ groupSeparator() }}</span>
+        }
         <input
           [attr.type]="masked() ? 'password' : 'text'"
-          inputmode="numeric"
-          pattern="[0-9]*"
+          [attr.inputmode]="integerOnly() ? 'numeric' : 'text'"
+          [attr.pattern]="integerOnly() ? '[0-9]*' : null"
           [attr.autocomplete]="slot === 0 ? 'one-time-code' : 'off'"
           [disabled]="disabled()"
-          [readOnly]="readOnly()"
+          [readOnly]="readonly()"
           [attr.aria-label]="digitLabel(slot)"
           [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
           [attr.data-invalid]="invalid() ? '' : null"
           [value]="charAt(slot)"
           (focus)="onSlotFocus($event)"
@@ -681,10 +743,17 @@ export class FastOtpInputComponent {
 
   readonly value = model<string>("");
   readonly length = input<number>(6);
-  readonly masked = input<boolean>(false);
-  readonly readOnly = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
+  readonly masked = input(false, { transform: booleanAttribute });
+  /** Restrict slots to ASCII digits (`true`, default) or allow alphanumeric characters (`false`). */
+  readonly integerOnly = input(true, { transform: booleanAttribute });
+  /** Optional visual group chunk size (e.g. `3` renders a separator between digits 3 and 4). */
+  readonly groupSize = input<number | undefined>(undefined);
+  /** Decorative separator displayed between groups when `groupSize` is set. */
+  readonly groupSeparator = input<string>("–");
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly getDigitLabel = input<((index: number, length: number) => string) | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
@@ -692,6 +761,8 @@ export class FastOtpInputComponent {
 
   readonly completed = output<string>();
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
   protected readonly slots = computed(() => Array.from({ length: Math.max(1, this.length()) }, (_, i) => i));
 
@@ -705,6 +776,10 @@ export class FastOtpInputComponent {
     return ch === " " ? "" : ch;
   }
 
+  private filterChars(raw: string): string {
+    return this.integerOnly() ? raw.replace(/\D/g, "") : raw.replace(/[^a-zA-Z0-9]/g, "");
+  }
+
   private inputs(): HTMLInputElement[] {
     return Array.from(this.groupEl()?.nativeElement.querySelectorAll<HTMLInputElement>("input") ?? []);
   }
@@ -712,8 +787,12 @@ export class FastOtpInputComponent {
   private writeDigits(digits: string[]): void {
     const trimmed = digits.join("").replace(/\s+$/, "");
     this.value.set(trimmed);
-    const cleaned = trimmed.replace(/\D/g, "");
+    const cleaned = this.filterChars(trimmed);
     if (cleaned.length === this.length()) this.completed.emit(cleaned);
+  }
+
+  focus(): void {
+    this.inputs()[0]?.focus();
   }
 
   protected onSlotFocus(event: FocusEvent): void {
@@ -721,19 +800,19 @@ export class FastOtpInputComponent {
   }
 
   protected onSlotInput(index: number, event: Event): void {
-    if (this.readOnly() || this.disabled()) return;
+    if (this.readonly() || this.disabled()) return;
     const inputEl = event.target as HTMLInputElement;
-    const onlyDigits = inputEl.value.replace(/\D/g, "");
+    const validChars = this.filterChars(inputEl.value);
     const len = this.length();
     const chars = Array.from({ length: len }, (_, i) => this.value()[i] ?? " ");
-    if (onlyDigits.length === 0) {
+    if (validChars.length === 0) {
       chars[index] = " ";
       inputEl.value = "";
       this.writeDigits(chars);
       return;
     }
     let pos = index;
-    for (const d of onlyDigits) {
+    for (const d of validChars) {
       if (pos >= len) break;
       chars[pos] = d;
       pos += 1;
@@ -758,7 +837,7 @@ export class FastOtpInputComponent {
     } else if (event.key === "End") {
       event.preventDefault();
       list[list.length - 1]?.focus();
-    } else if (event.key === "Backspace" && !this.readOnly() && !this.disabled()) {
+    } else if (event.key === "Backspace" && !this.readonly() && !this.disabled()) {
       event.preventDefault();
       const len = this.length();
       const chars = Array.from({ length: len }, (_, i) => this.value()[i] ?? " ");
@@ -774,11 +853,11 @@ export class FastOtpInputComponent {
   }
 
   protected onSlotPaste(index: number, event: ClipboardEvent): void {
-    if (this.readOnly() || this.disabled()) {
+    if (this.readonly() || this.disabled()) {
       event.preventDefault();
       return;
     }
-    const digits = (event.clipboardData?.getData("text") ?? "").replace(/\D/g, "");
+    const digits = this.filterChars(event.clipboardData?.getData("text") ?? "");
     if (!digits) {
       event.preventDefault();
       return;
@@ -797,14 +876,14 @@ export class FastOtpInputComponent {
   }
 
   protected onCopy(event: ClipboardEvent): void {
-    const clean = this.value().replace(/\D/g, "");
+    const clean = this.filterChars(this.value());
     if (!clean) return;
     event.preventDefault();
     event.clipboardData?.setData("text/plain", clean);
   }
 
   protected onCut(event: ClipboardEvent): void {
-    if (this.readOnly() || this.disabled()) {
+    if (this.readonly() || this.disabled()) {
       event.preventDefault();
       return;
     }
@@ -816,6 +895,7 @@ export class FastOtpInputComponent {
   protected onFocusOut(event: FocusEvent): void {
     if (!this.groupEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 }
@@ -841,6 +921,8 @@ export class FastOtpInputComponent {
         [attr.aria-label]="ariaLabelledBy() ? null : computedAriaLabel()"
         [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
         [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
         [attr.aria-expanded]="isOpen()"
         aria-haspopup="dialog"
         [attr.data-popup-open]="isOpen() ? '' : null"
@@ -851,7 +933,7 @@ export class FastOtpInputComponent {
         [attr.class]="
           cn(
             fieldControl({ size: size() }),
-            'cursor-pointer justify-between data-[popup-open]:border-primary-active',
+            'cursor-pointer justify-between data-popup-open:border-primary-active',
             className()
           )
         "
@@ -1007,8 +1089,10 @@ export class FastColorPickerComponent {
   readonly swatches = input<readonly string[]>(["#00c5c1", "#4f46e5", "#059669", "#e11d48", "#f59e0b", "#111827"]);
   readonly placeholder = input<string | undefined>(undefined);
   readonly size = input<FieldSize>("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
   readonly id = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
@@ -1022,8 +1106,10 @@ export class FastColorPickerComponent {
   });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
+  readonly touch = output<void>();
 
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
   protected readonly validHex = computed(() => parseHex(this.value()));
   protected readonly safeHex = computed(() => this.validHex() ?? "#00c5c1");
 
@@ -1080,22 +1166,29 @@ export class FastColorPickerComponent {
   }
 
   protected toggle(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const next = !this.open();
     this.open.set(next);
     if (next) focusSoon(() => this.boardEl()?.nativeElement);
-    else this.blurred.emit();
+    else {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 
   protected close(restore = false): void {
     if (!this.open()) return;
     this.open.set(false);
     this.blurred.emit();
+    this.touch.emit();
     if (restore) restoreFocus(this.triggerBtn()?.nativeElement);
   }
 
   protected onTriggerBlur(): void {
-    if (!this.isOpen()) this.blurred.emit();
+    if (!this.isOpen()) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 
   protected onOutsideClick(event: MouseEvent): void {
