@@ -1,7 +1,7 @@
 import type { TenantBranding } from "@primecoderin/fast-ui-angular";
 
 export const PACKAGE_NAME = "@primecoderin/fast-ui-angular";
-export const PACKAGE_VERSION = "1.2.0";
+export const PACKAGE_VERSION = "1.2.1";
 export const GITHUB_URL = "https://github.com/primecoderIN/fast-ui-angular";
 export const NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}`;
 export const MCP_NPM_URL = `https://www.npmjs.com/package/${PACKAGE_NAME}-mcp`;

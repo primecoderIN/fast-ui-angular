@@ -1,4 +1,4 @@
-# @primecoderin/fast-ui-angular 1.2.0: full documentation
+# @primecoderin/fast-ui-angular 1.2.1: full documentation
 
 > Accessible Angular 19–22 design system on Angular CDK, Signals and Tailwind CSS 4. This file holds all 22 guides, all 161 design tokens and the complete 184-component / 29-signal reference in one document.
 

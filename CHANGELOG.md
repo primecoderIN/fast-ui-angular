@@ -4,6 +4,11 @@ All notable changes to `@primecoderin/fast-ui-angular` are documented in this fi
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-27
+
+- Patch release for direct npm publishing of `@primecoderin/fast-ui-angular` and `@primecoderin/fast-ui-angular-mcp` so
+  package READMEs render cleanly on `npmjs.com`.
+
 ## 1.2.0 - 2026-12-27
 
 Best-in-class tree-shaking, granular APF entry points, per-entry CSS bundles, zero-bloat opt-in icon registry, and
