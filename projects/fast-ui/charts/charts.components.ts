@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from "@angular/core";
-import { cn, FastUiThemeService } from "@primecoderin/fast-ui-angular";
+import { cn, FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { clampGaugeValue, gaugeBandColor, gaugeFraction, type GaugeBand } from "./gauge-math";
 import { sparklineAreaPath, sparklinePath } from "./sparkline-path";
 

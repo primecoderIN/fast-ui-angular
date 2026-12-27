@@ -1,6 +1,6 @@
 import { computed, effect, inject, signal, type Signal } from "@angular/core";
 import { NgControl, type AbstractControl, type ControlValueAccessor } from "@angular/forms";
-import { toErrorText } from "@primecoderin/fast-ui-angular";
+import { toErrorText } from "@primecoderin/fast-ui-angular/core";
 
 export interface BoundFormControl<T> {
   readonly value: Signal<T>;

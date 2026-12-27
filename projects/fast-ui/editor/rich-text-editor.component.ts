@@ -19,14 +19,12 @@ import {
 import { Editor, Extension, type Mark } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { Bold, Heading2, Italic, Link2, List, ListOrdered, Redo2, Undo2 } from "lucide";
+import { cn, FastButtonComponent, FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import {
-  cn,
-  FastButtonComponent,
   FastToolbarButtonComponent,
   FastToolbarComponent,
   FastToolbarSeparatorComponent,
-  FastUiThemeService,
-} from "@primecoderin/fast-ui-angular";
+} from "@primecoderin/fast-ui-angular/navigation";
 
 export interface RichTextEditorLabels {
   toolbar: string;

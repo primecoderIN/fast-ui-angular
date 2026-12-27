@@ -10,7 +10,7 @@ import {
   signal,
   type Signal,
 } from "@angular/core";
-import type { ThemeMode } from "@primecoderin/fast-ui-angular";
+import type { ThemeMode } from "@primecoderin/fast-ui-angular/core";
 import type { BreakpointName, BreakpointState } from "./breakpoints";
 
 const BP_ORDER: readonly BreakpointName[] = ["base", "sm", "md", "lg", "xl", "2xl"];

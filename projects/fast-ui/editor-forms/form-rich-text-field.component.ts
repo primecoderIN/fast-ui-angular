@@ -14,7 +14,7 @@ import {
   toErrorText,
   type FieldOrientation,
   type FieldSize,
-} from "@primecoderin/fast-ui-angular";
+} from "@primecoderin/fast-ui-angular/core";
 import {
   ENGLISH_EDITOR_LABELS,
   FastRichTextEditorComponent,

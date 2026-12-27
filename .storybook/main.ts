@@ -33,6 +33,14 @@ const config: StorybookConfig = {
       resolve: {
         alias: [
           { find: /^@primecoderin\/fast-ui-angular$/, replacement: entry("src/public-api.ts") },
+          { find: /^@primecoderin\/fast-ui-angular\/core$/, replacement: entry("core/public-api.ts") },
+          { find: /^@primecoderin\/fast-ui-angular\/inputs$/, replacement: entry("inputs/public-api.ts") },
+          { find: /^@primecoderin\/fast-ui-angular\/pickers$/, replacement: entry("pickers/public-api.ts") },
+          { find: /^@primecoderin\/fast-ui-angular\/overlays$/, replacement: entry("overlays/public-api.ts") },
+          { find: /^@primecoderin\/fast-ui-angular\/data$/, replacement: entry("data/public-api.ts") },
+          { find: /^@primecoderin\/fast-ui-angular\/navigation$/, replacement: entry("navigation/public-api.ts") },
+          { find: /^@primecoderin\/fast-ui-angular\/ai$/, replacement: entry("ai/public-api.ts") },
+          { find: /^@primecoderin\/fast-ui-angular\/directives$/, replacement: entry("directives/public-api.ts") },
           { find: /^@primecoderin\/fast-ui-angular\/forms$/, replacement: entry("forms/public-api.ts") },
           { find: /^@primecoderin\/fast-ui-angular\/charts$/, replacement: entry("charts/public-api.ts") },
           { find: /^@primecoderin\/fast-ui-angular\/editor$/, replacement: entry("editor/public-api.ts") },

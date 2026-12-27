@@ -10,7 +10,7 @@ import {
   type ThemeMode,
   type ThemePreference,
   type UiDensity,
-} from "@primecoderin/fast-ui-angular";
+} from "@primecoderin/fast-ui-angular/core";
 
 /** Live signal view of the nearest `FastUiThemeService` / `FastDesignSystemProviderComponent`. */
 export interface ThemeSignals {

@@ -1,34 +1,36 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import type { AbstractControl } from "@angular/forms";
+import { FastFieldFrameComponent, type FieldOrientation, type FieldSize } from "@primecoderin/fast-ui-angular/core";
+import {
+  FastTransferListComponent,
+  type TransferListItem,
+  type TransferListLabels,
+} from "@primecoderin/fast-ui-angular/data";
 import {
   FastAutocompleteComponent,
   FastCascaderComponent,
   FastColorPickerComponent,
   FastComboboxComponent,
-  FastDateInputComponent,
-  FastDateRangePickerComponent,
-  FastDateTimePickerComponent,
-  FastFieldFrameComponent,
   FastFileUploadComponent,
   FastMentionsInputComponent,
   FastMultiSelectComponent,
   FastTagsInputComponent,
-  FastTimeInputComponent,
-  FastTransferListComponent,
   FastTreeSelectComponent,
   type CascaderOption,
   type ComboboxOption,
+  type MentionSuggestion,
+  type TreeSelectOption,
+} from "@primecoderin/fast-ui-angular/inputs";
+import {
+  FastDateInputComponent,
+  FastDateRangePickerComponent,
+  FastDateTimePickerComponent,
+  FastTimeInputComponent,
   type DateOrder,
   type DateRangePreset,
   type DateRangeValue,
-  type FieldOrientation,
-  type FieldSize,
-  type MentionSuggestion,
   type TimeHourCycle,
-  type TransferListItem,
-  type TransferListLabels,
-  type TreeSelectOption,
-} from "@primecoderin/fast-ui-angular";
+} from "@primecoderin/fast-ui-angular/pickers";
 import { bindFormControl, buildDescribedBy } from "./form-control-bridge";
 
 /** Reactive Forms & CVA bound `ColorPicker` (uses empty `""` fallback instead of hardcoded colour). */

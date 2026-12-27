@@ -1,61 +1,100 @@
-// Main entry point (`@primecoderin/fast-ui-angular`): 128 standalone components, design system services,
-// runtime theming, 161 tokens, icons, and pure helpers. Zero optional peer dependencies (`@angular/forms`, `@tiptap/*`).
+// Root convenience barrel (`@primecoderin/fast-ui-angular`): re-exports all 8 main domain APF entries
+// (/core, /inputs, /pickers, /overlays, /data, /navigation, /ai, /directives) with zero code duplication.
+// For ultra-fast tsc/dev builds and minimal per-entry Tailwind @source scanning, import directly from the sub-entries.
 
-export { FastDesignSystemProviderComponent } from "./provider/design-system-provider.component";
 export {
+  ALIGN,
+  applyTenantBranding,
+  applyTheme,
+  applyThemeMode,
+  applyThemePreference,
+  BRANDING_STYLE_ID,
+  brandingToCss,
+  circleStroke,
+  clampProgress,
+  cn,
+  createTheme,
+  ENGLISH_TOAST_LABELS,
+  FAST_ICON_REGISTRY,
+  FAST_ICONS,
   FAST_UI_CONFIG,
   FAST_UI_CONFIG_OVERRIDES,
+  FastAccordionComponent,
+  FastAccordionItemComponent,
+  FastAlertComponent,
+  FastAppShellComponent,
+  FastAppToasterComponent,
+  FastAspectRatioComponent,
+  FastAvatarComponent,
+  FastAvatarGroupComponent,
+  FastButtonComponent,
+  FastButtonGroupComponent,
+  FastCardComponent,
+  FastCheckboxBoxComponent,
+  FastChipComponent,
+  FastChipGroupComponent,
+  FastCodeSnippetComponent,
+  FastCollapsibleComponent,
+  FastContainerComponent,
+  FastDesignSystemProviderComponent,
+  FastEmptyStateComponent,
+  FastFieldFrameComponent,
+  FastFloatingActionButtonComponent,
+  FastGridComponent,
+  FastIconComponent,
+  FastIconTileComponent,
+  FastImageComponent,
+  FastIndicatorComponent,
+  FastInlineErrorComponent,
+  FastKbdComponent,
+  FastLinkComponent,
+  FastLoadingOverlayComponent,
+  FastNotificationListComponent,
+  FastProgressBarComponent,
+  FastProgressCircleComponent,
+  FastQrCodeComponent,
+  FastResizablePanelsComponent,
+  FastResultComponent,
+  FastScrollAreaComponent,
+  FastSegmentedControlComponent,
+  FastSeparatorComponent,
+  FastSkeletonCardComponent,
+  FastSkeletonItemComponent,
+  FastSkeletonTableComponent,
+  FastSkeletonTextComponent,
+  FastSpinnerComponent,
+  FastSplitButtonComponent,
+  FastStackComponent,
+  FastStatComponent,
+  FastStatGroupComponent,
+  FastStateIconComponent,
+  FastStatusBadgeComponent,
+  FastTagComponent,
+  FastTagGroupComponent,
+  FastToastService,
+  FastToggleButtonComponent,
+  FastToggleGroupComponent,
+  FastTypographyComponent,
   FastUiThemeService,
+  GAP,
+  getChartPalette,
+  getInitials,
+  heatmapGradient,
+  JUSTIFY,
+  popup,
   provideFastUi,
   provideFastUiDefaults,
   provideFastUiDensity,
+  provideFastUiIcons,
   provideFastUiLabels,
   provideFastUiLocale,
-  type ConfirmDialogLabels,
-  type FastUiComponentDefaults,
-  type FastUiConfig,
-  type FastUiGlobalLabels,
-} from "./provider/design-system.service";
-export { FastAppToasterComponent } from "./provider/app-toaster.component";
-export {
-  ENGLISH_TOAST_LABELS,
-  FastToastService,
+  qrPath,
+  restoreThemeAttribute,
+  THEME_STYLE_ID,
   TOAST_LIMIT,
   TOAST_TIMEOUT_MS,
-  type ToastEntry,
-  type ToastIntent,
-  type ToastLabels,
-  type ToastLabelsInput,
-  type ToastOptions,
-} from "./provider/toast.service";
-
-export {
-  getChartPalette,
-  heatmapGradient,
-  type ChartMeasure,
-  type ChartPalette,
-  type RgbaColor,
-} from "./theme/chart-palette";
-export { applyTenantBranding, brandingToCss, type TenantBranding } from "./theme/tenant-branding";
-export { applyTheme, createTheme, type Theme, type ThemeDefinition, type TokenValues } from "./theme/create-theme";
-export { TOKEN_NAMES, type TokenName } from "./theme/token-names";
-export { applyThemeMode, applyThemePreference, restoreThemeAttribute } from "./theme/theme-switch";
-export { BRANDING_STYLE_ID, THEME_STYLE_ID } from "./theme/style-element";
-
-export { FAST_ICONS, type FastIconName, type FastIconNode } from "./icons/icons";
-export { FastIconComponent } from "./icons/icon.component";
-export { cn } from "./utils/cn";
-export {
-  ALIGN,
-  GAP,
-  JUSTIFY,
-  type LayoutAlign,
-  type LayoutElement,
-  type LayoutGap,
-  type LayoutJustify,
-} from "./utils/layout";
-export * as popup from "./utils/popup";
-export {
+  toErrorText,
+  TOKEN_NAMES,
   fieldChoice,
   fieldChip,
   fieldChipRemove,
@@ -64,49 +103,79 @@ export {
   fieldInput,
   fieldLabel,
   fieldRoot,
-} from "./utils/field-styles";
-export type { FieldOrientation, FieldSize } from "./utils/field-types";
-export { toErrorText } from "./utils/error-message";
-export type { TextDirection, ThemeMode, ThemePreference, UiDensity } from "./types/direction";
-export type { ToneName } from "./types/tone";
+  type AccordionItem,
+  type AlertTone,
+  type AppShellLabels,
+  type AvatarGroupItem,
+  type AvatarSize,
+  type ButtonSize,
+  type ButtonVariant,
+  type CardPadding,
+  type CardVariant,
+  type ChartMeasure,
+  type ChartPalette,
+  type ChipGroupItem,
+  type CircleStroke,
+  type ClampedProgress,
+  type CodeSnippetLabels,
+  type ConfirmDialogLabels,
+  type FastIconName,
+  type FastIconNode,
+  type FastUiComponentDefaults,
+  type FastUiConfig,
+  type FastUiGlobalLabels,
+  type FieldOrientation,
+  type FieldSize,
+  type IconTileTone,
+  type ImageFit,
+  type ImageRadius,
+  type IndicatorPosition,
+  type IndicatorTone,
+  type LayoutAlign,
+  type LayoutElement,
+  type LayoutGap,
+  type LayoutJustify,
+  type NotificationAction,
+  type NotificationItem,
+  type NotificationListLabels,
+  type ProgressCircleSize,
+  type ProgressTone,
+  type ResizablePanel,
+  type ResizablePanelsLabels,
+  type ResultStatus,
+  type RgbaColor,
+  type SegmentedItem,
+  type SplitButtonItem,
+  type StatGroupVariant,
+  type StatSentiment,
+  type StatTrend,
+  type StatusTone,
+  type TagGroupItem,
+  type TagGroupLabels,
+  type TenantBranding,
+  type TextDirection,
+  type TextStyleName,
+  type Theme,
+  type ThemeDefinition,
+  type ThemeMode,
+  type ThemePreference,
+  type ToastEntry,
+  type ToastIntent,
+  type ToastLabels,
+  type ToastLabelsInput,
+  type ToastOptions,
+  type ToggleGroupItem,
+  type TokenName,
+  type TokenValues,
+  type ToneName,
+  type TypographyTone,
+  type UiDensity,
+} from "@primecoderin/fast-ui-angular/core";
 
-export { hexToHsv, hsvToHex, parseHex, type Hsv } from "./helpers/color-value";
-export {
-  applyMask,
-  maskPlaceholder,
-  parseMask,
-  type MaskedResult,
-  type MaskSlotKind,
-  type MaskToken,
-} from "./helpers/mask-engine";
-export { joinPhone, readInternationalPhone, splitPhone } from "./helpers/phone-value";
-export { formatFileSize, matchesAccept } from "./helpers/file-size";
-export { circleStroke, clampProgress, type CircleStroke, type ClampedProgress } from "./helpers/progress-math";
-export { qrPath } from "./helpers/qr-path";
-
-// Shared primitives & Button
-export { FastButtonComponent, type ButtonSize, type ButtonVariant } from "./components/button/button.component";
-export { FastCheckboxBoxComponent } from "./components/shared/checkbox-box.component";
-export { FastFieldFrameComponent } from "./components/shared/field-frame.component";
-export { FastInlineErrorComponent } from "./components/shared/inline-error.component";
-
-// Core UI, Layout, Display & Feedback (47 components)
-export * from "./components/core/index";
-
-// Plain Form Fields, Inputs & Pickers (32 components)
-export * from "./components/inputs/index";
-
-// Overlays, Popups & Menus (18 components)
-export * from "./components/overlays/index";
-
-// Navigation & Data Display
-export * from "./components/nav-data/index";
-
-// Utility Directives (AutoFocus, Sensitive, Highlight, KeyFilter)
-export {
-  FastAutoFocusDirective,
-  FastHighlightDirective,
-  FastKeyFilterDirective,
-  FastSensitiveDirective,
-  type KeyFilterPreset,
-} from "./directives/utility.directives";
+export * from "@primecoderin/fast-ui-angular/inputs";
+export * from "@primecoderin/fast-ui-angular/pickers";
+export * from "@primecoderin/fast-ui-angular/overlays";
+export * from "@primecoderin/fast-ui-angular/data";
+export * from "@primecoderin/fast-ui-angular/navigation";
+export * from "@primecoderin/fast-ui-angular/ai";
+export * from "@primecoderin/fast-ui-angular/directives";

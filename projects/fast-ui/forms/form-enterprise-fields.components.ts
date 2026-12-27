@@ -1,15 +1,14 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input } from "@angular/core";
 import type { AbstractControl } from "@angular/forms";
+import type { FieldOrientation, FieldSize } from "@primecoderin/fast-ui-angular/core";
 import {
   DEFAULT_PASSWORD_RULES,
   ENGLISH_PASSWORD_LABELS,
   FastCurrencyFieldComponent,
   FastPasswordFieldComponent,
-  type FieldOrientation,
-  type FieldSize,
   type PasswordFieldLabels,
   type PasswordRule,
-} from "@primecoderin/fast-ui-angular";
+} from "@primecoderin/fast-ui-angular/inputs";
 import { bindFormControl } from "./form-control-bridge";
 
 /** Reactive Forms & CVA bound `PasswordField` with live strength meter and policy checklist. */

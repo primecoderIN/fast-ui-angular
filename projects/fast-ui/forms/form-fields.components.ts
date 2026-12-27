@@ -1,11 +1,16 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
 import type { AbstractControl } from "@angular/forms";
 import {
+  FastChipGroupComponent,
+  FastFieldFrameComponent,
+  type ChipGroupItem,
+  type FieldOrientation,
+  type FieldSize,
+} from "@primecoderin/fast-ui-angular/core";
+import {
   FastCardChoiceComponent,
   FastCheckboxFieldComponent,
   FastCheckboxGroupFieldComponent,
-  FastChipGroupComponent,
-  FastFieldFrameComponent,
   FastMaskedTextFieldComponent,
   FastNumberFieldComponent,
   FastPhoneFieldComponent,
@@ -18,15 +23,12 @@ import {
   FastTextFieldComponent,
   type CardChoiceOption,
   type CheckboxOption,
-  type ChipGroupItem,
-  type FieldOrientation,
-  type FieldSize,
   type NumberFieldLabels,
   type PhoneCountry,
   type PhoneFieldLabels,
   type RadioOption,
   type SelectOption,
-} from "@primecoderin/fast-ui-angular";
+} from "@primecoderin/fast-ui-angular/inputs";
 import { bindFormControl, buildDescribedBy } from "./form-control-bridge";
 
 /** Reactive Forms & CVA bound `TextField` (`[control]`, `formControlName`, `[formControl]`, `[(ngModel)]`). */

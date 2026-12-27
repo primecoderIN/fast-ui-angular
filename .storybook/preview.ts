@@ -7,8 +7,10 @@ import {
 import { setCompodocJson } from "@storybook/addon-docs/angular";
 import { configure } from "storybook/test";
 import {
+  FAST_ICONS,
   FastDesignSystemProviderComponent,
   provideFastUi,
+  provideFastUiIcons,
   type TenantBranding,
   type TextDirection,
   type Theme,
@@ -71,7 +73,10 @@ const preview: Preview = {
   },
   decorators: [
     applicationConfig({
-      providers: [provideFastUi({ themeMode: "light", direction: "ltr", density: "comfortable" })],
+      providers: [
+        provideFastUi({ themeMode: "light", direction: "ltr", density: "comfortable" }),
+        provideFastUiIcons(FAST_ICONS),
+      ],
     }),
     moduleMetadata({
       imports: [FastDesignSystemProviderComponent],

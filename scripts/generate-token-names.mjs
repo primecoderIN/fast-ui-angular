@@ -1,10 +1,10 @@
-// Writes `projects/fast-ui/src/theme/token-names.ts` from `projects/fast-ui/src/styles/tokens.css`.
+// Writes `projects/fast-ui/core/theme/token-names.ts` from `projects/fast-ui/src/styles/tokens.css`.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const TOKENS_CSS = path.join(ROOT, "projects", "fast-ui", "src", "styles", "tokens.css");
-const OUTPUT = path.join(ROOT, "projects", "fast-ui", "src", "theme", "token-names.ts");
+const OUTPUT = path.join(ROOT, "projects", "fast-ui", "core", "theme", "token-names.ts");
 const PREFIX = "--fast-";
 
 const declaration = /^\s*--fast-([a-z0-9-]+)\s*:/gm;

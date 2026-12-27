@@ -1,0 +1,31 @@
+// Date, time, range, month & year pickers (`@primecoderin/fast-ui-angular/pickers`).
+// Isolates date-fns so apps without date pickers never bundle date-fns.
+
+export {
+  ENGLISH_CALENDAR_LABELS,
+  ENGLISH_DATE_INPUT_LABELS,
+  ENGLISH_MONTH_PICKER_LABELS,
+  ENGLISH_PICKER_LABELS,
+  ENGLISH_RANGE_LABELS,
+  ENGLISH_TIME_INPUT_LABELS,
+  ENGLISH_YEAR_PICKER_LABELS,
+  FastCalendarComponent,
+  FastDateInputComponent,
+  FastDateRangePickerComponent,
+  FastDateTimePickerComponent,
+  FastMonthPickerComponent,
+  FastTimeInputComponent,
+  FastYearPickerComponent,
+  type CalendarLabels,
+  type DateInputLabels,
+  type DateOrder,
+  type DateRangePickerLabels,
+  type DateRangePreset,
+  type DateRangeValue,
+  type DateTimePickerLabels,
+  type MonthPickerLabels,
+  type PickerKind,
+  type TimeHourCycle,
+  type TimeInputLabels,
+  type YearPickerLabels,
+} from "./date-time.components";
