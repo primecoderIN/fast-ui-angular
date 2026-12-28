@@ -7,10 +7,11 @@
     "mcp"
   ],
   "scripts": {
-    "postinstall": "node scripts/generate-token-names.mjs && node scripts/generate-fonts.mjs",
+    "postinstall": "node scripts/generate-token-names.mjs && node scripts/generate-fonts.mjs && node scripts/generate-icons.mjs",
     "tokens": "node scripts/generate-token-names.mjs",
     "fonts": "node scripts/generate-fonts.mjs",
-    "build": "npm run tokens && npm run fonts && ng-packagr -p projects/fast-ui/ng-package.json -c tsconfig.lib.json && tailwindcss --input projects/fast-ui/src/styles/index.css --output dist/fast-ui/styles.css --minify && node scripts/copy-styles.mjs",
+    "icons": "node scripts/generate-icons.mjs",
+    "build": "npm run tokens && npm run fonts && npm run icons && ng-packagr -p projects/fast-ui/ng-package.json -c tsconfig.lib.json && tailwindcss --input projects/fast-ui/src/styles/index.css --output dist/fast-ui/styles.css --minify && node scripts/copy-styles.mjs",
     "mcp:build": "node scripts/generate-mcp-catalog.mjs && tsc -p mcp/tsconfig.json",
     "docs": "node scripts/generate-mcp-catalog.mjs && node scripts/generate-docs.mjs",
     "typecheck": "npm run storybook:docjson && tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.lib.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p tsconfig.site.json && tsc --noEmit -p .storybook/tsconfig.json && tsc --noEmit -p mcp/tsconfig.json",
@@ -19,7 +20,9 @@
     "test:unit": "vitest run --project=unit",
     "test:components": "vitest run --project=components",
     "test:ssr": "vitest run --project=ssr",
+    "test:security": "vitest run tests/unit/security.test.ts tests/components/security.spec.ts",
     "test:a11y": "node tests/e2e/a11y.spec.mjs",
+    "bench:build": "node scripts/bench-prod-build.mjs",
     "test": "npm run mcp:build && npm run test:unit && npm run test:components && npm run test:ssr",
     "test:all": "npm run test && npm run build:site && npm run test:a11y",
     "dev:site": "ng serve site --port 4200",

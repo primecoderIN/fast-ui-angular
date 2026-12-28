@@ -8,7 +8,15 @@ const ROOT = path.join(import.meta.dirname, "..");
 const SOURCE_DIRECTORY = path.join(ROOT, "projects", "fast-ui", "src", "styles");
 const OUTPUT_DIRECTORY = path.join(ROOT, "dist", "fast-ui");
 const STYLES_OUT_DIR = path.join(OUTPUT_DIRECTORY, "styles");
-const FOUNDATION_FILES = ["foundation.css", "fonts.css", "tokens.css", "theme.css", "global.css"];
+const FOUNDATION_FILES = [
+  "foundation.css",
+  "foundation-additive.css",
+  "fonts.css",
+  "tokens.css",
+  "theme.css",
+  "theme-additive.css",
+  "global.css",
+];
 
 for (const fileName of FOUNDATION_FILES) {
   copyFileSync(path.join(SOURCE_DIRECTORY, fileName), path.join(OUTPUT_DIRECTORY, fileName));
@@ -42,9 +50,11 @@ const PER_ENTRY_STYLES = [
   { name: "data", sources: ["../../core/", "../../data/"] },
   { name: "navigation", sources: ["../../core/", "../../overlays/", "../../navigation/"] },
   { name: "ai", sources: ["../../core/", "../../ai/"] },
+  { name: "qr-code", sources: ["../../core/", "../../qr-code/"] },
   { name: "charts", sources: ["../../core/", "../../charts/"] },
   { name: "editor", sources: ["../../core/", "../../navigation/", "../../editor/"] },
-  { name: "forms", sources: ["../../core/", "../../inputs/", "../../pickers/", "../../data/", "../../forms/"] },
+  { name: "forms", sources: ["../../core/", "../../inputs/", "../../forms/"] },
+  { name: "pickers-forms", sources: ["../../core/", "../../pickers/", "../../pickers-forms/"] },
 ];
 
 mkdirSync(STYLES_OUT_DIR, { recursive: true });
@@ -52,6 +62,7 @@ const twBin = path.join(ROOT, "node_modules", "@tailwindcss", "cli", "dist", "in
 const styleExports = {
   "./styles.css": { default: "./styles.css" },
   "./foundation.css": { default: "./foundation.css" },
+  "./foundation-additive.css": { default: "./foundation-additive.css" },
 };
 
 for (const entry of PER_ENTRY_STYLES) {

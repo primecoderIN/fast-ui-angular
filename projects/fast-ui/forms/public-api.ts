@@ -1,8 +1,8 @@
-// Angular Reactive Forms & CVA entry (`@primecoderin/fast-ui-angular/forms`): all 30 typed Form*Field components.
+// Angular Reactive Forms & CVA entry (`@primecoderin/fast-ui-angular/forms`): 26 typed Form*Field components.
+// Isolated from `/pickers`, `date-fns`, and `/data` — date/time picker forms live in `/pickers-forms`.
 export { bindFormControl, buildDescribedBy, type BoundFormControl } from "./form-control-bridge";
 
 export type { ChipGroupItem, FieldOrientation, FieldSize } from "@primecoderin/fast-ui-angular/core";
-export type { TransferListItem, TransferListLabels } from "@primecoderin/fast-ui-angular/data";
 export type {
   CardChoiceOption,
   CascaderOption,
@@ -16,9 +16,10 @@ export type {
   PhoneFieldLabels,
   RadioOption,
   SelectOption,
+  TransferListItem,
+  TransferListLabels,
   TreeSelectOption,
 } from "@primecoderin/fast-ui-angular/inputs";
-export type { DateOrder, DateRangePreset, DateRangeValue, TimeHourCycle } from "@primecoderin/fast-ui-angular/pickers";
 
 export {
   FastFormCardChoiceFieldComponent,
@@ -44,14 +45,10 @@ export {
   FastFormCascaderFieldComponent,
   FastFormColorFieldComponent,
   FastFormComboboxFieldComponent,
-  FastFormDateInputFieldComponent,
-  FastFormDateRangeFieldComponent,
-  FastFormDateTimeFieldComponent,
   FastFormFileUploadFieldComponent,
   FastFormMentionsFieldComponent,
   FastFormMultiSelectFieldComponent,
   FastFormTagsInputFieldComponent,
-  FastFormTimeInputFieldComponent,
   FastFormTransferListFieldComponent,
   FastFormTreeSelectFieldComponent,
 } from "./form-pickers-advanced.components";

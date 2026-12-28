@@ -1,6 +1,6 @@
 /* Pure date-segment parsing, stepping and digit-entry helpers for DateInput. Server-safe. */
 
-import { isExists } from "date-fns";
+import { isExists } from "date-fns/isExists";
 import { readPickerValue } from "./picker-values";
 
 export type DateOrder = "dmy" | "mdy" | "ymd";

@@ -17,7 +17,13 @@ import {
 } from "@angular/core";
 import type { Locale } from "date-fns";
 import { enUS } from "date-fns/locale/en-US";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, X } from "lucide";
+import {
+  ɵIconCalendarDays as CalendarDays,
+  ɵIconChevronLeft as ChevronLeft,
+  ɵIconChevronRight as ChevronRight,
+  ɵIconClock as Clock,
+  ɵIconX as X,
+} from "@primecoderin/fast-ui-angular/core";
 import {
   DATE_ORDER_SEGMENTS,
   DATE_ORDER_SEPARATOR,
@@ -304,10 +310,10 @@ class FastTimeSlidersComponent {
   protected readonly sliderCls = TIME_SLIDER_CLS;
 
   readonly time = input.required<string>();
-  readonly withSeconds = input<boolean>(false);
+  readonly withSeconds = input(false, { transform: booleanAttribute });
   readonly labels = input<DateTimePickerLabels>(ENGLISH_PICKER_LABELS);
-  readonly disabled = input<boolean>(false);
-  readonly focusFirst = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly focusFirst = input(false, { transform: booleanAttribute });
   readonly timeChange = output<string>();
 
   protected readonly clock = computed(() => clockOf(this.time()));
@@ -480,7 +486,7 @@ export class FastCalendarComponent {
   }));
   protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.theme.locale() ?? enUS);
   readonly defaultMonth = input<string | undefined>(undefined);
-  readonly compact = input<boolean>(false);
+  readonly compact = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 

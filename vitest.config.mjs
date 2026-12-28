@@ -22,7 +22,15 @@ const FESM_ALIASES = [
     find: /^@primecoderin\/fast-ui-angular\/directives$/,
     replacement: fesm("primecoderin-fast-ui-angular-directives.mjs"),
   },
+  {
+    find: /^@primecoderin\/fast-ui-angular\/qr-code$/,
+    replacement: fesm("primecoderin-fast-ui-angular-qr-code.mjs"),
+  },
   { find: /^@primecoderin\/fast-ui-angular\/forms$/, replacement: fesm("primecoderin-fast-ui-angular-forms.mjs") },
+  {
+    find: /^@primecoderin\/fast-ui-angular\/pickers-forms$/,
+    replacement: fesm("primecoderin-fast-ui-angular-pickers-forms.mjs"),
+  },
   { find: /^@primecoderin\/fast-ui-angular\/charts$/, replacement: fesm("primecoderin-fast-ui-angular-charts.mjs") },
   { find: /^@primecoderin\/fast-ui-angular\/editor$/, replacement: fesm("primecoderin-fast-ui-angular-editor.mjs") },
   {
