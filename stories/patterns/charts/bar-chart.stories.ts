@@ -12,9 +12,7 @@ const meta: Meta<FastBarChartComponent> = {
     stacked: false,
     height: 240,
     showGrid: true,
-    hideGrid: false,
     showLegend: true,
-    hideLegend: false,
   },
   render: ({ ariaLabel, ...rest }) => ({
     props: { ...rest, ariaLabelText: ariaLabel },
@@ -30,9 +28,7 @@ const meta: Meta<FastBarChartComponent> = {
           [height]="height"
           [formatValue]="formatValue"
           [showGrid]="showGrid"
-          [hideGrid]="hideGrid"
           [showLegend]="showLegend"
-          [hideLegend]="hideLegend"
           [aria-label]="ariaLabelText"
         />
       </div>
@@ -60,11 +56,11 @@ export const Stacked: Story = {
   },
 };
 
-/** Single-series bar chart hiding the redundant legend (`hideLegend: true`). */
+/** Single-series bar chart hiding the redundant legend (`showLegend: false`). */
 export const SingleSeries: Story = {
   args: {
     series: ORDERS,
-    hideLegend: true,
+    showLegend: false,
     ariaLabel: "Orders per month",
   },
   play: async ({ canvasElement }) => {
@@ -78,7 +74,7 @@ export const Formatted: Story = {
   args: {
     series: [{ key: "revenue", label: "Revenue" }],
     ariaLabel: "Revenue per month",
-    hideLegend: true,
+    showLegend: false,
     formatValue: (value: number) => `$${value.toLocaleString("en")}`,
   },
   play: async ({ canvasElement }) => {

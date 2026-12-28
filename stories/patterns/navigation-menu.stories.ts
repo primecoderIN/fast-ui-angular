@@ -20,16 +20,16 @@ const ITEMS: readonly NavigationMenuItem[] = [
         label: "Security",
         href: "#security",
         description: "Keep accounts and data safe",
-        current: true,
+        active: true,
       },
     ],
   },
   { id: "pricing", label: "Pricing", href: "#pricing" },
-  { id: "docs", label: "Docs", href: "#docs", current: true },
+  { id: "docs", label: "Docs", href: "#docs", active: true },
 ];
 
 const SIMPLE_ITEMS: readonly NavigationMenuItem[] = [
-  { id: "overview", label: "Overview", href: "#overview", current: true },
+  { id: "overview", label: "Overview", href: "#overview", active: true },
   { id: "components", label: "Components", href: "#components" },
   { id: "tokens", label: "Tokens", href: "#tokens" },
   { id: "changelog", label: "Changelog", href: "#changelog" },

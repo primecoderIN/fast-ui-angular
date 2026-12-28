@@ -31,8 +31,9 @@ editing UI." In this repository, `npm run docs` regenerates them.
 API across 9 tools (`get_overview`, `list_exports`, `get_export`, `get_example`, `validate_usage`, `list_tokens`,
 `list_guides`, `get_guide`, `search_docs`), 4 built-in prompts (`use_component`, `build_form`, `theme_app`,
 `audit_usage`), and 200+ resources (`fast-ui://index.json`, `fast-ui://components/<selector>`,
-`fast-ui://guides/<topic>`): all 184 components, 29 `/signals` utilities, 6 directives, 26 CDK harnesses, 161 tokens
-(light, dark, RTL and Tailwind utilities), and 22 guides. Add it once:
+`fast-ui://guides/<topic>`): all 184 components across all 16 granular APF sub-entries (with content-projection slots
+and Storybook examples), 29 `/signals` utilities, 8 directives, 26 CDK harnesses, 161 tokens (light, dark, RTL and
+Tailwind utilities), and 22 guides. Add it once:
 
 ```bash
 claude mcp add fast-ui-angular -- npx -y @primecoderin/fast-ui-angular-mcp

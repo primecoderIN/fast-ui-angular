@@ -42,7 +42,7 @@ const LABELS: CarouselLabels = {
         [slideTemplate]="slideTpl"
         [slidesPerView]="slidesPerView()"
         [loop]="loop()"
-        [hideIndicators]="hideIndicators()"
+        [showIndicators]="showIndicators()"
         [labels]="labels"
         [(activeIndex)]="activeIndex"
         aria-label="Featured"
@@ -54,7 +54,7 @@ const LABELS: CarouselLabels = {
 class CarouselStoryHostComponent {
   readonly slidesPerView = input<1 | 2 | 3>(1);
   readonly loop = input<boolean>(false);
-  readonly hideIndicators = input<boolean>(false);
+  readonly showIndicators = input<boolean>(true);
 
   protected readonly slides = SLIDES;
   protected readonly labels = LABELS;
@@ -68,7 +68,7 @@ const meta: Meta<FastCarouselComponent<SlideItem>> = {
   args: {
     slidesPerView: 1,
     loop: false,
-    hideIndicators: false,
+    showIndicators: true,
   },
   argTypes: {
     slidesPerView: { control: "select", options: [1, 2, 3] },
@@ -79,7 +79,7 @@ const meta: Meta<FastCarouselComponent<SlideItem>> = {
       <sb-carousel-host
         [slidesPerView]="slidesPerView"
         [loop]="loop"
-        [hideIndicators]="hideIndicators"
+        [showIndicators]="showIndicators"
       />
     `,
   }),
@@ -109,9 +109,9 @@ export const TwoAtATime: Story = {
   },
 };
 
-/** Hides pagination dots (`hideIndicators="true"`) while keeping Prev/Next buttons and keyboard scrolling. */
+/** Hides pagination dots (`[showIndicators]="false"`) while keeping Prev/Next buttons and keyboard scrolling. */
 export const WithoutIndicators: Story = {
-  args: { hideIndicators: true },
+  args: { showIndicators: false },
 };
 
 /** Enables continuous wrapping (`loop="true"`) from the last slide back to the first and vice versa. */

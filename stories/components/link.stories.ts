@@ -1,23 +1,21 @@
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { expect, within } from "storybook/test";
-import { FastLinkComponent } from "@primecoderin/fast-ui-angular";
+import { FastButtonDirective, FastLinkComponent, FastLinkDirective } from "@primecoderin/fast-ui-angular";
 import { keyboardFocus } from "../keyboard";
 
 const meta: Meta<FastLinkComponent> = {
   title: "Components/Link",
   component: FastLinkComponent,
-  decorators: [moduleMetadata({ imports: [FastLinkComponent] })],
+  decorators: [moduleMetadata({ imports: [FastLinkComponent, FastLinkDirective, FastButtonDirective] })],
   args: {
     href: "#orders",
     variant: "default",
-    tone: undefined,
     underline: "hover",
     external: false,
     showExternalIcon: false,
   },
   argTypes: {
     variant: { control: "select", options: ["default", "subtle", "nav", "inherit"] },
-    tone: { control: "select", options: [undefined, "brand", "inherit"] },
     underline: { control: "select", options: ["hover", "always", "none"] },
     external: { control: "boolean" },
     showExternalIcon: { control: "boolean" },
@@ -28,7 +26,6 @@ const meta: Meta<FastLinkComponent> = {
       <fast-link
         [href]="href"
         [variant]="variant"
-        [tone]="tone"
         [underline]="underline"
         [external]="external"
         [showExternalIcon]="showExternalIcon"
@@ -48,7 +45,7 @@ export const Playground: Story = {
   },
 };
 
-/** In running text, underline links always and use `tone="inherit"` when a secondary link should blend with prose. */
+/** In running text, underline links always and use `variant="inherit"` when a secondary link should blend with prose. */
 export const InText: Story = {
   render: () => ({
     template: `
@@ -56,7 +53,7 @@ export const InText: Story = {
         Your invoice is ready.
         <fast-link href="#invoice" underline="always">Download it</fast-link>
         or
-        <fast-link href="#help" tone="inherit" underline="always">ask for help</fast-link>.
+        <fast-link href="#help" variant="inherit" underline="always">ask for help</fast-link>.
       </p>
     `,
   }),
@@ -107,4 +104,17 @@ export const External: Story = {
 /** Tab moves focus to the link, displaying the focus ring and underline. */
 export const Keyboard: Story = {
   ...keyboardFocus("a"),
+};
+
+/** Attribute directives (`a[fastLink]`, `a[fastButton]`) compose directly with Angular's native `[routerLink]`. */
+export const Directives: Story = {
+  render: () => ({
+    template: `
+      <div class="flex flex-wrap items-center gap-4 text-body-sm">
+        <a fastLink href="#settings" variant="nav">Settings link directive</a>
+        <a fastButton href="#create" variant="primary" size="small">Button link directive</a>
+        <a fastButton href="#secondary" variant="secondary" size="small">Secondary link button</a>
+      </div>
+    `,
+  }),
 };

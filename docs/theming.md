@@ -150,3 +150,19 @@ package for the classes the components use:
 The foundation empties Tailwind's own colour, type, radius and shadow scales, so `bg-red-500` or `text-lg` generate
 nothing: only the design system's tokens exist. It brings the font too (`fonts.css`, the same Inter files as
 `styles.css`), which the Angular builder copies from the package like any other asset.
+
+### Gradual migration (`foundation-additive.css`)
+
+When migrating an existing Tailwind CSS 4 application that still uses default Tailwind utilities (`bg-slate-500`,
+`text-sm`, `rounded-2xl`, `shadow-xs`), import `foundation-additive.css` instead of `foundation.css`:
+
+```css
+/* styles.css */
+@import "tailwindcss";
+@import "@primecoderin/fast-ui-angular/foundation-additive.css";
+@source "../node_modules/@primecoderin/fast-ui-angular";
+```
+
+`foundation-additive.css` loads the Inter font, all 161 `--fast-*` tokens, and every Fast UI theme utility without
+wiping Tailwind's default colour, type, radius, shadow, or animation scales. Once your migration is complete, switch
+back to `foundation.css` to enforce strict token-only styling.

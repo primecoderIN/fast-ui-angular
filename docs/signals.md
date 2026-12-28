@@ -70,7 +70,7 @@ import { createDisclosure } from "@primecoderin/fast-ui-angular/signals";
     <fast-button variant="destructive" (clicked)="dialog.onOpen()">Delete project</fast-button>
     <fast-dialog [open]="dialog.open()" (openChange)="dialog.onOpenChange($event)" title="Delete project?">
       This action cannot be undone.
-      <div fastDialogActions>
+      <div slot="actions">
         <fast-button variant="secondary" (clicked)="dialog.onClose()">Cancel</fast-button>
       </div>
     </fast-dialog>
@@ -83,11 +83,11 @@ export class DeleteConfirmComponent {
 
 ## Storage and clipboard
 
-| Primitive              | Signature                                                         | Purpose                                                                  |
-| ---------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `localStorageSignal`   | `(key, defaultValue, options?) => { value, set, update, remove }` | Persists JSON values in `localStorage` with same-tab and cross-tab sync. |
-| `sessionStorageSignal` | `(key, defaultValue, options?) => { value, set, update, remove }` | Persists JSON values in `sessionStorage` with same-tab sync.             |
-| `createClipboard`      | `(options?) => { copy, copied, error, reset }`                    | Copies text via the Async Clipboard API with timed `copied` feedback.    |
+| Primitive              | Signature                                                                             | Purpose                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `localStorageSignal`   | `(key, defaultValue, options?) => StorageSignal<T>` (`WritableSignal<T>` + `.remove`) | Persists JSON values in `localStorage` with same-tab and cross-tab sync (`sig()`, `sig.set()`, `sig.update()`, `sig.remove()`). |
+| `sessionStorageSignal` | `(key, defaultValue, options?) => StorageSignal<T>` (`WritableSignal<T>` + `.remove`) | Persists JSON values in `sessionStorage` with same-tab sync (`sig()`, `sig.set()`, `sig.update()`, `sig.remove()`).             |
+| `createClipboard`      | `(options?) => { copy, copied, error, reset }`                                        | Copies text via the Async Clipboard API with timed `copied` feedback.                                                           |
 
 ## Responsive, media and browser state
 

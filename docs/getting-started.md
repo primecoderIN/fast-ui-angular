@@ -10,24 +10,26 @@ Or install manually:
 npm install @primecoderin/fast-ui-angular @angular/cdk
 ```
 
-`ng add @primecoderin/fast-ui-angular` prompts for prebuilt `styles.css` vs Tailwind CSS 4 `foundation.css`, default
-`themeMode`, `direction`, `density`, and optional VS Code / Cursor MCP configuration, then updates `styles.css` and
-`app.config.ts` idempotently.
+`ng add @primecoderin/fast-ui-angular` prompts for prebuilt `styles.css` vs Tailwind CSS 4 `foundation.css` or
+`foundation-additive.css`, default `themeMode`, `direction`, `density`, optional Angular `Router` integration
+(`--router`), and optional VS Code / Cursor MCP configuration, then updates `styles.css` and `app.config.ts`
+idempotently.
 
 The package needs Angular 19–22 (`@angular/core`, `@angular/common`, which an Angular app already has) and
-`@angular/cdk`. Everything else — CVA, `tailwind-merge`, `date-fns`, `lucide`, `uqr` — comes with it. Optional
-features live in their own secondary entry points, so an app that does not use them never installs, downloads or
-bundles what they need:
+`@angular/cdk`. Everything else — CVA, `tailwind-merge`, `date-fns`, `uqr`, and inlined Lucide SVG icon tuples — comes
+with it (with zero runtime `lucide` or root `date-fns` barrel imports). Optional features live in their own secondary
+entry points, so an app that does not use them never installs, downloads or bundles what they need:
 
-| You use                                                                        | Import from                                  | Also install                                                     |
-| ------------------------------------------------------------------------------ | -------------------------------------------- | ---------------------------------------------------------------- |
-| Components, patterns, programmatic overlay services, theming                   | `@primecoderin/fast-ui-angular`              | `@angular/cdk`                                                   |
-| Form fields bound to Angular Reactive Forms / CVA ([Forms](forms.md))          | `@primecoderin/fast-ui-angular/forms`        | `@angular/forms`                                                 |
-| Pure SVG charts ([Charts](charts.md))                                          | `@primecoderin/fast-ui-angular/charts`       | nothing                                                          |
-| The rich text editor ([Advanced components](advanced-components.md#rich-text)) | `@primecoderin/fast-ui-angular/editor`       | `@tiptap/core @tiptap/pm @tiptap/starter-kit`, 3.35 or later 3.x |
-| The rich text editor as a Reactive Forms field                                 | `@primecoderin/fast-ui-angular/editor-forms` | the TipTap packages and `@angular/forms`                         |
-| 29 SSR-safe Angular Signal primitives and directives ([Signals](signals.md))   | `@primecoderin/fast-ui-angular/signals`      | nothing                                                          |
-| 26 Angular CDK `ComponentHarness` classes ([Testing](testing.md))              | `@primecoderin/fast-ui-angular/testing`      | nothing (uses `@angular/cdk/testing`)                            |
+| You use                                                                                                                                        | Import from                                                                | Also install                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Granular domain entries (`/core`, `/inputs`, `/pickers`, `/overlays`, `/data`, `/navigation`, `/ai`, `/directives`, `/qr-code`) or root barrel | `@primecoderin/fast-ui-angular/<entry>` or `@primecoderin/fast-ui-angular` | `@angular/cdk`                                                   |
+| 26 Reactive Forms / CVA fields without date/time pickers ([Forms](forms.md))                                                                   | `@primecoderin/fast-ui-angular/forms`                                      | `@angular/forms`                                                 |
+| 4 Date & time Reactive Forms / CVA fields ([Forms](forms.md))                                                                                  | `@primecoderin/fast-ui-angular/pickers-forms`                              | `@angular/forms`                                                 |
+| Pure SVG charts ([Charts](charts.md))                                                                                                          | `@primecoderin/fast-ui-angular/charts`                                     | nothing                                                          |
+| The rich text editor ([Advanced components](advanced-components.md#rich-text))                                                                 | `@primecoderin/fast-ui-angular/editor`                                     | `@tiptap/core @tiptap/pm @tiptap/starter-kit`, 3.35 or later 3.x |
+| The rich text editor as a Reactive Forms field                                                                                                 | `@primecoderin/fast-ui-angular/editor-forms`                               | the TipTap packages and `@angular/forms`                         |
+| 29 SSR-safe Angular Signal primitives and directives ([Signals](signals.md))                                                                   | `@primecoderin/fast-ui-angular/signals`                                    | nothing                                                          |
+| 26 Angular CDK `ComponentHarness` classes ([Testing](testing.md))                                                                              | `@primecoderin/fast-ui-angular/testing`                                    | nothing (uses `@angular/cdk/testing`)                            |
 
 `@angular/forms` and `@tiptap/*` are optional peer dependencies (`peerDependenciesMeta` in `package.json`): an app on
 TipTap 2 gets a peer-dependency warning from npm and must upgrade to TipTap 3 to use `/editor` or `/editor-forms`.
@@ -87,9 +89,9 @@ export class AppComponent {
 
 ## Build setups and meta-frameworks
 
-- **Angular CLI (`@angular/build:application`)** works out of the box with no extra plugins: all six entries ship in
-  Angular Package Format (APF, FESM2022) with static CSS. The package's own docs and playground site runs on the
-  Angular CLI application builder.
+- **Angular CLI (`@angular/build:application`)** works out of the box with no extra plugins: all 17 bundles ship in
+  Angular Package Format (APF, FESM2022) with static CSS and zero `lucide` or root `date-fns` barrel imports. The
+  package's own docs and playground site runs on the Angular CLI application builder.
 - **Angular SSR (`@angular/ssr`) and zoneless change detection** have [their own page](ssr.md).
 - **Analog, Nx and custom Vite setups** are not tested in CI yet. Because the package is standard APF ESM with
   plain CSS and guards browser APIs behind `isPlatformBrowser`, any Angular 19–22 bundler that imports CSS should

@@ -65,7 +65,7 @@ class NotificationListPlaygroundDemo {
   readonly items = signal<readonly NotificationItem[]>(INITIAL_ITEMS);
 
   onMarkRead(id: string): void {
-    this.items.update((list) => list.map((item) => (item.id === id ? { ...item, unread: false, read: true } : item)));
+    this.items.update((list) => list.map((item) => (item.id === id ? { ...item, unread: false } : item)));
   }
 
   onDismiss(id: string): void {
@@ -125,7 +125,7 @@ class NotificationListInteractionsDemo {
   ]);
 
   onMarkRead(id: string): void {
-    this.items.update((list) => list.map((item) => (item.id === id ? { ...item, unread: false, read: true } : item)));
+    this.items.update((list) => list.map((item) => (item.id === id ? { ...item, unread: false } : item)));
   }
 
   onDismiss(id: string): void {

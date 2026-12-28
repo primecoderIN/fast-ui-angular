@@ -3,7 +3,7 @@ import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import type { DateRangeValue } from "@primecoderin/fast-ui-angular";
-import { FastFormDateRangeFieldComponent } from "@primecoderin/fast-ui-angular/forms";
+import { FastFormDateRangeFieldComponent } from "@primecoderin/fast-ui-angular/pickers-forms";
 import { keyboardFocus } from "../../keyboard";
 import { findOpenPopup } from "../../popup";
 

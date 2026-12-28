@@ -1,8 +1,11 @@
 # Icons
 
-The icons are [lucide](https://lucide.dev), through the lightweight framework-agnostic `lucide` package (which ships
-tree-shakeable SVG `IconNode` data tuples, with no extra Angular icon wrapper required). `lucide` is a direct
-dependency of `@primecoderin/fast-ui-angular`, so an app importing from `lucide` shares the same copy.
+The icons follow the [lucide](https://lucide.dev) SVG `IconNode` tuple format (`readonly [tag, attrs][]`). The 70
+icons used internally by Fast UI and exported in `FAST_ICONS` are **inlined directly into the library** at build time,
+so `@primecoderin/fast-ui-angular` has **zero runtime `lucide` barrel imports** — keeping Angular production builds
+(`ng build --configuration production`) fast without transforming Lucide's 2,212 ESM files. To pass custom Lucide
+icons beyond `FAST_ICONS`, install `lucide` in your app and import icons directly (for fastest production builds on
+Windows, prefer deep icon imports or small custom icon tuples).
 
 ## Passing an icon to a component
 

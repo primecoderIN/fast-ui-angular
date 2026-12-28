@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import { FastPaginationComponent, type PaginationLabels } from "@primecoderin/fast-ui-angular";
 import { keyboardFocus } from "../keyboard";
 
@@ -145,7 +145,8 @@ export const Interactions: Story = {
     await expect(pager.getByRole("button", { name: "Page 3" })).toHaveAttribute("aria-current", "page");
     await expect(canvas.getByText("Showing 41–60 of 250")).toBeVisible();
 
-    await userEvent.selectOptions(canvas.getByRole("combobox", { name: "Rows per page" }), "50");
+    await userEvent.click(canvas.getByRole("combobox", { name: "Rows per page" }));
+    await userEvent.click(screen.getByRole("option", { name: "50" }));
     await expect(pager.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
     await expect(canvas.getByText("Showing 1–50 of 250")).toBeVisible();
   },

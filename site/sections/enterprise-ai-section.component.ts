@@ -3,14 +3,17 @@ import {
   FastAffixComponent,
   FastAutoFocusDirective,
   FastBackToTopComponent,
+  FastButtonComponent,
   FastCodeBlockComponent,
   FastHighlightDirective,
+  FastInputDirective,
   FastKeyFilterDirective,
   FastMessageBubbleComponent,
   FastMessageScrollerComponent,
   FastReorderListComponent,
   FastSensitiveDirective,
   FastTextFieldComponent,
+  FastTooltipDirective,
   FastTraceComponent,
   FastWatermarkComponent,
   type ReorderItem,
@@ -25,14 +28,17 @@ import { SiteDemoCardComponent } from "../demo-card.component";
     FastAffixComponent,
     FastAutoFocusDirective,
     FastBackToTopComponent,
+    FastButtonComponent,
     FastCodeBlockComponent,
     FastHighlightDirective,
+    FastInputDirective,
     FastKeyFilterDirective,
     FastMessageBubbleComponent,
     FastMessageScrollerComponent,
     FastReorderListComponent,
     FastSensitiveDirective,
     FastTextFieldComponent,
+    FastTooltipDirective,
     FastTraceComponent,
     FastWatermarkComponent,
   ],
@@ -91,9 +97,9 @@ import { SiteDemoCardComponent } from "../demo-card.component";
       </site-demo-card>
 
       <site-demo-card
-        title="Utility Directives: Sensitive, Highlight, KeyFilter & AutoFocus"
-        description="Zero-bloat standalone Angular directives for privacy masking, DOM-safe text highlighting, and keystroke filtering."
-        [badges]="['fastSensitive', 'fastHighlight', 'fastKeyFilter', 'fastAutoFocus']"
+        title="Utility & Native Element Directives"
+        description="Zero-bloat standalone directives for privacy masking, DOM-safe highlighting, key filtering, tooltips, and styled native inputs."
+        [badges]="['fastSensitive', 'fastHighlight', 'fastKeyFilter', 'fastAutoFocus', 'fastTooltip', 'fastInput']"
       >
         <div class="flex flex-col gap-3">
           <div
@@ -120,16 +126,26 @@ import { SiteDemoCardComponent } from "../demo-card.component";
 
           <div class="flex flex-col gap-1">
             <label for="pg-keyfilter-int" class="text-caption font-medium text-fg">
-              Integer-only input (<code class="font-mono">fastKeyFilter="int"</code>)
+              Integer-only native input (<code class="font-mono">fastInput fastKeyFilter="int"</code>)
             </label>
-            <input
-              id="pg-keyfilter-int"
-              type="text"
-              [fastAutoFocus]="false"
-              fastKeyFilter="int"
-              placeholder="Digits only (letters blocked)..."
-              class="h-9 rounded-sm border border-line bg-surface px-3 text-body-sm text-fg outline-none focus:border-primary-active focus:ring-2 focus:ring-focus/20"
-            />
+            <div class="flex items-center gap-2">
+              <input
+                id="pg-keyfilter-int"
+                type="text"
+                fastInput
+                size="small"
+                [fastAutoFocus]="false"
+                fastKeyFilter="int"
+                placeholder="Digits only (letters blocked)..."
+              />
+              <fast-button
+                variant="secondary"
+                size="small"
+                fastTooltip="Zero-wrapper CDK tooltip attached directly via [fastTooltip]"
+              >
+                Tooltip directive
+              </fast-button>
+            </div>
           </div>
         </div>
       </site-demo-card>
@@ -149,7 +165,7 @@ export class SiteEnterpriseAiSectionComponent {
 </fast-data-table>`;
 
   protected readonly reorderItems = signal<readonly ReorderItem[]>([
-    { id: "build", label: "Build 7 APF entries", description: "FESM2022 + strict .d.ts" },
+    { id: "build", label: "Build 17 APF bundles", description: "FESM2022 + strict .d.ts" },
     { id: "a11y", label: "Chromium WCAG AA audit", description: "Light, Dark & RTL" },
     { id: "publish", label: "Publish to npm", description: "Library + MCP server" },
   ]);

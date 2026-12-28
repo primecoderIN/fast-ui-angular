@@ -45,11 +45,23 @@ defaults:
 <fast-button variant="primary" className="w-full">Save</fast-button>
 ```
 
-- **Use the design system's utilities.** Tailwind's own palette, type, radius and shadow scales are switched off, so
-  `bg-red-500` or `text-lg` produces nothing; use `bg-error-tint`, `text-body-sm` and the other token names.
+- **Use the design system's utilities.** Tailwind's own palette, type, radius and shadow scales are switched off in
+  `foundation.css`, so `bg-red-500` or `text-lg` produces nothing; use `bg-error-tint`, `text-body-sm` and the other
+  token names. If you are migrating an existing Tailwind CSS 4 app gradually, import
+  `@primecoderin/fast-ui-angular/foundation-additive.css` instead to keep Tailwind's default scales alongside
+  `--fast-*` tokens.
+- **Target inner parts with `[slotClasses]`.** Multi-part composites (`FastDialogComponent`, `FastDrawerComponent`,
+  `FastDataTableComponent`, `FastSideNavComponent`, `FastMessageBubbleComponent`, `FastFieldFrameComponent`,
+  `FastAccordionComponent`, `FastAppShellComponent`, `FastPaginationComponent`, `FastSelectFieldComponent`,
+  `FastComboboxComponent`, `FastMultiSelectComponent`, `FastListComponent`, `FastTabsComponent`) accept a typed
+  `[slotClasses]` object merged via `cn()` for surgical per-slot Tailwind overrides without `::ng-deep`.
+- **Customize option & item markup with `TemplateRef`.** `FastSelectFieldComponent`, `FastComboboxComponent`, and
+  `FastMultiSelectComponent` accept `[optionTemplate]`; `FastListComponent` accepts `[itemTemplate]`; and
+  `FastDataTableComponent` accepts `<fast-column>` cell templates, `[expandedTemplate]`, `[emptyTemplate]`, and
+  `[footerTemplate]`.
 - **An app that imports `styles.css` has no Tailwind of its own.** A utility class that none of the library's
   components already use is not in `styles.css`. Write plain CSS for custom layout rules, or run Tailwind CSS 4 in
-  your Angular app with `foundation.css` (see
+  your Angular app with `foundation.css` or `foundation-additive.css` (see
   [Theme, branding and tokens](theming.md#an-app-that-runs-its-own-tailwind-4)).
 - Check a component's inputs in the [component reference](components.md) to see its supported styling inputs.
 

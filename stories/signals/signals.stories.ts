@@ -237,15 +237,15 @@ class SignalsDebounceDemo {
           <fast-button variant="secondary" size="small" (clicked)="note.remove()">Remove localStorage</fast-button>
         </div>
         <div class="text-body-sm text-fg">
-          Reader A: <code data-testid="ls-a">{{ note.value() }}</code> · Reader B:
-          <code data-testid="ls-b">{{ syncedNote.value() }}</code>
+          Reader A: <code data-testid="ls-a">{{ note() }}</code> · Reader B:
+          <code data-testid="ls-b">{{ syncedNote() }}</code>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <fast-button variant="secondary" size="small" (clicked)="draft.set(draft.value() + 1)">
+          <fast-button variant="secondary" size="small" (clicked)="draft.update((n) => n + 1)">
             Increment sessionStorage
           </fast-button>
           <fast-button variant="secondary" size="small" (clicked)="draft.remove()">Reset sessionStorage</fast-button>
-          <code data-testid="ss-val" class="text-body-sm text-fg">{{ draft.value() }}</code>
+          <code data-testid="ss-val" class="text-body-sm text-fg">{{ draft() }}</code>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <fast-button

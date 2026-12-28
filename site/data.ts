@@ -66,17 +66,31 @@ export interface PackageEntryRow {
 export const PACKAGE_ENTRIES: readonly PackageEntryRow[] = [
   {
     importPath: PACKAGE_NAME,
-    content: "146 core components, 4 utility directives, theming & 161 tokens",
+    content: "Root barrel re-exporting all 9 domain entries (146 components, 8 directives, theming & 161 tokens)",
     peers: "@angular/cdk",
     sectionId: "buttons-actions",
     guideId: "guides-getting-started--docs",
   },
   {
     importPath: `${PACKAGE_NAME}/forms`,
-    content: "30 typed Form*Field components for Reactive Forms",
+    content: "26 typed Form*Field components for Reactive Forms (zero /pickers, date-fns, or /data)",
     peers: "@angular/forms",
     sectionId: "reactive-forms",
     guideId: "guides-forms--docs",
+  },
+  {
+    importPath: `${PACKAGE_NAME}/pickers-forms`,
+    content: "4 Date & Time Reactive Forms fields (isolates /pickers and date-fns)",
+    peers: "@angular/forms, date-fns",
+    sectionId: "reactive-forms",
+    guideId: "guides-forms--docs",
+  },
+  {
+    importPath: `${PACKAGE_NAME}/qr-code`,
+    content: "Isolated SVG QR code component (keeps uqr out of /core and /data)",
+    peers: "None",
+    sectionId: "data-display",
+    guideId: "guides-architecture--docs",
   },
   {
     importPath: `${PACKAGE_NAME}/charts`,
@@ -116,7 +130,7 @@ export const PACKAGE_ENTRIES: readonly PackageEntryRow[] = [
   {
     importPath: `${PACKAGE_NAME}/core`,
     content:
-      "Granular Layer 0 entry (Button, core widgets, theming & opt-in icons) + /inputs, /pickers, /overlays, /data, /navigation, /ai, /directives",
+      "Granular Layer 0 entry (Button, Link, a[fastLink], a[fastButton], router bridge, inlined icons) + /inputs, /pickers, /overlays, /data, /navigation, /ai, /directives",
     peers: "@angular/cdk",
     sectionId: "buttons-actions",
     guideId: "guides-architecture--docs",
@@ -130,7 +144,7 @@ export const PACKAGE_ENTRIES: readonly PackageEntryRow[] = [
   },
   {
     importPath: `${PACKAGE_NAME}/foundation.css`,
-    content: "Unprocessed tokens & base rules for Tailwind CSS 4",
+    content: "Strict token-only Tailwind 4 foundation (or foundation-additive.css for gradual migrations)",
     peers: "Tailwind 4",
     sectionId: "buttons-actions",
     guideId: "guides-theming--docs",
@@ -157,7 +171,8 @@ export const COMPONENT_CATEGORIES: readonly CatalogCategory[] = [
     id: "forms",
     title: "Forms & Inputs",
     countLabel: "Plain + Form* twins",
-    summary: "Signal-driven & Signal Forms-ready inputs, plus 30 Reactive Forms twins under /forms.",
+    summary:
+      "Signal-driven & Signal Forms-ready inputs, plus 26 Reactive Forms twins in /forms and 4 date/time twins in /pickers-forms.",
     sectionId: "forms-plain",
     guideId: "guides-forms--docs",
     items: [
@@ -619,11 +634,11 @@ export const PLAYGROUND_SECTIONS: readonly PlaygroundSectionMeta[] = [
   },
   {
     id: "reactive-forms",
-    title: "Reactive Forms Fields (/forms)",
+    title: "Reactive Forms Fields (/forms & /pickers-forms)",
     shortTitle: "Forms (/forms)",
     description:
-      "All 30 typed Form*Field bindings connected to a live Angular FormGroup with validation and real-time JSON preview.",
-    entryLabel: "/forms",
+      "All 30 typed Form*Field bindings (26 in /forms + 4 date/time pickers in /pickers-forms) connected to a live Angular FormGroup.",
+    entryLabel: "/forms + /pickers-forms",
     items: [
       "FastFormTextFieldComponent",
       "FastFormPasswordFieldComponent",
@@ -762,6 +777,7 @@ export const acmeTheme = createTheme({
 export const CODE_TAILWIND = `/* styles.css — for Angular apps that already run Tailwind CSS 4 */
 @import "tailwindcss";
 @import "@primecoderin/fast-ui-angular/foundation.css";
+/* Or use foundation-additive.css to keep Tailwind's default palette during gradual migration. */
 
 /* Scan the installed APF package so Tailwind includes its utilities once. */
 @source "../node_modules/@primecoderin/fast-ui-angular";`;
@@ -811,7 +827,7 @@ export const COMPARISONS: readonly ComparisonRow[] = [
   {
     library: "Spartan UI / ng-primitives",
     difference:
-      "Copy-paste source ownership similar to shadcn/ui. fast-ui-angular ships as a versioned 6-entry APF npm package with unified design tokens, built-in Reactive Forms twins, and an offline MCP server.",
+      "Copy-paste source ownership similar to shadcn/ui. fast-ui-angular ships as a versioned 16-sub-entry APF npm package with unified design tokens, built-in Reactive Forms twins, and an offline MCP server.",
   },
   {
     library: "Taiga UI",
@@ -821,10 +837,10 @@ export const COMPARISONS: readonly ComparisonRow[] = [
 ];
 
 export const MCP_TOOLS = [
-  { name: "get_overview", desc: "Install, setup, and 7-entry APF guide" },
-  { name: "list_exports", desc: "All 184 components, 29 signals, 6 directives, 26 harnesses & types" },
-  { name: "get_export", desc: "Selector, import path & full Signal inputs/models/outputs" },
-  { name: "get_example", desc: "Real Storybook-backed usage examples for any component" },
+  { name: "get_overview", desc: "Install, setup, and 16 granular APF sub-entry guide" },
+  { name: "list_exports", desc: "All 184 components, 29 signals, 8 directives, 26 harnesses & types" },
+  { name: "get_export", desc: "Sub-entry import, selector, Signal inputs/models/outputs & slots" },
+  { name: "get_example", desc: "Real Storybook-backed usage examples for all 184 components" },
   { name: "validate_usage", desc: "Static Angular <fast-*> template audit for selectors & bindings" },
   { name: "list_tokens", desc: "All 161 --fast-* tokens with groups, Tailwind utilities & values" },
   { name: "list_guides / get_guide", desc: "All 22 guides + 4 workflow prompts & 200+ resources" },

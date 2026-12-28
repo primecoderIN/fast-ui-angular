@@ -48,13 +48,13 @@ import {
       }"
       [(navOpen)]="navOpen"
     >
-      <strong fastAppShellHeader>Acme</strong>
+      <strong slot="header">Acme</strong>
       <fast-side-nav
-        fastAppShellNav
+        slot="sidenav"
         aria-label="Main"
         [current]="current()"
         [sections]="sections"
-        (navigate)="onNavigate($event)"
+        (itemSelect)="onNavigate($event.id)"
       />
       <fast-container>
         <fast-stack [gap]="6">
@@ -69,10 +69,11 @@ export class ShellLayoutComponent {
   readonly current = signal("orders");
   readonly sections: SideNavSection[] = [
     {
+      id: "workspace",
       label: "Workspace",
       items: [
-        { id: "orders", label: "Orders", href: "#orders" },
-        { id: "billing", label: "Billing", href: "#billing" },
+        { id: "orders", label: "Orders", routerLink: "/orders" },
+        { id: "billing", label: "Billing", routerLink: "/billing" },
       ],
     },
   ];
@@ -88,3 +89,29 @@ From the `md` breakpoint (768px) upward, the navigation renders as a column besi
 wide; below `md` it becomes a slide-out drawer opened by the header menu button. Layout dimensions are tokens
 (`size-header`, `size-sidenav`, `size-sidenav-collapsed`, `container-max`, `z-sticky`), so `createTheme` can adjust
 them cleanly.
+
+## Angular Router integration
+
+Pass Angular's `Router` once at bootstrap via `provideFastUiRouter(Router)` (or `provideFastUi({ router: Router })`)
+so `<fast-link>`, `<fast-side-nav>`, `<fast-navigation-menu>`, `<fast-breadcrumbs>`, and `<fast-menu-link-item>`
+perform SPA navigation without full page reloads, serialize real `<a href>` URLs (preserving middle-click, Ctrl/Cmd+click,
+and right-click "Open in new tab"), and automatically keep `aria-current="page"` and expanded sidebar groups in sync:
+
+```ts
+import { ApplicationConfig } from "@angular/core";
+import { provideRouter, Router } from "@angular/router";
+import { provideFastUi, provideFastUiRouter } from "@primecoderin/fast-ui-angular/core";
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideRouter(routes), provideFastUi({ themeMode: "light" }), provideFastUiRouter(Router)],
+};
+```
+
+For direct template composition with Angular's native `[routerLink]` and `routerLinkActive` directives, use the
+`FastLinkDirective` (`a[fastLink]`) and `FastButtonDirective` (`a[fastButton], button[fastButton]`) attribute
+directives from `@primecoderin/fast-ui-angular/core`:
+
+```html
+<a fastLink [routerLink]="['/settings']" routerLinkActive="text-primary-text" ariaCurrentWhenActive="page">Settings</a>
+<a fastButton variant="primary" size="small" [routerLink]="['/projects/new']">New project</a>
+```

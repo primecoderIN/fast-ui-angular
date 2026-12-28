@@ -16,7 +16,6 @@ const meta: Meta<FastDonutChartComponent> = {
     centerLabel: "Total",
     size: 220,
     showLegend: true,
-    hideLegend: false,
   },
   render: ({ ariaLabel, ...rest }) => ({
     props: { ...rest, ariaLabelText: ariaLabel },
@@ -33,7 +32,6 @@ const meta: Meta<FastDonutChartComponent> = {
           [centerValue]="centerValue"
           [centerLabel]="centerLabel"
           [showLegend]="showLegend"
-          [hideLegend]="hideLegend"
           [aria-label]="ariaLabelText"
         />
       </div>
@@ -69,9 +67,9 @@ export const StatusColours: Story = {
   },
 };
 
-/** Compact ring without a legend (`hideLegend: true`) for inline summary cards. */
+/** Compact ring without a legend (`showLegend: false`) for inline summary cards. */
 export const WithoutLegend: Story = {
-  args: { hideLegend: true, size: 180 },
+  args: { showLegend: false, size: 180 },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector("ul")).toBeNull();
   },

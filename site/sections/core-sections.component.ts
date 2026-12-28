@@ -576,7 +576,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
                 {{ overlayBusy() ? "Stop loading" : "Simulate overlay" }}
               </fast-button>
             </div>
-            <fast-loading-overlay [visible]="overlayBusy()" label="Updating workspace..." />
+            <fast-loading-overlay [loading]="overlayBusy()" label="Updating workspace..." />
           </div>
         </site-demo-card>
 
@@ -778,10 +778,10 @@ export class SiteCoreSectionsComponent {
     {
       id: "n1",
       title: "v1.1.0 built",
-      description: "All 7 APF entries compiled.",
+      description: "All 17 APF bundles compiled.",
       timestamp: "2m ago",
       tone: "success",
-      read: false,
+      unread: true,
     },
     {
       id: "n2",
@@ -789,7 +789,7 @@ export class SiteCoreSectionsComponent {
       description: "Tenant palette synced.",
       timestamp: "12m ago",
       tone: "info",
-      read: true,
+      unread: false,
     },
   ]);
 
@@ -807,7 +807,7 @@ export class SiteCoreSectionsComponent {
   }
 
   protected markNotifRead(id: string): void {
-    this.notifications.update((list) => list.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    this.notifications.update((list) => list.map((n) => (n.id === id ? { ...n, unread: false } : n)));
   }
 
   protected dismissNotif(id: string): void {

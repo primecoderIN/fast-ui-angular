@@ -3,7 +3,7 @@ import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { expect, userEvent, within } from "storybook/test";
 import type { FieldOrientation, FieldSize, TimeHourCycle } from "@primecoderin/fast-ui-angular";
-import { FastFormTimeInputFieldComponent } from "@primecoderin/fast-ui-angular/forms";
+import { FastFormTimeInputFieldComponent } from "@primecoderin/fast-ui-angular/pickers-forms";
 import { keyboardFocus } from "../../keyboard";
 
 @Component({

@@ -1,6 +1,7 @@
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { expect, within } from "storybook/test";
 import {
+  FastButtonComponent,
   FastCodeBlockComponent,
   FastMessageBubbleComponent,
   FastMessageScrollerComponent,
@@ -21,7 +22,13 @@ const meta: Meta<FastMessageBubbleComponent> = {
   component: FastMessageBubbleComponent,
   decorators: [
     moduleMetadata({
-      imports: [FastMessageBubbleComponent, FastMessageScrollerComponent, FastCodeBlockComponent, FastTraceComponent],
+      imports: [
+        FastButtonComponent,
+        FastMessageBubbleComponent,
+        FastMessageScrollerComponent,
+        FastCodeBlockComponent,
+        FastTraceComponent,
+      ],
     }),
   ],
   render: () => ({
@@ -62,4 +69,37 @@ export const Playground: Story = {
     await expect(canvas.getByText("Reasoning trace")).toBeVisible();
     await expect(canvas.getByText("save-action.component.ts")).toBeVisible();
   },
+};
+
+/** Direct / team messaging with image avatars (`avatarSrc`), explicit `align`, and `slot="actions"`. */
+export const TeamChat: Story = {
+  render: () => ({
+    props: {
+      avatarA:
+        "data:image/svg+xml;utf8," +
+        encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#4f46e5"/><text x="32" y="40" font-size="24" text-anchor="middle" fill="#fff" font-family="sans-serif">ML</text></svg>`,
+        ),
+      avatarB:
+        "data:image/svg+xml;utf8," +
+        encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#059669"/><text x="32" y="40" font-size="24" text-anchor="middle" fill="#fff" font-family="sans-serif">PN</text></svg>`,
+        ),
+    },
+    template: `
+      <div class="max-w-xl">
+        <fast-message-scroller [height]="320" aria-label="Team conversation">
+          <fast-message-bubble align="start" author="Maya Lin" timestamp="14:10" [avatarSrc]="avatarA">
+            Production build time dropped from minutes to seconds after removing the lucide barrel!
+            <div slot="actions" class="flex gap-1">
+              <fast-button variant="subtle" size="small">Reply</fast-button>
+            </div>
+          </fast-message-bubble>
+          <fast-message-bubble align="end" author="Priya Nair" timestamp="14:11" [avatarSrc]="avatarB">
+            Nice — shipping the release right now.
+          </fast-message-bubble>
+        </fast-message-scroller>
+      </div>
+    `,
+  }),
 };

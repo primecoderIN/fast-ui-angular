@@ -31,13 +31,13 @@ const meta: Meta<FastSegmentedControlComponent> = {
     items: STATUS_ITEMS,
     value: "all",
     size: "medium",
-    fill: false,
+    fullWidth: false,
     disabled: false,
     ariaLabel: "Filter by status",
   },
   argTypes: {
     size: { control: "select", options: ["small", "medium"] },
-    fill: { control: "boolean" },
+    fullWidth: { control: "boolean" },
     disabled: { control: "boolean" },
     ariaLabel: { control: "text" },
   },
@@ -48,7 +48,7 @@ const meta: Meta<FastSegmentedControlComponent> = {
         [items]="items"
         [(value)]="value"
         [size]="size"
-        [fill]="fill"
+        [fullWidth]="fullWidth"
         [disabled]="disabled"
         [aria-label]="ariaLabelText"
       />
@@ -62,10 +62,10 @@ type Story = StoryObj<FastSegmentedControlComponent>;
 /** Mutually exclusive switcher for filtering a list or choosing a view mode. */
 export const Playground: Story = {};
 
-/** `fill` stretches to the container and shares its width equally; a long label wraps cleanly. */
+/** `fullWidth` stretches to the container and shares its width equally; a long label wraps cleanly. */
 export const Fill: Story = {
   args: {
-    fill: true,
+    fullWidth: true,
     items: PERIOD_ITEMS,
     value: "week",
     ariaLabel: "Period",
@@ -77,7 +77,7 @@ export const Fill: Story = {
         <fast-segmented-control
           [items]="items"
           [(value)]="value"
-          [fill]="fill"
+          [fullWidth]="fullWidth"
           [aria-label]="ariaLabelText"
         />
       </div>

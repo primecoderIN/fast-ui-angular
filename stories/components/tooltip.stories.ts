@@ -1,7 +1,7 @@
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { Pencil } from "lucide";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
-import { FastButtonComponent, FastTooltipComponent } from "@primecoderin/fast-ui-angular";
+import { FastButtonComponent, FastTooltipComponent, FastTooltipDirective } from "@primecoderin/fast-ui-angular";
 import { keyboardFocus } from "../keyboard";
 import { findOpenPopup } from "../popup";
 
@@ -10,7 +10,7 @@ const MEASURES = ["Views", "Visitors", "Sign-ups", "Orders", "Returns", "Reviews
 const meta: Meta<FastTooltipComponent> = {
   title: "Components/Tooltip",
   component: FastTooltipComponent,
-  decorators: [moduleMetadata({ imports: [FastButtonComponent, FastTooltipComponent] })],
+  decorators: [moduleMetadata({ imports: [FastButtonComponent, FastTooltipComponent, FastTooltipDirective] })],
   args: {
     content: "Edit",
     placement: "top",
@@ -86,6 +86,18 @@ export const Group: Story = {
             </span>
           </fast-tooltip>
         }
+      </div>
+    `,
+  }),
+};
+
+/** Attribute directive `[fastTooltip]` attaches an accessible CDK-portaled tooltip directly without a wrapper element. */
+export const Directive: Story = {
+  render: () => ({
+    template: `
+      <div class="flex flex-wrap justify-center gap-4 py-10">
+        <fast-button variant="primary" fastTooltip="Save workspace changes">Save</fast-button>
+        <fast-button variant="secondary" fastTooltip="Shown below" fastTooltipPlacement="bottom">Below</fast-button>
       </div>
     `,
   }),

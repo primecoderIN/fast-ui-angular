@@ -56,7 +56,7 @@ const LINK_SECTIONS: readonly SideNavSection[] = [
         <fast-side-nav
           aria-label="Main"
           [sections]="sections"
-          [current]="current()"
+          [activeId]="current()"
           (itemSelect)="current.set($event.id)"
         />
       </div>
@@ -142,7 +142,6 @@ const meta: Meta<FastSideNavComponent> = {
           [aria-label]="ariaLabelText"
           [sections]="sections"
           [(activeId)]="activeId"
-          [current]="current"
           [collapsed]="collapsed"
         />
       </div>
@@ -228,7 +227,7 @@ export const Interactions: Story = {
   },
 };
 
-/** When `current` updates externally into a collapsed group, the group opens automatically; closing and re-entering re-opens it. */
+/** When `activeId` updates externally into a collapsed group, the group opens automatically; closing and re-entering re-opens it. */
 export const RouteChangeInteractions: Story = {
   tags: ["!autodocs"],
   decorators: [moduleMetadata({ imports: [SideNavRouteDemo] })],

@@ -13,9 +13,7 @@ const meta: Meta<FastAreaChartComponent> = {
     curve: "monotone",
     height: 240,
     showGrid: true,
-    hideGrid: false,
     showLegend: true,
-    hideLegend: false,
   },
   argTypes: {
     curve: { control: "select", options: ["monotone", "linear", "step"] },
@@ -35,9 +33,7 @@ const meta: Meta<FastAreaChartComponent> = {
           [height]="height"
           [formatValue]="formatValue"
           [showGrid]="showGrid"
-          [hideGrid]="hideGrid"
           [showLegend]="showLegend"
-          [hideLegend]="hideLegend"
           [aria-label]="ariaLabel"
         />
       </div>

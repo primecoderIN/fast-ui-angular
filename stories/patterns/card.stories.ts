@@ -29,7 +29,7 @@ const meta: Meta<FastCardComponent> = {
   component: FastCardComponent,
   decorators: [moduleMetadata({ imports: [FastCardComponent] })],
   args: {
-    variant: "standard",
+    variant: "default",
     padding: "medium",
     interactive: false,
   },
@@ -37,7 +37,7 @@ const meta: Meta<FastCardComponent> = {
     padding: { control: "select", options: ["none", "small", "medium", "large"] },
     variant: {
       control: "select",
-      options: ["default", "standard", "subtle", "outlined", "elevated", "info", "action"] satisfies CardVariant[],
+      options: ["default", "subtle", "outlined", "elevated", "info", "action"] satisfies CardVariant[],
     },
   },
   render: (args) => ({
@@ -59,13 +59,13 @@ type Story = StoryObj<FastCardComponent>;
 /** Default surface card grouping related content with semantic tokens across light, dark, and tenant themes. */
 export const Playground: Story = {};
 
-/** Surface hierarchy variants: `standard`, `subtle`, `outlined`, `elevated`, `info`, and `action`. */
+/** Surface hierarchy variants: `default`, `subtle`, `outlined`, `elevated`, `info`, and `action`. */
 export const Variants: Story = {
   render: () => ({
     template: `
       <div class="flex max-w-90 flex-col gap-4">
-        <fast-card variant="standard">
-          <h3 class="m-0 text-body font-semibold text-fg">Standard</h3>
+        <fast-card variant="default">
+          <h3 class="m-0 text-body font-semibold text-fg">Default</h3>
           <p class="m-0 text-body-sm text-fg-secondary">Primary surface on a light border with subtle elevation.</p>
         </fast-card>
         <fast-card variant="subtle">

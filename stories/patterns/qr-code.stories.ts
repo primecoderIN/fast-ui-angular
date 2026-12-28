@@ -17,7 +17,6 @@ const meta: Meta<FastQrCodeComponent> = {
   },
   argTypes: {
     ecc: { control: "select", options: ["L", "M", "Q", "H"] },
-    level: { control: "select", options: [undefined, "low", "medium", "quartile", "high"] },
   },
   render: ({ ariaLabel, ...rest }) => ({
     props: { ...rest, ariaLabelText: ariaLabel },
@@ -27,7 +26,6 @@ const meta: Meta<FastQrCodeComponent> = {
         [size]="size"
         [margin]="margin"
         [ecc]="ecc"
-        [level]="level"
         [foreground]="foreground"
         [background]="background"
         [aria-label]="ariaLabelText"
@@ -62,8 +60,8 @@ export const ErrorCorrection: Story = {
     props: { ...rest, ariaLabelText: ariaLabel },
     template: `
       <div class="flex flex-wrap items-center gap-4">
-        <fast-qr-code [value]="value" level="low" aria-label="Low" />
-        <fast-qr-code [value]="value" level="high" aria-label="High" />
+        <fast-qr-code [value]="value" ecc="L" aria-label="Low" />
+        <fast-qr-code [value]="value" ecc="H" aria-label="High" />
       </div>
     `,
   }),

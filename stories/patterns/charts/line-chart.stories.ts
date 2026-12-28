@@ -12,9 +12,7 @@ const meta: Meta<FastLineChartComponent> = {
     curve: "linear",
     height: 240,
     showGrid: true,
-    hideGrid: false,
     showLegend: true,
-    hideLegend: false,
     showDots: false,
   },
   argTypes: {
@@ -34,9 +32,7 @@ const meta: Meta<FastLineChartComponent> = {
           [height]="height"
           [formatValue]="formatValue"
           [showGrid]="showGrid"
-          [hideGrid]="hideGrid"
           [showLegend]="showLegend"
-          [hideLegend]="hideLegend"
           [showDots]="showDots"
           [aria-label]="ariaLabelText"
         />
@@ -88,7 +84,7 @@ export const Formatted: Story = {
 export const SingleSeries: Story = {
   args: {
     series: ORDERS,
-    hideLegend: true,
+    showLegend: false,
     curve: "monotone",
     showDots: true,
     ariaLabel: "Orders per month",
@@ -125,9 +121,9 @@ export const WithNullGap: Story = {
   },
 };
 
-/** Compact height (`140px`) without background grid lines (`hideGrid: true`). */
+/** Compact height (`140px`) without background grid lines (`showGrid: false`). */
 export const Short: Story = {
-  args: { height: 140, hideGrid: true },
+  args: { height: 140, showGrid: false },
 };
 
 /** Empty data renders axes only and a header-only accessible data table. */

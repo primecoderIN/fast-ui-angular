@@ -4,6 +4,68 @@ All notable changes to `@primecoderin/fast-ui-angular` are documented in this fi
 
 ## Unreleased
 
+- **Zero Runtime Barrel Imports (`lucide` & `date-fns`) for Fast Production Builds:**
+  - Inlined the 70 Lucide SVG `IconNode` tuples used by Fast UI and `FAST_ICONS` into generated
+    `core/icons/lucide-nodes.ts` (`npm run icons`), eliminating all runtime imports from the 2,212-file `"lucide"`
+    barrel and removing `lucide` from library runtime dependencies.
+  - Replaced root `from "date-fns"` imports in `/pickers` with direct subpath imports (`date-fns/addDays`,
+    `date-fns/format`, etc.) so Angular production builds no longer transform all 304 `date-fns` modules.
+- **Finer Sub-Entry Isolation (`/pickers-forms` & `/qr-code`):**
+  - Split `FastFormDateInputFieldComponent`, `FastFormTimeInputFieldComponent`, `FastFormDateTimeFieldComponent`, and
+    `FastFormDateRangeFieldComponent` into `@primecoderin/fast-ui-angular/pickers-forms` (and moved
+    `FastTransferListComponent` to `/inputs`), removing `/pickers`, `date-fns`, and `/data` from `/forms`.
+  - Moved `FastQrCodeComponent` and `qrPath` into `@primecoderin/fast-ui-angular/qr-code` (still re-exported from the
+    root barrel), removing `uqr` from `/core` and `/data`.
+- **CDK-Portaled Pagination Selector & Angular Router Integration:**
+  - Replaced the native `<select>` in `<fast-pagination>` `[pageSizeOptions]` with an accessible CDK-portaled
+    combobox/listbox dropdown (and added `getPageSize()` / `selectPageSize()` to `FastPaginationHarness`).
+  - Added zero-dependency Angular Router integration (`provideFastUiRouter(Router)` and `provideFastUi({ router })`)
+    with `routerLink`, `queryParams`, `fragment`, and `routerLinkActiveOptions` on `<fast-link>`, `<fast-side-nav>`,
+    `<fast-navigation-menu>`, `<fast-breadcrumbs>`, and `<fast-menu-link-item>` (preserving middle-click / Ctrl+click
+    and automatic active state), plus `FastLinkDirective` (`a[fastLink]`) and `FastButtonDirective`
+    (`a[fastButton], button[fastButton]`) for native `[routerLink]` composition.
+- **Messaging, Theme, & API Polish:**
+  - Added `avatarSrc`, `avatarAlt`, `avatarName`, neutral `align` (`"auto" | "start" | "end" | "center"`), and
+    canonical `slot="actions"` projection to `<fast-message-bubble>` (replacing `[actions]`).
+  - Fixed all internal wiped Tailwind CSS 4 utilities (`rounded-2xl`, `rounded-xs`, `shadow-xs`, `shadow-xl`,
+    `leading-relaxed`) across `ai`, `data`, and `directives`, and added an automated CI check across all compiled FESM
+    bundles.
+  - Added opt-in `@primecoderin/fast-ui-angular/foundation-additive.css` (and `theme-additive.css`) preserving default
+    Tailwind CSS 4 scales alongside `--fast-*` tokens for gradual app migrations.
+  - Unified `"error"`, `"danger"`, and `"destructive"` tone handling across `FastAlertComponent`, `FastTagComponent`,
+    `FastStatusBadgeComponent`, `FastMenuItemComponent`, `FastPopconfirmComponent`, and `FastConfirmService`.
+  - Upgraded `localStorageSignal` and `sessionStorageSignal` to return callable Angular `WritableSignal<T>` instances
+    (`sig()`, `sig.set()`, `sig.update()`, `sig.asReadonly()`, plus `.remove()`).
+- **MCP Server (`@primecoderin/fast-ui-angular-mcp`) Upgrades:**
+  - Indexed all 16 granular APF sub-entries so `get_export`, `get_example`, and `list_exports` surface exact sub-entry
+    import paths (while retaining `entry: "main"` as a filter alias).
+  - Extracted `<ng-content>` content-projection slots into `mcp/catalog.json`, `get_export`, and `docs/components.md`.
+  - Upgraded the Storybook AST example extractor so all 184 components return real working examples instead of bare
+    stubs.
+- **Universal `booleanAttribute`, Canonical API Cleanup, & Security Hardening:**
+  - Applied `{ transform: booleanAttribute }` to all remaining 145 boolean inputs across the entire library (451/451
+    boolean inputs now work as bare HTML attributes) with an automated regression guard in `tree-shaking.test.ts`.
+  - Pruned duplicate legacy alias inputs (`visible`, `current`, `fill`, `level`, `tone`, `hideGrid`, `hideLegend`,
+    `hideIndicators`, `standard`, `row`/`column`, `bodyLarge`/`bodySmall`, `read`, `chosen`/`moveTo*`) so every
+    concept has a single canonical name.
+  - Exported `isSafeUrl()` from `/core` and root, hardened `FastRouterBridgeService` and TipTap's Link extension
+    (`protocols`, `isAllowedUri`, `shouldAutoLink`) against `javascript:`/`vbscript:`/`data:` and control-character
+    obfuscation, and added dedicated `tests/unit/security.test.ts` and `tests/components/security.spec.ts` suites
+    (`npm run test:security`).
+- **Native Directives, Consistent Customization, DataTable Server Mode, & Benchmarks:**
+  - Added `FastTooltipDirective` (`[fastTooltip]` in `/overlays`) and `FastInputDirective`
+    (`input[fastInput], textarea[fastInput]` in `/inputs`), bringing the library to 10 standalone directives.
+  - Standardized `[slotClasses]` overrides across 11 multi-part composites (`FastDialogComponent`,
+    `FastDrawerComponent`, `FastSideNavComponent`, `FastMessageBubbleComponent`, `FastFieldFrameComponent`,
+    `FastAccordionComponent`, `FastAppShellComponent`, `FastPaginationComponent`, `FastComboboxComponent`,
+    `FastMultiSelectComponent`, `FastListComponent`) and added `[optionTemplate]` / `[itemTemplate]` custom
+    `TemplateRef` overrides to `FastSelectFieldComponent`, `FastComboboxComponent`, `FastMultiSelectComponent`, and
+    `FastListComponent`.
+  - Upgraded `FastDataTableComponent` with `lazy` server-side mode, `(stateChange)` (`DataTableState`),
+    `[(hiddenColumns)]`, and `[footerTemplate]` `<tfoot>` summaries.
+  - Upgraded `ng add @primecoderin/fast-ui-angular` with `styleMode: "tailwind-additive"` and `--router` options.
+  - Added `scripts/bench-prod-build.mjs` (`npm run bench:build`) measuring minified & gzipped production app slices.
+
 ## 1.2.1 - 2026-12-27
 
 - Patch release for direct npm publishing of `@primecoderin/fast-ui-angular` and `@primecoderin/fast-ui-angular-mcp` so

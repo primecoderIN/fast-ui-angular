@@ -15,7 +15,7 @@ const meta: Meta<FastStackComponent> = {
     tag: "div",
   },
   argTypes: {
-    direction: { control: "select", options: ["vertical", "horizontal", "column", "row"] },
+    direction: { control: "select", options: ["vertical", "horizontal"] },
     gap: { control: "select", options: [0, 1, 2, 3, 4, 5, 6, 8, 10, 12] },
     align: { control: "select", options: ["start", "center", "end", "stretch", "baseline"] },
     justify: { control: "select", options: ["start", "center", "end", "between"] },
@@ -54,9 +54,9 @@ export const Playground: Story = {
   },
 };
 
-/** `direction="row"` (or `"horizontal"`) lays children out inline; in right-to-left it flows from the right. */
+/** `direction="horizontal"` lays children out inline; in right-to-left it flows from the right. */
 export const Row: Story = {
-  args: { direction: "row", gap: 3 },
+  args: { direction: "horizontal", gap: 3 },
   play: async ({ canvasElement }) => {
     const stack = canvasElement.querySelector<HTMLElement>("fast-stack > *");
     await expect(stack).not.toBeNull();
@@ -67,7 +67,7 @@ export const Row: Story = {
 
 /** `justify="between"` pushes the first and last items apart across the full width of a bar or header. */
 export const SpaceBetween: Story = {
-  args: { direction: "row", justify: "between" },
+  args: { direction: "horizontal", justify: "between" },
   render: (args) => ({
     props: { ...args },
     template: `
@@ -84,7 +84,7 @@ export const SpaceBetween: Story = {
 
 /** A row with `wrap: true` wraps onto subsequent lines when it runs out of inline room. */
 export const Wrapping: Story = {
-  args: { direction: "row", wrap: true, gap: 2 },
+  args: { direction: "horizontal", wrap: true, gap: 2 },
   render: (args) => ({
     props: { ...args },
     template: `

@@ -2,7 +2,7 @@ import { signal } from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { FastFormDateInputFieldComponent } from "@primecoderin/fast-ui-angular/forms";
+import { FastFormDateInputFieldComponent } from "@primecoderin/fast-ui-angular/pickers-forms";
 import { keyboardFocus } from "../../keyboard";
 
 type FormDateInputStoryArgs = FastFormDateInputFieldComponent & {

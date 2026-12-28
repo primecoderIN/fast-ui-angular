@@ -2,52 +2,53 @@
 
 Every form field comes in two forms. The **plain field** lives in the main entry (`@primecoderin/fast-ui-angular`)
 and needs no `@angular/forms`: it uses Angular Signals (`[(value)]`, or `[(checked)]` for checkboxes and switches)
-and accepts its validation message as `[errorMessage]`. The **bound field** lives in
-`@primecoderin/fast-ui-angular/forms` and connects to Angular Reactive Forms and Template-Driven Forms via
-`[control]`, `formControlName`, `[formControl]`, or `[(ngModel)]` (`ControlValueAccessor`), rendering the same plain
-field underneath. An app that does not use `@angular/forms` never loads it.
+and accepts its validation message as `[errorMessage]`. The **bound field** lives in `@primecoderin/fast-ui-angular/forms` (26 fields, zero `date-fns` or `/data` coupling)
+or `@primecoderin/fast-ui-angular/pickers-forms` (4 date/time fields isolating `/pickers` and `date-fns`), and connects
+to Angular Reactive Forms and Template-Driven Forms via `[control]`, `formControlName`, `[formControl]`, or
+`[(ngModel)]` (`ControlValueAccessor`), rendering the same plain field underneath. An app that does not use
+`@angular/forms` never loads it.
 
-| Plain field (main entry)          | Bound to Reactive Forms / CVA (`/forms`) |
-| --------------------------------- | ---------------------------------------- |
-| `FastTextFieldComponent`          | `FastFormTextFieldComponent`             |
-| `FastPasswordFieldComponent`      | `FastFormPasswordFieldComponent`         |
-| `FastCurrencyFieldComponent`      | `FastFormCurrencyFieldComponent`         |
-| `FastTextAreaFieldComponent`      | `FastFormTextAreaFieldComponent`         |
-| `FastSelectFieldComponent`        | `FastFormSelectFieldComponent`           |
-| `FastCheckboxFieldComponent`      | `FastFormCheckboxFieldComponent`         |
-| `FastCheckboxGroupFieldComponent` | `FastFormCheckboxGroupFieldComponent`    |
-| `FastSwitchFieldComponent`        | `FastFormSwitchFieldComponent`           |
-| `FastRadioGroupFieldComponent`    | `FastFormRadioGroupFieldComponent`       |
-| `FastMaskedTextFieldComponent`    | `FastFormMaskedFieldComponent`           |
-| `FastPhoneFieldComponent`         | `FastFormPhoneFieldComponent`            |
-| `FastDateTimePickerComponent`     | `FastFormDateTimeFieldComponent`         |
-| `FastTreeSelectComponent`         | `FastFormTreeSelectFieldComponent`       |
+| Plain field (main entry)                   | Bound to Reactive Forms / CVA (`/forms`)            |
+| ------------------------------------------ | --------------------------------------------------- |
+| `FastTextFieldComponent`                   | `FastFormTextFieldComponent`                        |
+| `FastPasswordFieldComponent`               | `FastFormPasswordFieldComponent`                    |
+| `FastCurrencyFieldComponent`               | `FastFormCurrencyFieldComponent`                    |
+| `FastTextAreaFieldComponent`               | `FastFormTextAreaFieldComponent`                    |
+| `FastSelectFieldComponent`                 | `FastFormSelectFieldComponent`                      |
+| `FastCheckboxFieldComponent`               | `FastFormCheckboxFieldComponent`                    |
+| `FastCheckboxGroupFieldComponent`          | `FastFormCheckboxGroupFieldComponent`               |
+| `FastSwitchFieldComponent`                 | `FastFormSwitchFieldComponent`                      |
+| `FastRadioGroupFieldComponent`             | `FastFormRadioGroupFieldComponent`                  |
+| `FastMaskedTextFieldComponent`             | `FastFormMaskedFieldComponent`                      |
+| `FastPhoneFieldComponent`                  | `FastFormPhoneFieldComponent`                       |
+| `FastDateTimePickerComponent` (`/pickers`) | `FastFormDateTimeFieldComponent` (`/pickers-forms`) |
+| `FastTreeSelectComponent`                  | `FastFormTreeSelectFieldComponent`                  |
 
 These inputs are **bare controls**, like `FastDateTimePickerComponent` and `FastTreeSelectComponent`: the control
 alone, without a surrounding label, hint or error message. Each has a bound twin in `/forms` that wraps it in
 `FastFieldFrameComponent`:
 
-| Bare control (main entry)                               | Bound to Reactive Forms / CVA (`/forms`)           | The value                                               |
-| ------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------- |
-| `FastComboboxComponent`                                 | `FastFormComboboxFieldComponent`                   | the chosen option's `value`, or `""`                    |
-| `FastAutocompleteComponent`                             | `FastFormAutocompleteFieldComponent`               | the text                                                |
-| `FastMultiSelectComponent`                              | `FastFormMultiSelectFieldComponent`                | an array of the chosen options' `value`s                |
-| `FastTagsInputComponent`                                | `FastFormTagsInputFieldComponent`                  | an array of the tags                                    |
-| `FastNumberFieldComponent`                              | `FastFormNumberFieldComponent`                     | a number, or `null` while empty                         |
-| `FastSliderComponent`                                   | `FastFormSliderFieldComponent`                     | a number, or an array of numbers for a range            |
-| `FastRatingComponent`                                   | `FastFormRatingFieldComponent`                     | a number from 0 (none) to the number of stars           |
-| `FastColorPickerComponent`                              | `FastFormColorFieldComponent`                      | the colour as `"#rrggbb"`, or `""`                      |
-| `FastDateRangePickerComponent`                          | `FastFormDateRangeFieldComponent`                  | `{ start, end }`, `"yyyy-MM-dd"` each                   |
-| `FastDateInputComponent`                                | `FastFormDateInputFieldComponent`                  | `"yyyy-MM-dd"`, or `""`                                 |
-| `FastTimeInputComponent`                                | `FastFormTimeInputFieldComponent`                  | `"HH:mm"` (or `"HH:mm:ss"` with `showSeconds`), or `""` |
-| `FastChipGroupComponent`                                | `FastFormChipGroupFieldComponent`                  | an array of the selected chips' `value`s                |
-| `FastCardChoiceComponent`                               | `FastFormCardChoiceFieldComponent`                 | a chosen `value` string, or `string[]` with `multiple`  |
-| `FastFileUploadComponent`                               | `FastFormFileUploadFieldComponent`                 | an array of `File`s                                     |
-| `FastTransferListComponent`                             | `FastFormTransferListFieldComponent`               | an array of the chosen items' `id`s                     |
-| `FastCascaderComponent`                                 | `FastFormCascaderFieldComponent`                   | the path: an array of the `value` of each step          |
-| `FastMentionsInputComponent`                            | `FastFormMentionsFieldComponent`                   | the text, with each mention written into it             |
-| `FastRichTextEditorComponent` (`/editor`)               | `FastFormRichTextFieldComponent` (`/editor-forms`) | the text as HTML                                        |
-| `FastToggleButtonComponent`, `FastToggleGroupComponent` | none                                               | pressed or not; an array of the pressed items' `value`s |
+| Bare control (main entry)                               | Bound to Reactive Forms / CVA (`/forms`)             | The value                                               |
+| ------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------- |
+| `FastComboboxComponent`                                 | `FastFormComboboxFieldComponent`                     | the chosen option's `value`, or `""`                    |
+| `FastAutocompleteComponent`                             | `FastFormAutocompleteFieldComponent`                 | the text                                                |
+| `FastMultiSelectComponent`                              | `FastFormMultiSelectFieldComponent`                  | an array of the chosen options' `value`s                |
+| `FastTagsInputComponent`                                | `FastFormTagsInputFieldComponent`                    | an array of the tags                                    |
+| `FastNumberFieldComponent`                              | `FastFormNumberFieldComponent`                       | a number, or `null` while empty                         |
+| `FastSliderComponent`                                   | `FastFormSliderFieldComponent`                       | a number, or an array of numbers for a range            |
+| `FastRatingComponent`                                   | `FastFormRatingFieldComponent`                       | a number from 0 (none) to the number of stars           |
+| `FastColorPickerComponent`                              | `FastFormColorFieldComponent`                        | the colour as `"#rrggbb"`, or `""`                      |
+| `FastDateRangePickerComponent` (`/pickers`)             | `FastFormDateRangeFieldComponent` (`/pickers-forms`) | `{ start, end }`, `"yyyy-MM-dd"` each                   |
+| `FastDateInputComponent` (`/pickers`)                   | `FastFormDateInputFieldComponent` (`/pickers-forms`) | `"yyyy-MM-dd"`, or `""`                                 |
+| `FastTimeInputComponent` (`/pickers`)                   | `FastFormTimeInputFieldComponent` (`/pickers-forms`) | `"HH:mm"` (or `"HH:mm:ss"` with `showSeconds`), or `""` |
+| `FastChipGroupComponent`                                | `FastFormChipGroupFieldComponent`                    | an array of the selected chips' `value`s                |
+| `FastCardChoiceComponent`                               | `FastFormCardChoiceFieldComponent`                   | a chosen `value` string, or `string[]` with `multiple`  |
+| `FastFileUploadComponent`                               | `FastFormFileUploadFieldComponent`                   | an array of `File`s                                     |
+| `FastTransferListComponent`                             | `FastFormTransferListFieldComponent`                 | an array of the chosen items' `id`s                     |
+| `FastCascaderComponent`                                 | `FastFormCascaderFieldComponent`                     | the path: an array of the `value` of each step          |
+| `FastMentionsInputComponent`                            | `FastFormMentionsFieldComponent`                     | the text, with each mention written into it             |
+| `FastRichTextEditorComponent` (`/editor`)               | `FastFormRichTextFieldComponent` (`/editor-forms`)   | the text as HTML                                        |
+| `FastToggleButtonComponent`, `FastToggleGroupComponent` | none                                                 | pressed or not; an array of the pressed items' `value`s |
 
 ## Wrapping a bare control with `FastFieldFrameComponent`
 
@@ -175,8 +176,16 @@ into translated user copy.
 The pieces to build a field of your own (`FastFieldFrameComponent`, `fieldControl`, `fieldInput`, `toErrorText` in
 the main entry, and `bindFormControl` / `buildDescribedBy` in `/forms`) are all exported.
 
-## Angular Signal Forms compatibility
+## Angular Signal Forms compatibility & `FastInputDirective`
 
 Plain inputs in the main entry expose writable `model()` signals (`value` or `checked`) alongside standard state
 inputs (`disabled`, `readonly`, `invalid`, `required`), aligning directly with Angular 21–22 Signal Forms'
 `FormValueControl` / `FormCheckboxControl` contracts as well as plain Signal bindings.
+
+When you prefer a native `<input>` or `<textarea>` with zero wrapper DOM (for `[formField]`, `formControlName`, or
+custom field layouts), apply `FastInputDirective` (`@primecoderin/fast-ui-angular/inputs`):
+
+```html
+<input fastInput size="medium" [invalid]="emailError()" placeholder="you@example.com" />
+<textarea fastInput placeholder="Additional notes"></textarea>
+```

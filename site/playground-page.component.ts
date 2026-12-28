@@ -214,15 +214,16 @@ import { SiteFormsSignalsSectionsComponent } from "./sections/forms-signals-sect
                 </fast-tag>
               </div>
               <p class="m-0 text-body text-fg-secondary">
-                Every component and signal utility across all 15 granular APF entries (
-                <code class="font-mono text-fg">main</code>, <code class="font-mono text-fg">/core</code>,
-                <code class="font-mono text-fg">/inputs</code>, <code class="font-mono text-fg">/pickers</code>,
-                <code class="font-mono text-fg">/overlays</code>, <code class="font-mono text-fg">/data</code>,
-                <code class="font-mono text-fg">/navigation</code>, <code class="font-mono text-fg">/ai</code>,
-                <code class="font-mono text-fg">/directives</code>, <code class="font-mono text-fg">/forms</code>,
-                <code class="font-mono text-fg">/charts</code>, <code class="font-mono text-fg">/editor</code>,
-                <code class="font-mono text-fg">/signals</code>, <code class="font-mono text-fg">/testing</code>)
-                running live under one <code class="font-mono text-fg">&lt;fast-design-system-provider&gt;</code>.
+                Every component and signal utility across all 16 granular APF sub-entries (
+                <code class="font-mono text-fg">/core</code>, <code class="font-mono text-fg">/inputs</code>,
+                <code class="font-mono text-fg">/pickers</code>, <code class="font-mono text-fg">/overlays</code>,
+                <code class="font-mono text-fg">/data</code>, <code class="font-mono text-fg">/navigation</code>,
+                <code class="font-mono text-fg">/ai</code>, <code class="font-mono text-fg">/directives</code>,
+                <code class="font-mono text-fg">/qr-code</code>, <code class="font-mono text-fg">/forms</code>,
+                <code class="font-mono text-fg">/pickers-forms</code>, <code class="font-mono text-fg">/charts</code>,
+                <code class="font-mono text-fg">/editor</code>, <code class="font-mono text-fg">/signals</code>,
+                <code class="font-mono text-fg">/testing</code>) running live under one
+                <code class="font-mono text-fg">&lt;fast-design-system-provider&gt;</code>.
               </p>
             </div>
 

@@ -2,14 +2,14 @@ import { computed, signal } from "@angular/core";
 import { moduleMetadata, type Meta, type StoryObj } from "@analogjs/storybook-angular";
 import { Mail, Search } from "lucide";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { FastTextFieldComponent } from "@primecoderin/fast-ui-angular";
+import { FastInputDirective, FastTextFieldComponent } from "@primecoderin/fast-ui-angular";
 import { expectFieldError } from "../../field";
 import { keyboardFocus } from "../../keyboard";
 
 const meta: Meta<FastTextFieldComponent> = {
   title: "Patterns/Form fields/TextField",
   component: FastTextFieldComponent,
-  decorators: [moduleMetadata({ imports: [FastTextFieldComponent] })],
+  decorators: [moduleMetadata({ imports: [FastTextFieldComponent, FastInputDirective] })],
   args: {
     label: "Project name",
     placeholder: "e.g. Website redesign",
@@ -227,6 +227,20 @@ export const ReadOnly: Story = {
     await expect(input).toHaveValue("Website redesign");
     await expect(args.valueChange).not.toHaveBeenCalled();
   },
+};
+
+/** Attribute directive `input[fastInput], textarea[fastInput]` styles native form elements with zero wrapper DOM. */
+export const NativeInputDirective: Story = {
+  render: () => ({
+    template: `
+      <div class="flex max-w-115 flex-col gap-3">
+        <input fastInput size="small" placeholder="Compact native input" aria-label="Compact input" />
+        <input fastInput placeholder="Medium native input" aria-label="Medium input" />
+        <input fastInput invalid placeholder="Invalid native input" aria-label="Invalid input" />
+        <textarea fastInput placeholder="Native textarea with fastInput" aria-label="Notes"></textarea>
+      </div>
+    `,
+  }),
 };
 
 /** Tab focuses the input and highlights the full field box; label, hint, and errors are programmatically tied. */

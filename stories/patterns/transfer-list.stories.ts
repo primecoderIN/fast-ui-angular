@@ -10,11 +10,11 @@ import { keyboardFocus } from "../keyboard";
 
 const LABELS: TransferListLabels = {
   available: "Available",
-  chosen: "Selected",
-  moveToChosen: "Add selected",
-  moveToAvailable: "Remove selected",
-  moveAllToChosen: "Add all",
-  moveAllToAvailable: "Remove all",
+  selected: "Selected",
+  moveRight: "Add selected",
+  moveLeft: "Remove selected",
+  moveAllRight: "Add all",
+  moveAllLeft: "Remove all",
   count: (ticked: number, total: number) => `${String(ticked)}/${String(total)}`,
 };
 

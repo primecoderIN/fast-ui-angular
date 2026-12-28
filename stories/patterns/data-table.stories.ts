@@ -278,6 +278,39 @@ export const DeclarativeEnterprise: Story = {
   }),
 };
 
+/** Server-side `lazy` mode skips client sorting/filtering, emits `(stateChange)`, supports `[(hiddenColumns)]`, and renders a `<tfoot>` summary via `[footerTemplate]`. */
+export const LazyAndFooter: Story = {
+  render: () => ({
+    props: {
+      rows: PROJECTS,
+      columns: [
+        { key: "name", header: "Name", sortable: true },
+        { key: "owner", header: "Owner", sortable: true },
+        { key: "status", header: "Status" },
+        { key: "tasks", header: "Tasks", align: "end" as const },
+      ],
+      hiddenColumns: ["status"],
+    },
+    template: `
+      <ng-template #summaryTpl let-rows let-cols="columns">
+        <tr>
+          <td [attr.colspan]="cols.length" class="px-5 py-2.5 text-end text-caption text-fg-secondary">
+            Showing {{ rows.length }} server rows ({{ cols.length }} visible columns)
+          </td>
+        </tr>
+      </ng-template>
+      <fast-data-table
+        aria-label="Lazy projects"
+        [rows]="rows"
+        [columns]="columns"
+        lazy
+        [hiddenColumns]="hiddenColumns"
+        [footerTemplate]="summaryTpl"
+      />
+    `,
+  }),
+};
+
 /** Tab reaches each sortable header button in order; Enter or Space cycles ascending/descending sort. */
 export const Keyboard: Story = {
   tags: ["!autodocs"],

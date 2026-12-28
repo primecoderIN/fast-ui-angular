@@ -114,9 +114,9 @@ const FEATURES: readonly FeaturePillar[] = [
     linkText: "Explore SVG charts",
   },
   {
-    title: "15 Granular APF Entry Points",
+    title: "16 Granular APF Sub-Entries",
     description:
-      "Import from the root barrel or ultra-lean sub-entries (/core, /inputs, /pickers, /overlays, /data, /navigation, /ai, /directives, /forms, /charts, /editor, /signals, /testing) with per-entry CSS.",
+      "Zero runtime lucide or root date-fns barrels. Import ultra-lean entries (/core, /inputs, /pickers, /overlays, /data, /navigation, /ai, /directives, /qr-code, /forms, /pickers-forms, /charts, /editor, /signals, /testing) with per-entry CSS.",
     icon: Boxes,
     tone: "success",
     sectionId: "reactive-forms",

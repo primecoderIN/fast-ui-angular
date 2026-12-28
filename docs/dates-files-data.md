@@ -31,7 +31,8 @@ are exported from the main entry for reuse.
 
 ## The date and time picker
 
-`FastDateTimePickerComponent` (main entry) and `FastFormDateTimeFieldComponent` (`@primecoderin/fast-ui-angular/forms`)
+`FastDateTimePickerComponent` (`@primecoderin/fast-ui-angular/pickers`) and `FastFormDateTimeFieldComponent`
+(`@primecoderin/fast-ui-angular/pickers-forms`)
 pick a date (`mode="date"`), a date and time (`mode="datetime"`), or a time (`mode="time"`), with interactive
 hour/minute/second time sliders. The value is plain text (`"2026-10-24"`, `"2026-10-24T14:05"`, `"14:05"`), with no
 time zone.
@@ -44,8 +45,8 @@ names:
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { he } from "date-fns/locale/he";
-import { ENGLISH_PICKER_LABELS, type DateTimePickerLabels } from "@primecoderin/fast-ui-angular";
-import { FastFormDateTimeFieldComponent } from "@primecoderin/fast-ui-angular/forms";
+import { ENGLISH_PICKER_LABELS, type DateTimePickerLabels } from "@primecoderin/fast-ui-angular/core";
+import { FastFormDateTimeFieldComponent } from "@primecoderin/fast-ui-angular/pickers-forms";
 
 @Component({
   selector: "app-schedule-field",
@@ -74,3 +75,11 @@ export class ScheduleFieldComponent {
 
 `date-fns` is a dependency of the package. If your app imports a locale directly (`date-fns/locale/he`), list
 `date-fns` in your app's own `package.json` too so resolution does not rely on package-manager hoisting.
+
+## Enterprise DataTable (`lazy`, column visibility, and footer summaries)
+
+`FastDataTableComponent` (`@primecoderin/fast-ui-angular/data`) supports both client-side and server-side workflows:
+
+- **Server-side / lazy mode:** Add `lazy` and listen to `(stateChange)` (`DataTableState`: `{ sorts, filterQuery, columnFilters }`) to fetch sorted/filtered pages from an API without duplicating client-side sorting or filtering.
+- **Column visibility:** Bind `[(hiddenColumns)]="hidden"` (pairable with `localStorageSignal`) to hide columns from both rendering and `exportCsv()`.
+- **Summary footers & expansion:** Pass `[footerTemplate]` to render a `<tfoot>` summary row and `expandable` + `[expandedTemplate]` for expandable detail panels.

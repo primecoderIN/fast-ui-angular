@@ -20,9 +20,6 @@ import {
   FastFormColorFieldComponent,
   FastFormComboboxFieldComponent,
   FastFormCurrencyFieldComponent,
-  FastFormDateInputFieldComponent,
-  FastFormDateRangeFieldComponent,
-  FastFormDateTimeFieldComponent,
   FastFormFileUploadFieldComponent,
   FastFormMaskedFieldComponent,
   FastFormMentionsFieldComponent,
@@ -38,10 +35,15 @@ import {
   FastFormTagsInputFieldComponent,
   FastFormTextAreaFieldComponent,
   FastFormTextFieldComponent,
-  FastFormTimeInputFieldComponent,
   FastFormTransferListFieldComponent,
   FastFormTreeSelectFieldComponent,
 } from "@primecoderin/fast-ui-angular/forms";
+import {
+  FastFormDateInputFieldComponent,
+  FastFormDateRangeFieldComponent,
+  FastFormDateTimeFieldComponent,
+  FastFormTimeInputFieldComponent,
+} from "@primecoderin/fast-ui-angular/pickers-forms";
 import {
   breakpointSignal,
   colorSchemeSignal,
@@ -114,7 +116,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
     @if (sectionId() === "reactive-forms") {
       <div class="flex flex-col gap-4">
         <site-demo-card
-          title="All 30 Reactive Forms Fields (/forms)"
+          title="All 30 Reactive Forms Fields (/forms & /pickers-forms)"
           description="Every Form*Field wired to one live Angular FormGroup with real-time validation & JSON output."
           [badges]="['FormTextField', 'FormPasswordField', 'FormCurrencyField', 'FormDateRangeField', '+26 more']"
           entry="/forms"
@@ -272,11 +274,11 @@ import { SiteDemoCardComponent } from "../demo-card.component";
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <fast-button size="small" variant="secondary" (clicked)="savedCount.set(savedCount.value() + 1)">
-              localStorage count: {{ savedCount.value() }}
+            <fast-button size="small" variant="secondary" (clicked)="savedCount.update((n) => n + 1)">
+              localStorage count: {{ savedCount() }}
             </fast-button>
-            <fast-button size="small" variant="secondary" (clicked)="sessionNote.set('Updated ' + savedCount.value())">
-              session: {{ sessionNote.value() }}
+            <fast-button size="small" variant="secondary" (clicked)="sessionNote.set('Updated ' + savedCount())">
+              session: {{ sessionNote() }}
             </fast-button>
             <fast-button
               size="small"
