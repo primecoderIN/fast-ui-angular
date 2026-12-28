@@ -1,5 +1,5 @@
 import "@angular/compiler";
-import { ApplicationRef, Component, signal } from "@angular/core";
+import { ApplicationRef, Component, computed, isSignal, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { BrowserTestingModule, platformBrowserTesting } from "@angular/platform-browser/testing";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -125,21 +125,31 @@ describe("All 29 @primecoderin/fast-ui-angular/signals primitives and 2 directiv
     debouncedFn.cancel();
   });
 
-  it("tests localStorageSignal, sessionStorageSignal, and createClipboard", async () => {
+  it("tests localStorageSignal, sessionStorageSignal (callable WritableSignal), and createClipboard", async () => {
     const ls = TestBed.runInInjectionContext(() => localStorageSignal("test-ls-key", 5));
-    expect(ls.value()).toBe(5);
+    expect(isSignal(ls)).toBe(true);
+    const doubled = computed(() => ls() * 2);
+    expect(ls()).toBe(5);
+    expect(doubled()).toBe(10);
     ls.set(99);
-    expect(ls.value()).toBe(99);
+    expect(ls()).toBe(99);
+    expect(doubled()).toBe(198);
     expect(localStorage.getItem("test-ls-key")).toBe("99");
+    ls.update((prev) => prev + 1);
+    expect(ls()).toBe(100);
+    expect(localStorage.getItem("test-ls-key")).toBe("100");
     ls.remove();
-    expect(ls.value()).toBe(5);
+    expect(ls()).toBe(5);
 
     const ss = TestBed.runInInjectionContext(() => sessionStorageSignal("test-ss-key", "init"));
-    expect(ss.value()).toBe("init");
+    expect(isSignal(ss)).toBe(true);
+    expect(ss()).toBe("init");
     ss.set("saved");
-    expect(ss.value()).toBe("saved");
+    expect(ss()).toBe("saved");
+    ss.update((prev) => `${prev}!`);
+    expect(ss()).toBe("saved!");
     ss.remove();
-    expect(ss.value()).toBe("init");
+    expect(ss()).toBe("init");
 
     const clip = TestBed.runInInjectionContext(() => createClipboard());
     expect(clip.copied()).toBe(false);
@@ -259,9 +269,9 @@ describe("All 29 @primecoderin/fast-ui-angular/signals primitives and 2 directiv
     // 1. Pre-populated storage starts SSR-safe then syncs on ApplicationRef.tick() (afterNextRender)
     localStorage.setItem("hydrated-key", JSON.stringify("stored-value"));
     const ls = TestBed.runInInjectionContext(() => localStorageSignal("hydrated-key", "ssr-default"));
-    expect(ls.value()).toBe("ssr-default");
+    expect(ls()).toBe("ssr-default");
     TestBed.inject(ApplicationRef).tick();
-    expect(ls.value()).toBe("stored-value");
+    expect(ls()).toBe("stored-value");
 
     // 2. intersectionSignal(freezeOnceVisible: true) must NOT recreate observer on non-intersecting callbacks
     const origIO = globalThis.IntersectionObserver;

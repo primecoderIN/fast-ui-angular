@@ -1,8 +1,14 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getChartPalette, heatmapGradient } from "../../projects/fast-ui/core/theme/chart-palette";
 import { createTheme } from "../../projects/fast-ui/core/theme/create-theme";
 import { brandingToCss } from "../../projects/fast-ui/core/theme/tenant-branding";
 import { TOKEN_NAMES } from "../../projects/fast-ui/core/theme/token-names";
+
+const ROOT = path.join(import.meta.dirname, "..", "..");
 
 describe("createTheme and tenant branding", () => {
   it("generates all 161 design tokens", () => {
@@ -50,4 +56,42 @@ describe("createTheme and tenant branding", () => {
     expect(heatmapGradient(light, "ltr")).toContain("to right");
     expect(heatmapGradient(light, "rtl")).toContain("to left");
   });
+
+  it("foundation-additive.css keeps default Tailwind CSS 4 scales alongside --fast-* design tokens", () => {
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "fast-ui-additive-"));
+    try {
+      const sampleHtml = path.join(tmp, "sample.html");
+      const inputCss = path.join(tmp, "input.css");
+      const outputCss = path.join(tmp, "output.css");
+      const additivePath = path
+        .join(ROOT, "projects", "fast-ui", "src", "styles", "foundation-additive.css")
+        .replace(/\\/g, "/");
+      const twCssPath = path.join(ROOT, "node_modules", "tailwindcss", "index.css").replace(/\\/g, "/");
+
+      writeFileSync(
+        sampleHtml,
+        `<div class="bg-primary text-fg-secondary shadow-card bg-slate-500 text-sm rounded-2xl shadow-xs"></div>`,
+      );
+      writeFileSync(inputCss, `@import "${twCssPath}";\n@import "${additivePath}";\n@source "./sample.html";\n`);
+
+      const twBin = path.join(ROOT, "node_modules", "@tailwindcss", "cli", "dist", "index.mjs");
+      execFileSync(process.execPath, [twBin, "--input", inputCss, "--output", outputCss], {
+        cwd: ROOT,
+        stdio: "pipe",
+      });
+
+      const compiled = readFileSync(outputCss, "utf8");
+      // Fast UI design tokens are present
+      expect(compiled).toContain(".bg-primary");
+      expect(compiled).toContain(".text-fg-secondary");
+      expect(compiled).toContain(".shadow-card");
+      // Default Tailwind v4 scales are preserved
+      expect(compiled).toContain(".bg-slate-500");
+      expect(compiled).toContain(".text-sm");
+      expect(compiled).toContain(".rounded-2xl");
+      expect(compiled).toContain(".shadow-xs");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 20_000);
 });

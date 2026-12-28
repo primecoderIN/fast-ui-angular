@@ -77,6 +77,28 @@ describe("ng add @primecoderin/fast-ui-angular schematic", () => {
     expect(tree.text(".cursor/mcp.json")).toContain("@primecoderin/fast-ui-angular-mcp");
   });
 
+  it("configures tailwind-additive stylesheet and Angular Router integration idempotently", () => {
+    const tree = new MemoryTree({
+      "src/styles.css": "",
+      "src/app/app.config.ts": `import { ApplicationConfig } from "@angular/core";\nimport { provideRouter } from "@angular/router";\nexport const appConfig: ApplicationConfig = {\n  providers: [provideRouter([])],\n};\n`,
+    });
+
+    ngAdd({ styleMode: "tailwind-additive", router: true })(tree);
+    expect(tree.text("src/styles.css")).toContain('@import "tailwindcss";');
+    expect(tree.text("src/styles.css")).toContain('@import "@primecoderin/fast-ui-angular/foundation-additive.css";');
+    expect(tree.text("src/styles.css")).toContain('@source "../node_modules/@primecoderin/fast-ui-angular";');
+    expect(tree.text("src/app/app.config.ts")).toContain('import { provideRouter, Router } from "@angular/router";');
+    expect(tree.text("src/app/app.config.ts")).toContain(
+      'provideFastUi({ themeMode: "light", direction: "ltr", router: Router })',
+    );
+
+    const snapStyles = tree.text("src/styles.css");
+    const snapConfig = tree.text("src/app/app.config.ts");
+    ngAdd({ styleMode: "tailwind-additive", router: true })(tree);
+    expect(tree.text("src/styles.css")).toBe(snapStyles);
+    expect(tree.text("src/app/app.config.ts")).toBe(snapConfig);
+  });
+
   it("ships CommonJS-safe schematics metadata in dist/fast-ui/schematics/", () => {
     const distSchematics = path.join(ROOT, "dist", "fast-ui", "schematics");
     expect(existsSync(path.join(distSchematics, "collection.json"))).toBe(true);

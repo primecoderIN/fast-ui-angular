@@ -7,7 +7,17 @@ import { TestBed } from "@angular/core/testing";
 import { BrowserTestingModule, platformBrowserTesting } from "@angular/platform-browser/testing";
 import { beforeAll, describe, expect, it } from "vitest";
 import * as Main from "@primecoderin/fast-ui-angular";
+import * as Core from "@primecoderin/fast-ui-angular/core";
+import * as Inputs from "@primecoderin/fast-ui-angular/inputs";
+import * as Pickers from "@primecoderin/fast-ui-angular/pickers";
+import * as Overlays from "@primecoderin/fast-ui-angular/overlays";
+import * as Data from "@primecoderin/fast-ui-angular/data";
+import * as Navigation from "@primecoderin/fast-ui-angular/navigation";
+import * as Ai from "@primecoderin/fast-ui-angular/ai";
+import * as Directives from "@primecoderin/fast-ui-angular/directives";
+import * as QrCode from "@primecoderin/fast-ui-angular/qr-code";
 import * as Forms from "@primecoderin/fast-ui-angular/forms";
+import * as PickersForms from "@primecoderin/fast-ui-angular/pickers-forms";
 import * as Charts from "@primecoderin/fast-ui-angular/charts";
 import * as Editor from "@primecoderin/fast-ui-angular/editor";
 import * as EditorForms from "@primecoderin/fast-ui-angular/editor-forms";
@@ -18,7 +28,17 @@ const catalog = JSON.parse(readFileSync(path.join(ROOT, "mcp", "catalog.json"), 
 
 const ENTRY_MAP: Record<string, Record<string, unknown>> = {
   main: Main,
+  core: Core,
+  inputs: Inputs,
+  pickers: Pickers,
+  overlays: Overlays,
+  data: Data,
+  navigation: Navigation,
+  ai: Ai,
+  directives: Directives,
+  "qr-code": QrCode,
   forms: Forms,
+  "pickers-forms": PickersForms,
   charts: Charts,
   editor: Editor,
   "editor-forms": EditorForms,

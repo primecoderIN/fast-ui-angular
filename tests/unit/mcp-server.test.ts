@@ -75,17 +75,42 @@ describe("MCP server over stdio (@primecoderin/fast-ui-angular-mcp)", () => {
 
     const forms = await call("list_exports", { kind: "component", entry: "forms" });
     expect(forms.isError).toBe(false);
-    expect(forms.text).toContain("30 exports:");
+    expect(forms.text).toContain("26 exports:");
+
+    const pickerForms = await call("list_exports", { kind: "component", entry: "pickers-forms" });
+    expect(pickerForms.isError).toBe(false);
+    expect(pickerForms.text).toContain("4 exports:");
+    expect(pickerForms.text).toContain("FastFormDateInputFieldComponent");
+
+    const mainDomain = await call("list_exports", { kind: "component", entry: "main" });
+    expect(mainDomain.isError).toBe(false);
+    expect(mainDomain.text).toContain("FastSideNavComponent");
+    expect(mainDomain.text).toContain("`navigation`");
 
     const drawer = await call("get_export", { name: "FastDrawerComponent" });
     expect(drawer.isError).toBe(false);
+    expect(drawer.text).toContain("@primecoderin/fast-ui-angular/overlays");
     expect(drawer.text).toContain("<fast-drawer>");
     expect(drawer.text).toContain("[(open)]");
+    expect(drawer.text).toContain("## Content Projection Slots");
+    expect(drawer.text).toContain('slot="actions"');
 
     const bySelector = await call("get_export", { name: "fast-button" });
     expect(bySelector.isError).toBe(false);
+    expect(bySelector.text).toContain("@primecoderin/fast-ui-angular/core");
     expect(bySelector.text).toContain("FastButtonComponent");
     expect(bySelector.text).toContain("(clicked)");
+
+    const sideNavEx = await call("get_example", { name: "FastSideNavComponent" });
+    expect(sideNavEx.isError).toBe(false);
+    expect(sideNavEx.text).toContain("@primecoderin/fast-ui-angular/navigation");
+    expect(sideNavEx.text).toContain("[sections]=");
+
+    const bubbleEx = await call("get_example", { name: "FastMessageBubbleComponent" });
+    expect(bubbleEx.isError).toBe(false);
+    expect(bubbleEx.text).toContain("@primecoderin/fast-ui-angular/ai");
+    expect(bubbleEx.text).toContain("<fast-message-bubble");
+    expect(bubbleEx.text).not.toContain("<fast-message-bubble />");
 
     const example = await call("get_example", { name: "fast-tabs" });
     expect(example.isError).toBe(false);

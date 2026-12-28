@@ -1,18 +1,41 @@
 import "@angular/compiler";
 import { TestbedHarnessEnvironment } from "@angular/cdk/testing/testbed";
-import { Component, signal } from "@angular/core";
+import { Component, InjectionToken, signal } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
 import { BrowserTestingModule, platformBrowserTesting } from "@angular/platform-browser/testing";
 import { Zap } from "lucide";
+import { Subject } from "rxjs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+  FastAlertComponent,
   FastButtonComponent as CoreButtonComponent,
+  FastButtonDirective,
   FastIconComponent,
+  FastLinkComponent,
+  FastLinkDirective,
+  FastStatusBadgeComponent as CoreStatusBadgeComponent,
+  FastTagComponent,
   provideFastUiIcons,
+  provideFastUiRouter,
+  type FastRouterLike,
 } from "@primecoderin/fast-ui-angular/core";
 import { FastMessageBubbleComponent as AiBubbleComponent } from "@primecoderin/fast-ui-angular/ai";
 import { FastHighlightDirective as SubHighlightDirective } from "@primecoderin/fast-ui-angular/directives";
+import {
+  FastNavigationMenuComponent,
+  FastPaginationComponent,
+  FastSideNavComponent,
+  type NavigationMenuItem,
+  type SideNavSection,
+} from "@primecoderin/fast-ui-angular/navigation";
+import {
+  FastMenuComponent,
+  FastMenuItemComponent,
+  FastPopconfirmComponent,
+} from "@primecoderin/fast-ui-angular/overlays";
+import { FastFormDateInputFieldComponent } from "@primecoderin/fast-ui-angular/pickers-forms";
+import { FastQrCodeComponent } from "@primecoderin/fast-ui-angular/qr-code";
 import {
   dataTableToCsv,
   evaluatePasswordStrength,
@@ -73,6 +96,7 @@ import {
   FastDateInputHarness,
   FastNumberFieldHarness,
   FastOtpInputHarness,
+  FastPaginationHarness,
   FastPasswordFieldHarness,
   FastRadioGroupFieldHarness,
   FastRatingHarness,
@@ -643,5 +667,182 @@ const y = 2;'"
     expect(el.querySelector("fast-message-bubble")?.getAttribute("role")).toBeNull();
     // Granular /directives entry renders <mark>
     expect(el.querySelector('[data-test="sub-hl"] mark')?.textContent).toBe("APF");
+  });
+
+  it("supports Angular RouterLink integration, a[fastLink]/a[fastButton], CDK pagination pageSize, avatarSrc/slot=actions on message-bubble, unified tones, and /pickers-forms + /qr-code entries", async () => {
+    const events$ = new Subject<unknown>();
+    const navigated: string[] = [];
+    let currentUrl = "/reports/monthly";
+    const MOCK_ROUTER = new InjectionToken<FastRouterLike>("MOCK_ROUTER");
+    const mockRouter: FastRouterLike = {
+      get url() {
+        return currentUrl;
+      },
+      events: events$,
+      createUrlTree(commands) {
+        return commands
+          .map(String)
+          .join("/")
+          .replace(/\/{2,}/g, "/");
+      },
+      serializeUrl(tree) {
+        return String(tree);
+      },
+      navigate(commands) {
+        const next = commands
+          .map(String)
+          .join("/")
+          .replace(/\/{2,}/g, "/");
+        navigated.push(next);
+        currentUrl = next;
+        events$.next({ url: next });
+        return Promise.resolve(true);
+      },
+      navigateByUrl(tree) {
+        const next = String(tree);
+        navigated.push(next);
+        currentUrl = next;
+        events$.next({ url: next });
+        return Promise.resolve(true);
+      },
+      isActive(tree, matchOptions) {
+        const target = String(tree);
+        const exact = typeof matchOptions === "boolean" ? matchOptions : matchOptions.paths === "exact";
+        return exact ? currentUrl === target : currentUrl.startsWith(target);
+      },
+    };
+
+    @Component({
+      imports: [
+        ReactiveFormsModule,
+        FastLinkComponent,
+        FastLinkDirective,
+        FastButtonDirective,
+        FastSideNavComponent,
+        FastNavigationMenuComponent,
+        FastPaginationComponent,
+        AiBubbleComponent,
+        FastAlertComponent,
+        FastTagComponent,
+        CoreStatusBadgeComponent,
+        FastMenuComponent,
+        FastMenuItemComponent,
+        FastPopconfirmComponent,
+        FastFormDateInputFieldComponent,
+        FastQrCodeComponent,
+      ],
+      template: `
+        <fast-link
+          data-test="spa-link"
+          [routerLink]="['/reports', 'monthly']"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          Monthly
+        </fast-link>
+        <a data-test="link-dir" fastLink variant="nav" href="/docs">Docs</a>
+        <a data-test="btn-dir" fastButton variant="primary" size="small" href="/new">New</a>
+
+        <fast-side-nav [sections]="sections" aria-label="App nav" />
+        <fast-navigation-menu [items]="topNav" aria-label="Top nav" />
+
+        <fast-pagination [totalItems]="120" [(pageSize)]="pageSize" [pageSizeOptions]="[10, 20, 50]" />
+
+        <fast-message-bubble
+          align="end"
+          author="Alex"
+          avatarSrc="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+        >
+          Hello team!
+          <button slot="actions" type="button" data-test="bubble-action">Reply</button>
+        </fast-message-bubble>
+
+        <fast-alert tone="danger" title="Danger alert" />
+        <fast-tag tone="destructive">Destructive tag</fast-tag>
+        <fast-status-badge tone="danger" label="Failed" />
+        <fast-popconfirm title="Delete?" confirmLabel="Yes" cancelLabel="No" tone="error">
+          <button slot="trigger" type="button">Delete</button>
+        </fast-popconfirm>
+        <fast-menu [open]="true">
+          <button slot="trigger" type="button">Menu</button>
+          <fast-menu-item tone="error">Remove</fast-menu-item>
+        </fast-menu>
+
+        <fast-form-date-input-field label="Start" [control]="dateCtrl" />
+        <fast-qr-code value="https://fast-ui.dev" [size]="96" />
+      `,
+    })
+    class HardeningHostComponent {
+      readonly pageSize = signal(20);
+      readonly dateCtrl = new FormControl("2026-12-27", { nonNullable: true });
+      readonly sections: readonly SideNavSection[] = [
+        {
+          id: "main",
+          label: "Workspace",
+          items: [
+            { id: "home", label: "Home", routerLink: "/home", routerLinkActiveOptions: { exact: true } },
+            {
+              id: "reports",
+              label: "Reports",
+              children: [{ id: "monthly", label: "Monthly", routerLink: ["/reports", "monthly"] }],
+            },
+          ],
+        },
+      ];
+      readonly topNav: readonly NavigationMenuItem[] = [{ id: "reports", label: "Reports", routerLink: "/reports" }];
+    }
+
+    TestBed.configureTestingModule({
+      providers: [{ provide: MOCK_ROUTER, useValue: mockRouter }, provideFastUiRouter(MOCK_ROUTER)],
+    });
+    const fixture = TestBed.createComponent(HardeningHostComponent);
+    fixture.detectChanges();
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const el = fixture.nativeElement as HTMLElement;
+
+    // 1. RouterLink active matching, href serialization, auto-expanded SideNav group, and SPA primary click vs Ctrl+click
+    const spaLink = el.querySelector('[data-test="spa-link"] a') as HTMLAnchorElement;
+    expect(spaLink.getAttribute("href")).toBe("/reports/monthly");
+    expect(spaLink.getAttribute("aria-current")).toBe("page");
+
+    const sideNavMonthly = el.querySelector('fast-side-nav a[href="/reports/monthly"]') as HTMLAnchorElement;
+    expect(sideNavMonthly).not.toBeNull();
+    expect(sideNavMonthly.getAttribute("aria-current")).toBe("page");
+
+    const homeAnchor = el.querySelector('fast-side-nav a[href="/home"]') as HTMLAnchorElement;
+    const ctrlClick = new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true, button: 0 });
+    homeAnchor.dispatchEvent(ctrlClick);
+    expect(ctrlClick.defaultPrevented).toBe(false);
+
+    const primaryClick = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    homeAnchor.dispatchEvent(primaryClick);
+    fixture.detectChanges();
+    expect(primaryClick.defaultPrevented).toBe(true);
+    expect(navigated).toContain("/home");
+    expect(homeAnchor.getAttribute("aria-current")).toBe("page");
+
+    // 2. Attribute directives a[fastLink] and a[fastButton]
+    expect(el.querySelector('[data-test="link-dir"]')?.className).toContain("font-medium");
+    expect(el.querySelector('[data-test="btn-dir"]')?.className).toContain("bg-primary");
+
+    // 3. CDK-portaled pagination pageSize selector (zero native <select>)
+    expect(el.querySelector("fast-pagination select")).toBeNull();
+    const pagHarness = await loader.getHarness(FastPaginationHarness);
+    expect(await pagHarness.getPageSize()).toBe(20);
+    await pagHarness.selectPageSize(50);
+    expect(fixture.componentInstance.pageSize()).toBe(50);
+
+    // 4. MessageBubble avatarSrc, align="end", and canonical slot="actions"
+    expect(el.querySelector("fast-message-bubble fast-avatar img")).not.toBeNull();
+    expect(el.querySelector('fast-message-bubble [data-align="end"]')).not.toBeNull();
+    expect(el.querySelector('fast-message-bubble [data-test="bubble-action"]')).not.toBeNull();
+
+    // 5. Unified danger/destructive/error tones
+    expect(el.querySelector('fast-alert [role="alert"]')).not.toBeNull();
+    expect(el.querySelector("fast-tag")?.textContent).toContain("Destructive tag");
+    expect(el.querySelector("fast-status-badge")?.textContent).toContain("Failed");
+
+    // 6. Granular /pickers-forms & /qr-code components mounted cleanly
+    expect(el.querySelector("fast-form-date-input-field fast-date-input")).not.toBeNull();
+    expect(el.querySelector("fast-qr-code svg path")).not.toBeNull();
   });
 });

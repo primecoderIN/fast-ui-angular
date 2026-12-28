@@ -53,7 +53,9 @@ describe("MCP catalog and generated docs integrity", () => {
       "./navigation",
       "./ai",
       "./directives",
+      "./qr-code",
       "./forms",
+      "./pickers-forms",
       "./charts",
       "./editor",
       "./editor-forms",
@@ -61,6 +63,7 @@ describe("MCP catalog and generated docs integrity", () => {
       "./testing",
       "./styles.css",
       "./foundation.css",
+      "./foundation-additive.css",
       "./styles/core.css",
       "./styles/inputs.css",
       "./styles/pickers.css",
@@ -68,9 +71,11 @@ describe("MCP catalog and generated docs integrity", () => {
       "./styles/data.css",
       "./styles/navigation.css",
       "./styles/ai.css",
+      "./styles/qr-code.css",
       "./styles/charts.css",
       "./styles/editor.css",
       "./styles/forms.css",
+      "./styles/pickers-forms.css",
     ]) {
       expect(distPkg.exports, `missing export ${key}`).toHaveProperty(key);
     }

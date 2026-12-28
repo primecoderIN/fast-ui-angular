@@ -37,7 +37,7 @@ import {
   timeOf,
 } from "../../projects/fast-ui/pickers/helpers/picker-values";
 import { circleStroke, clampProgress } from "../../projects/fast-ui/core/helpers/progress-math";
-import { qrPath } from "../../projects/fast-ui/core/helpers/qr-path";
+import { qrPath } from "../../projects/fast-ui/qr-code/qr-path";
 import {
   formatTimeValue,
   parsePastedTime,

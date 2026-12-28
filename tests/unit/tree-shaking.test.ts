@@ -104,11 +104,11 @@ const bundleSingleImport = async (fesmFile: string, specifier: string, importNam
   return chunk && "code" in chunk ? chunk.code : "";
 };
 
-describe("tree-shaking across all 15 APF FESM2022 bundles", () => {
+describe("tree-shaking across all 17 APF FESM2022 bundles", () => {
   const fesmFiles = readdirSync(FESM_DIR).filter((f) => f.endsWith(".mjs"));
 
-  it("builds all 15 modular APF FESM2022 bundles with zero impure top-level calls", () => {
-    expect(fesmFiles.length).toBe(15);
+  it("builds all 17 modular APF FESM2022 bundles with zero impure top-level calls", () => {
+    expect(fesmFiles.length).toBe(17);
     const impure: string[] = [];
     for (const file of fesmFiles) {
       const src = readFileSync(path.join(FESM_DIR, file), "utf8");
@@ -236,12 +236,90 @@ describe("tree-shaking across all 15 APF FESM2022 bundles", () => {
     expect(testCode).not.toContain("FastDataTableHarness");
   }, 30_000);
 
-  it("ships smaller per-entry prebuilt CSS bundles under dist/fast-ui/styles/ with valid exports", () => {
+  it("emits zero root 'lucide' or root 'date-fns' barrel imports in any compiled FESM2022 bundle", () => {
+    const violations: string[] = [];
+    for (const file of fesmFiles) {
+      const src = readFileSync(path.join(FESM_DIR, file), "utf8");
+      if (/from\s+["']lucide["']/.test(src)) violations.push(`${file}: imports from root "lucide" barrel`);
+      if (/from\s+["']date-fns["']/.test(src)) violations.push(`${file}: imports from root "date-fns" barrel`);
+    }
+    expect(violations).toEqual([]);
+
+    const coreSrc = readFileSync(path.join(FESM_DIR, "primecoderin-fast-ui-angular-core.mjs"), "utf8");
+    expect(coreSrc).not.toContain('from "uqr"');
+
+    const formsSrc = readFileSync(path.join(FESM_DIR, "primecoderin-fast-ui-angular-forms.mjs"), "utf8");
+    expect(formsSrc).not.toContain("@primecoderin/fast-ui-angular/pickers");
+    expect(formsSrc).not.toContain("@primecoderin/fast-ui-angular/data");
+    expect(formsSrc).not.toContain("date-fns");
+  });
+
+  it("references zero wiped Tailwind CSS 4 utilities in any compiled FESM2022 bundle", () => {
+    const themeCss = readFileSync(path.join(LIB_SRC, "src", "styles", "theme.css"), "utf8");
+    const defined = {
+      radius: new Set(["full", "none"]),
+      shadow: new Set(["none"]),
+      animate: new Set(["none"]),
+      ease: new Set(["linear", "in", "out", "in-out"]),
+      leading: new Set(["none"]),
+      tracking: new Set<string>(),
+    };
+    for (const m of themeCss.matchAll(/--(radius|shadow|animate|ease|leading|tracking)-([a-z0-9-]+):/g)) {
+      const kind = m[1] as keyof typeof defined;
+      const key = m[2] ?? "";
+      if (!key.includes("--")) defined[kind].add(key);
+    }
+
+    const patterns: [string, RegExp, (key: string) => boolean][] = [
+      ["radius", /\brounded(?:-[trblse]{1,2})?-([a-z0-9]+)\b/g, (k) => !defined.radius.has(k)],
+      ["shadow", /\bshadow-([a-z0-9]+)\b/g, (k) => !defined.shadow.has(k)],
+      ["animate", /\banimate-([a-z0-9-]+)\b/g, (k) => !defined.animate.has(k)],
+      ["ease", /\bease-([a-z0-9-]+)\b/g, (k) => !defined.ease.has(k)],
+      ["leading", /\bleading-([a-z]+)\b/g, (k) => !defined.leading.has(k)],
+      ["tracking", /\btracking-([a-z]+)\b/g, (k) => !defined.tracking.has(k)],
+      ["text-size", /\btext-(xs|sm|base|lg|xl|2xl|3xl|4xl|5xl)\b/g, () => true],
+      [
+        "raw-palette",
+        /\b(?:bg|text|border|ring|fill|stroke)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/g,
+        () => true,
+      ],
+    ];
+
+    const violations: string[] = [];
+    for (const file of fesmFiles) {
+      const src = readFileSync(path.join(FESM_DIR, file), "utf8");
+      for (const [kind, re, isBad] of patterns) {
+        for (const m of src.matchAll(re)) {
+          const key = m[1] ?? m[0];
+          if (isBad(key)) violations.push(`${file} [${kind}]: ${m[0]}`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("ships smaller per-entry prebuilt CSS bundles under dist/fast-ui/styles/ and opt-in foundation-additive.css", () => {
     const fullCssSize = readFileSync(path.join(DIST_DIR, "styles.css"), "utf8").length;
     const distPkg = JSON.parse(readFileSync(path.join(DIST_DIR, "package.json"), "utf8")) as {
       exports: Record<string, unknown>;
     };
-    const expected = ["core", "inputs", "pickers", "overlays", "data", "navigation", "ai", "charts", "editor", "forms"];
+    expect(existsSync(path.join(DIST_DIR, "foundation-additive.css"))).toBe(true);
+    expect(distPkg.exports["./foundation-additive.css"]).toBeDefined();
+
+    const expected = [
+      "core",
+      "inputs",
+      "pickers",
+      "overlays",
+      "data",
+      "navigation",
+      "ai",
+      "qr-code",
+      "charts",
+      "editor",
+      "forms",
+      "pickers-forms",
+    ];
     for (const name of expected) {
       const file = path.join(DIST_DIR, "styles", `${name}.css`);
       expect(existsSync(file), `Missing per-entry CSS: styles/${name}.css`).toBe(true);
@@ -299,6 +377,19 @@ describe("enterprise-readiness invariants", () => {
       const rel = path.relative(ROOT, file).replace(/\\/g, "/");
       if (/\bNgZone\b/.test(text)) violations.push(`${rel}: references NgZone`);
       if (/\[innerHTML\]|\.innerHTML\s*=/.test(text)) violations.push(`${rel}: uses innerHTML`);
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("applies { transform: booleanAttribute } to every required-default boolean input across library sources", () => {
+    const violations: string[] = [];
+    for (const file of collectTsFiles(LIB_SRC)) {
+      const text = readFileSync(file, "utf8");
+      const rel = path.relative(ROOT, file).replace(/\\/g, "/");
+      for (const m of text.matchAll(/\binput<boolean>\(/g)) {
+        const line = text.slice(0, m.index ?? 0).split("\n").length;
+        violations.push(`${rel}:${line}: plain input<boolean>(...) missing booleanAttribute transform`);
+      }
     }
     expect(violations).toEqual([]);
   });

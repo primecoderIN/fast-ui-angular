@@ -346,14 +346,24 @@ describe("1:1 React parity behavioral suite across Waves 1–6", () => {
     expect(document.activeElement).toBe(tabBtns[1]);
     tabs.destroy();
 
-    // Pagination full bar
+    // Pagination full bar (CDK-portaled pageSizeOptions dropdown — zero native <select>)
     const pag = TestBed.createComponent(FastPaginationComponent);
     pag.componentRef.setInput("totalItems", 95);
     pag.componentRef.setInput("pageSize", 20);
     pag.componentRef.setInput("pageSizeOptions", [10, 20, 50]);
     pag.detectChanges();
-    expect((pag.nativeElement as HTMLElement).textContent).toContain("Showing 1–20 of 95");
-    expect((pag.nativeElement as HTMLElement).querySelector("select")).not.toBeNull();
+    const pagEl = pag.nativeElement as HTMLElement;
+    expect(pagEl.textContent).toContain("Showing 1–20 of 95");
+    expect(pagEl.querySelector("select")).toBeNull();
+    const sizeTrigger = pagEl.querySelector('button[role="combobox"]') as HTMLButtonElement | null;
+    expect(sizeTrigger).not.toBeNull();
+    sizeTrigger!.click();
+    pag.detectChanges();
+    const sizeOptions = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="listbox"] [role="option"]'));
+    expect(sizeOptions.map((o) => o.textContent?.trim())).toEqual(["10", "20", "50"]);
+    sizeOptions[2]!.click();
+    pag.detectChanges();
+    expect(pag.componentInstance.pageSize()).toBe(50);
     pag.destroy();
 
     // Stepper error state & non-button static step

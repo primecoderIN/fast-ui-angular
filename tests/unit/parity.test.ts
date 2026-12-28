@@ -9,11 +9,32 @@ const catalog = JSON.parse(readFileSync(path.join(ROOT, "mcp", "catalog.json"), 
   tokens: { name: string; cssVariable: string }[];
 };
 
-describe("fast-ui-react 1:1 parity", () => {
-  it("exposes all 7 package entries (6 React parity entries + Angular /testing harnesses)", () => {
+const DOMAIN_ENTRIES = new Set([
+  "core",
+  "inputs",
+  "pickers",
+  "overlays",
+  "data",
+  "navigation",
+  "ai",
+  "directives",
+  "qr-code",
+]);
+
+describe("fast-ui-react 1:1 parity & granular APF catalog", () => {
+  it("exposes all 16 granular APF entries in mcp/catalog.json", () => {
     expect(catalog.entries.map((e) => e.entry)).toEqual([
-      "main",
+      "core",
+      "inputs",
+      "pickers",
+      "overlays",
+      "data",
+      "navigation",
+      "ai",
+      "directives",
+      "qr-code",
       "forms",
+      "pickers-forms",
       "charts",
       "editor",
       "editor-forms",
@@ -22,16 +43,19 @@ describe("fast-ui-react 1:1 parity", () => {
     ]);
   });
 
-  it("ships all 164+ components matching fast-ui-react across every entry", () => {
+  it("ships all 184+ components matching fast-ui-react across every entry", () => {
     const components = catalog.exports.filter((e) => e.kind === "component");
     const byEntry = (entry: string) => components.filter((c) => c.entry === entry);
+    const domainComponents = components.filter((c) => DOMAIN_ENTRIES.has(c.entry));
 
-    expect(byEntry("main").length).toBeGreaterThanOrEqual(128);
-    expect(byEntry("forms").length).toBeGreaterThanOrEqual(28);
+    expect(domainComponents.length).toBeGreaterThanOrEqual(146);
+    expect(byEntry("forms").length + byEntry("pickers-forms").length).toBe(30);
+    expect(byEntry("pickers-forms").length).toBe(4);
+    expect(byEntry("qr-code").length).toBe(1);
     expect(byEntry("charts").length).toBe(6);
     expect(byEntry("editor").length).toBe(1);
     expect(byEntry("editor-forms").length).toBe(1);
-    expect(components.length).toBeGreaterThanOrEqual(164);
+    expect(components.length).toBeGreaterThanOrEqual(184);
 
     // Every component declares a `fast-*` selector.
     for (const c of components) {

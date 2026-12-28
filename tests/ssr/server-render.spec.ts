@@ -301,7 +301,7 @@ Component({
         <fast-rich-text-editor value="<p>SSR Editor</p>" />
         <fast-form-rich-text-field label="Notes" [control]="editorCtrl" />
         <span data-testid="ssr-signals"
-          >{{ hydrated() }}|{{ bp().current }}|{{ online() }}|{{ scheme() }}|{{ saved.value() }}|{{ mode() }}|{{
+          >{{ hydrated() }}|{{ bp().current }}|{{ online() }}|{{ scheme() }}|{{ saved() }}|{{ mode() }}|{{
             scrollPos().y
           }}|{{ vp().width }}|{{ rm() }}|{{ disc.open() }}|{{ theme.direction() }}</span
         >
