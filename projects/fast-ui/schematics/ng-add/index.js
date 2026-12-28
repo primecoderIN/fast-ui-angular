@@ -36,17 +36,17 @@ function configureStyles(tree, options, log) {
   const stylesPath = detectStylesPath(tree, options.stylesPath);
   const existing = readText(tree, stylesPath) || "";
 
-  if (options.styleMode === "tailwind") {
-    const imports = [
-      '@import "tailwindcss";',
-      `@import "${PACKAGE_NAME}/foundation.css";`,
-      `@source "../node_modules/${PACKAGE_NAME}";`,
-    ];
+  if (options.styleMode === "tailwind" || options.styleMode === "tailwind-additive") {
+    const cssEntry =
+      options.styleMode === "tailwind-additive"
+        ? `${PACKAGE_NAME}/foundation-additive.css`
+        : `${PACKAGE_NAME}/foundation.css`;
+    const imports = ['@import "tailwindcss";', `@import "${cssEntry}";`, `@source "../node_modules/${PACKAGE_NAME}";`];
     const missing = imports.filter((line) => !existing.includes(line));
     if (missing.length > 0) {
       const next = `${missing.join("\n")}\n${existing.trimStart()}`;
       writeText(tree, stylesPath, next);
-      log(`Configured Tailwind CSS 4 foundation in ${stylesPath}`);
+      log(`Configured Tailwind CSS 4 (${cssEntry}) in ${stylesPath}`);
     }
     return stylesPath;
   }
@@ -60,16 +60,48 @@ function configureStyles(tree, options, log) {
   return stylesPath;
 }
 
+function ensureRouterImport(source) {
+  if (/import\s*\{[^}]*\bRouter\b[^}]*\}\s*from\s*["']@angular\/router["']/.test(source)) {
+    return source;
+  }
+  const existingRouterImport = /import\s*\{([^}]+)\}\s*from\s*["']@angular\/router["'];/;
+  if (existingRouterImport.test(source)) {
+    return source.replace(existingRouterImport, (_m, names) => {
+      const clean = names.trim().replace(/,\s*$/, "");
+      return `import { ${clean}, Router } from "@angular/router";`;
+    });
+  }
+  return `import { Router } from "@angular/router";\n${source}`;
+}
+
 function configureAppConfig(tree, options, log) {
   const configPath = options.appConfigPath || "src/app/app.config.ts";
   const existing = readText(tree, configPath);
   if (!existing) return false;
-  if (existing.includes("provideFastUi(")) return true;
 
   let next = existing;
-  const importLine = `import { provideFastUi } from "${PACKAGE_NAME}";`;
-  if (!next.includes(importLine)) {
+  if (next.includes("provideFastUi(")) {
+    if (options.router && !next.includes("provideFastUiRouter(") && !/\brouter\s*:\s*Router\b/.test(next)) {
+      next = ensureRouterImport(next);
+      const routerHelperImport = `import { provideFastUiRouter } from "${PACKAGE_NAME}/core";`;
+      if (!next.includes("provideFastUiRouter")) {
+        next = `${routerHelperImport}\n${next}`;
+      }
+      if (/providers\s*:\s*\[/.test(next)) {
+        next = next.replace(/providers\s*:\s*\[/, (match) => `${match}\n    provideFastUiRouter(Router),`);
+        tree.overwrite(configPath, next);
+        log(`Added provideFastUiRouter(Router) to ${configPath}`);
+      }
+    }
+    return true;
+  }
+
+  const importLine = `import { provideFastUi } from "${PACKAGE_NAME}/core";`;
+  if (!next.includes(importLine) && !next.includes(`import { provideFastUi } from "${PACKAGE_NAME}"`)) {
     next = `${importLine}\n${next}`;
+  }
+  if (options.router) {
+    next = ensureRouterImport(next);
   }
 
   const themeMode = options.themeMode || "light";
@@ -77,6 +109,7 @@ function configureAppConfig(tree, options, log) {
   const density = options.density || "comfortable";
   const cfgParts = [`themeMode: "${themeMode}"`, `direction: "${direction}"`];
   if (density !== "comfortable") cfgParts.push(`density: "${density}"`);
+  if (options.router) cfgParts.push("router: Router");
   const providerCall = `provideFastUi({ ${cfgParts.join(", ")} })`;
 
   if (/providers\s*:\s*\[/.test(next)) {
@@ -135,6 +168,7 @@ function ngAdd(rawOptions) {
     themeMode: "light",
     direction: "ltr",
     density: "comfortable",
+    router: false,
     mcp: "none",
     ...(rawOptions || {}),
   };

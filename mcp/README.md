@@ -1,11 +1,11 @@
 # @primecoderin/fast-ui-angular-mcp
 
 An [MCP](https://modelcontextprotocol.io) server that teaches coding assistants (Claude Code, Cursor, VS Code
-Copilot, Windsurf, and any MCP client) how to use **@primecoderin/fast-ui-angular**: what to import from each of its
-seven Angular Package Format entries, all 184 components with selectors and Signal inputs/models/outputs, all 29
-`/signals` primitives, 6 directives, 26 CDK harnesses, all 161 `--fast-*` design tokens, Storybook-backed examples,
-template validation, and all 22 guides. Everything it serves is generated from the library's TypeScript source and
-`docs/`, so it matches the version it ships with.
+Copilot, Windsurf, and any MCP client) how to use **@primecoderin/fast-ui-angular**: exact granular import paths across
+all 16 Angular Package Format sub-entries, all 184 components with selectors, Signal inputs/models/outputs and
+content-projection slots, all 29 `/signals` primitives, 8 directives, 26 CDK harnesses, all 161 `--fast-*` design
+tokens, Storybook-backed examples, template validation, and all 22 guides. Everything it serves is generated from the
+library's TypeScript source, Storybook stories, and `docs/`, so it matches the version it ships with.
 
 ## Add it to your assistant
 
@@ -49,16 +49,16 @@ using fast-ui-angular", or "Theme the app for tenant Acme with primary #6d28d9 a
 
 ## What it offers
 
-| Tool                       | Answers                                                                                                                                      |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_overview`             | What the library is, how to install and configure `provideFastUi`, its 7 APF entries, and how to use these tools.                            |
-| `list_exports`             | All 184 components, 29 signal primitives, 5 services, 6 directives, 26 harnesses, functions & types, with selector and entry import path.    |
-| `get_export`               | One export in full: import statement, selector, description, Signal `input()` / `model()` / `output()` members with types and defaults.      |
-| `get_example`              | Real Storybook-backed Angular usage examples for any component or selector.                                                                  |
-| `validate_usage`           | Static template audit checking `<fast-*>` selectors, inputs/outputs, deprecated aliases, and required attributes.                            |
-| `list_tokens`              | All 161 `--fast-*` design tokens with group, light, dark and right-to-left values and the Tailwind CSS 4 utilities that read each token.     |
-| `list_guides`, `get_guide` | All 22 Markdown guides (getting started, SSR & zoneless, theming, forms, signals, charts, customization, testing, accessibility, FAQ, etc.). |
-| `search_docs`              | Keyword search across exports, guides and design tokens.                                                                                     |
+| Tool                       | Answers                                                                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_overview`             | What the library is, how to install and configure `provideFastUi`, its 16 granular APF sub-entries, and how to use these tools.                |
+| `list_exports`             | All 184 components, 29 signal primitives, 6 services, 8 directives, 26 harnesses, functions & types, with selector and exact sub-entry import. |
+| `get_export`               | One export in full: granular sub-entry import, selector, description, Signal `input()` / `model()` / `output()` members, and projection slots. |
+| `get_example`              | Real Storybook-backed Angular usage examples for any component or selector.                                                                    |
+| `validate_usage`           | Static template audit checking `<fast-*>` selectors, inputs/outputs, deprecated aliases, and required attributes.                              |
+| `list_tokens`              | All 161 `--fast-*` design tokens with group, light, dark and right-to-left values and the Tailwind CSS 4 utilities that read each token.       |
+| `list_guides`, `get_guide` | All 22 Markdown guides (getting started, SSR & zoneless, theming, forms, signals, charts, customization, testing, accessibility, FAQ, etc.).   |
+| `search_docs`              | Keyword search across exports, guides and design tokens.                                                                                       |
 
 Every tool is read-only and works offline. The server also exposes 4 workflow prompts (`use_component`, `build_form`,
 `theme_app`, `audit_usage`) and 200+ MCP resources (`fast-ui://index.json`, `fast-ui://components/<selector>`, and

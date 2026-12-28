@@ -78,6 +78,38 @@ const resolveGuide = (raw: string): GuideDoc | undefined => {
   );
 };
 
+const MAIN_DOMAIN_ENTRIES = new Set([
+  "core",
+  "inputs",
+  "pickers",
+  "overlays",
+  "data",
+  "navigation",
+  "ai",
+  "directives",
+  "qr-code",
+]);
+
+const ENTRY_ENUM = [
+  "main",
+  "core",
+  "inputs",
+  "pickers",
+  "overlays",
+  "data",
+  "navigation",
+  "ai",
+  "directives",
+  "qr-code",
+  "forms",
+  "pickers-forms",
+  "charts",
+  "editor",
+  "editor-forms",
+  "signals",
+  "testing",
+] as const;
+
 const formatExport = (match: ExportDoc): string => {
   const lines: string[] = [`# ${match.name} (${match.kind})`, "", "```ts", match.import, "```"];
   if (match.selector) lines.push("", `Selector: \`<${match.selector}>\``);
@@ -97,6 +129,20 @@ const formatExport = (match: ExportDoc): string => {
       lines.push(
         `| \`${binding}\`${req} | ${m.kind} | \`${cell(m.type)}\` | ${m.default ? `\`${cell(m.default)}\`` : ""} | ${cell(m.description)} |`,
       );
+    }
+  }
+
+  if (match.slots && match.slots.length > 0) {
+    lines.push(
+      "",
+      "## Content Projection Slots",
+      "",
+      "| Slot / Usage | Selector | Description |",
+      "| --- | --- | --- |",
+    );
+    for (const s of match.slots) {
+      const usage = s.attribute ? `\`${cell(s.attribute)}\`` : "`default` (body)";
+      lines.push(`| ${usage} | \`${cell(s.selector)}\` | ${cell(s.description)} |`);
     }
   }
 
@@ -120,7 +166,7 @@ server.registerTool(
   "get_overview",
   {
     title: "Overview and setup",
-    description: `Overview, install steps, 7 APF entries, and tool usage for ${catalog.package}. Call this first.`,
+    description: `Overview, install steps, ${catalog.entries.length} granular APF entries, and tool usage for ${catalog.package}. Call this first.`,
     annotations: READ_ONLY,
   },
   () =>
@@ -128,7 +174,7 @@ server.registerTool(
       [
         `# ${catalog.package} ${catalog.version}`,
         "",
-        "Accessible Angular 19–22 Standalone + Signals + CDK + Tailwind CSS 4 design system (zoneless & SSR-ready, tree-shakable FESM2022).",
+        "Accessible Angular 19–22 Standalone + Signals + CDK + Tailwind CSS 4 design system (zoneless & SSR-ready, tree-shakable FESM2022, zero runtime `lucide` barrel imports).",
         "",
         "## Install",
         "```bash",
@@ -138,16 +184,17 @@ server.registerTool(
         "```",
         "",
         "## Quick setup",
-        `1. Import \`${catalog.package}/styles.css\` once in global \`styles.css\` (or \`foundation.css\` if running your own Tailwind CSS 4).`,
-        "2. Add `provideFastUi({ themeMode: 'light', direction: 'ltr', density: 'comfortable' })` in `app.config.ts` (plus optional `provideFastUiLocale(...)` and `provideFastUiLabels(...)`).",
+        `1. Import \`${catalog.package}/styles.css\` once in global \`styles.css\` (or \`foundation.css\` for strict Tailwind 4, or \`foundation-additive.css\` to keep Tailwind's default palette during gradual migration).`,
+        "2. Add `provideFastUi({ themeMode: 'light', direction: 'ltr', density: 'comfortable' })` in `app.config.ts` (plus optional `provideFastUiRouter(Router)`, `provideFastUiIcons(FAST_ICONS)`, `provideFastUiLocale(...)`, and `provideFastUiLabels(...)`).",
         "3. Wrap your root template in `<fast-design-system-provider>`.",
         "",
-        "## Entries",
-        ...catalog.entries.map((e) => `- \`${e.importPath}\` (${e.entry})`),
+        "## Entries (prefer granular sub-entries for fastest builds & minimal bundles)",
+        ...catalog.entries.map((e) => `- \`${e.importPath}\` (\`${e.entry}\`)`),
+        `- \`${catalog.package}\` (convenience root barrel re-exporting core, inputs, pickers, overlays, data, navigation, ai, directives, and qr-code)`,
         "",
-        `Catalog: ${catalog.exports.length} exports (${catalog.exports.filter((e) => e.kind === "component").length} components, ${catalog.exports.filter((e) => e.kind === "signal").length} signal primitives, ${catalog.exports.filter((e) => e.kind === "harness").length} CDK test harnesses), ${catalog.tokens.length} design tokens, ${catalog.guides.length} guides.`,
+        `Catalog: ${catalog.exports.length} exports (${catalog.exports.filter((e) => e.kind === "component").length} components, ${catalog.exports.filter((e) => e.kind === "directive").length} directives, ${catalog.exports.filter((e) => e.kind === "signal").length} signal primitives, ${catalog.exports.filter((e) => e.kind === "harness").length} CDK test harnesses), ${catalog.tokens.length} design tokens, ${catalog.guides.length} guides.`,
         "",
-        "Use `get_export` for exact selectors and inputs/models/outputs, `list_tokens` for design-token utilities, and `list_guides` / `get_guide` for full guides.",
+        "Use `get_export` for exact sub-entry imports, selectors, inputs/models/outputs, and projection slots; `get_example` for Storybook template snippets; `list_tokens` for design-token utilities; and `list_guides` / `get_guide` for full guides.",
       ].join("\n"),
     ),
 );
@@ -157,17 +204,22 @@ server.registerTool(
   {
     title: "List exports",
     description:
-      "List components, signals, services, directives, harnesses, functions, types or constants by entry or kind.",
+      "List components, signals, services, directives, harnesses, functions, types or constants by granular APF sub-entry (or 'main' for all root-re-exported domain entries) or kind.",
     inputSchema: {
       kind: z
         .enum(["component", "directive", "service", "signal", "harness", "function", "type", "constant"])
         .optional(),
-      entry: z.enum(["main", "forms", "charts", "editor", "editor-forms", "signals", "testing"]).optional(),
+      entry: z.enum(ENTRY_ENUM).optional(),
     },
     annotations: READ_ONLY,
   },
   ({ kind, entry }) => {
-    const items = catalog.exports.filter((e) => (!kind || e.kind === kind) && (!entry || e.entry === entry));
+    const items = catalog.exports.filter((e) => {
+      if (kind && e.kind !== kind) return false;
+      if (!entry) return true;
+      if (entry === "main") return MAIN_DOMAIN_ENTRIES.has(e.entry);
+      return e.entry === entry;
+    });
     if (items.length === 0) return text("No matching exports.");
     return text(
       [
@@ -367,6 +419,12 @@ const STANDARD_BINDINGS = new Set([
   "ngModel",
   "field",
   "formField",
+  "routerLink",
+  "routerLinkActive",
+  "routerLinkActiveOptions",
+  "queryParams",
+  "fragment",
+  "actions",
   "click",
   "keydown",
   "keyup",

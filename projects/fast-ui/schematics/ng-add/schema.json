@@ -6,15 +6,19 @@
   "properties": {
     "styleMode": {
       "type": "string",
-      "enum": ["prebuilt", "tailwind"],
+      "enum": ["prebuilt", "tailwind", "tailwind-additive"],
       "default": "prebuilt",
-      "description": "Use the ready-made styles.css (no Tailwind needed) or foundation.css for an existing Tailwind CSS 4 setup.",
+      "description": "Use the ready-made styles.css (no Tailwind needed), foundation.css (token-only Tailwind 4), or foundation-additive.css (keeps Tailwind's default palette and scales).",
       "x-prompt": {
         "message": "How should @primecoderin/fast-ui-angular styles be loaded?",
         "type": "list",
         "items": [
           { "value": "prebuilt", "label": "Prebuilt styles.css (zero Tailwind setup required)" },
-          { "value": "tailwind", "label": "Tailwind CSS 4 foundation.css + @source" }
+          { "value": "tailwind", "label": "Tailwind CSS 4 foundation.css + @source (token-only scales)" },
+          {
+            "value": "tailwind-additive",
+            "label": "Tailwind CSS 4 foundation-additive.css + @source (keeps default Tailwind scales)"
+          }
         ]
       }
     },
@@ -61,6 +65,12 @@
           { "value": "spacious", "label": "Spacious" }
         ]
       }
+    },
+    "router": {
+      "type": "boolean",
+      "default": false,
+      "description": "Wire Angular Router into provideFastUi({ router: Router }) for SPA navigation across <fast-link>, <fast-side-nav>, <fast-navigation-menu>, and <fast-breadcrumbs>.",
+      "x-prompt": "Connect Angular Router for SPA navigation (<fast-link>, <fast-side-nav>, <fast-navigation-menu>)?"
     },
     "mcp": {
       "type": "string",

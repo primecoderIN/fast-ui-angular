@@ -1,12 +1,36 @@
 export type ExportKind =
   "component" | "directive" | "service" | "signal" | "harness" | "function" | "type" | "constant";
 
+export type EntryName =
+  | "core"
+  | "inputs"
+  | "pickers"
+  | "overlays"
+  | "data"
+  | "navigation"
+  | "ai"
+  | "directives"
+  | "qr-code"
+  | "forms"
+  | "pickers-forms"
+  | "charts"
+  | "editor"
+  | "editor-forms"
+  | "signals"
+  | "testing";
+
 export interface MemberDoc {
   name: string;
   kind: "input" | "model" | "output";
   type: string;
   required: boolean;
   default?: string;
+  description: string;
+}
+
+export interface SlotDoc {
+  selector: string;
+  attribute?: string;
   description: string;
 }
 
@@ -19,12 +43,13 @@ export interface ExampleDoc {
 export interface ExportDoc {
   name: string;
   selector?: string;
-  entry: "main" | "forms" | "charts" | "editor" | "editor-forms" | "signals" | "testing";
+  entry: EntryName;
   import: string;
   source: string;
   kind: ExportKind;
   description: string;
   members?: MemberDoc[];
+  slots?: SlotDoc[];
   signatures?: string[];
   declaration?: string;
   relatedTypes?: string[];
@@ -51,7 +76,7 @@ export interface GuideDoc {
 export interface Catalog {
   package: string;
   version: string;
-  entries: { entry: string; importPath: string }[];
+  entries: { entry: EntryName; importPath: string }[];
   exports: ExportDoc[];
   tokens: TokenDoc[];
   guides: GuideDoc[];
