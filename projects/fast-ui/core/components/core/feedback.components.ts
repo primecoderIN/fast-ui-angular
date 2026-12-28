@@ -13,24 +13,23 @@ import {
   PLATFORM_ID,
   signal,
   viewChild,
+  booleanAttribute,
 } from "@angular/core";
 import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  CircleAlert,
-  CircleCheck,
-  Copy,
-  Info,
-  Lock,
-  Search,
-  SearchX,
-  TriangleAlert,
-  X,
-} from "lucide";
-import { encode } from "uqr";
+  ɵIconArrowDown as ArrowDown,
+  ɵIconArrowUp as ArrowUp,
+  ɵIconCheck as Check,
+  ɵIconCircleAlert as CircleAlert,
+  ɵIconCircleCheck as CircleCheck,
+  ɵIconCopy as Copy,
+  ɵIconInfo as Info,
+  ɵIconLock as Lock,
+  ɵIconSearch as Search,
+  ɵIconSearchX as SearchX,
+  ɵIconTriangleAlert as TriangleAlert,
+  ɵIconX as X,
+} from "../../icons/lucide-nodes";
 import { circleStroke, clampProgress } from "../../helpers/progress-math";
-import { qrPath } from "../../helpers/qr-path";
 import { FastIconComponent } from "../../icons/icon.component";
 import type { FastIconName, FastIconNode } from "../../icons/icons";
 import type { ToneName } from "../../types/tone";
@@ -39,11 +38,11 @@ import { focusSoon } from "../../utils/first-field";
 import { FastButtonComponent } from "../button/button.component";
 import { FastIconTileComponent, FastStateIconComponent } from "./display.components";
 
-export type AlertTone = "success" | "warning" | "error" | "info" | "neutral";
+export type AlertTone = "success" | "warning" | "error" | "danger" | "destructive" | "info" | "neutral";
 export type ProgressTone = "brand" | "primary" | "success" | "warning" | "error";
 export type ProgressCircleSize = "small" | "medium" | "large";
 export type ResultStatus = "success" | "error" | "warning" | "info" | "not-found" | "forbidden";
-export type CardVariant = "default" | "subtle" | "outlined" | "elevated" | "standard" | "info" | "action";
+export type CardVariant = "default" | "subtle" | "outlined" | "elevated" | "info" | "action";
 export type CardPadding = "none" | "small" | "medium" | "large";
 export type StatTrend = "up" | "down" | "flat";
 export type StatSentiment = "positive" | "negative" | "neutral";
@@ -59,7 +58,6 @@ export interface NotificationItem {
   title: string;
   description?: string | undefined;
   timestamp?: string | undefined;
-  read?: boolean | undefined;
   unread?: boolean | undefined;
   tone?: AlertTone | undefined;
   action?: NotificationAction | undefined;
@@ -78,7 +76,10 @@ export interface CodeSnippetLabels {
   copied: string;
 }
 
-const ALERT_STYLES: Record<AlertTone, { wrap: string; iconColor: string; icon: FastIconNode }> = {
+const ALERT_STYLES: Record<
+  "success" | "warning" | "error" | "info" | "neutral",
+  { wrap: string; iconColor: string; icon: FastIconNode }
+> = {
   success: {
     wrap: "border-success-border bg-success-wash text-success-text",
     iconColor: "text-success-solid",
@@ -113,7 +114,7 @@ const ALERT_STYLES: Record<AlertTone, { wrap: string; iconColor: string; icon: F
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div [attr.role]="tone() === 'error' ? 'alert' : 'status'" [attr.class]="alertClass()">
+    <div [attr.role]="resolvedTone() === 'error' ? 'alert' : 'status'" [attr.class]="alertClass()">
       <fast-icon [icon]="toneConfig().icon" [className]="cn('mt-0.5 size-4.5 shrink-0', toneConfig().iconColor)" />
       <div class="min-w-0 flex-1">
         @if (title()) {
@@ -154,14 +155,18 @@ export class FastAlertComponent {
   readonly title = input<string | undefined>(undefined);
   readonly description = input<string | undefined>(undefined);
   readonly actionLabel = input<string | undefined>(undefined);
-  readonly dismissible = input<boolean>(false);
+  readonly dismissible = input(false, { transform: booleanAttribute });
   readonly dismissLabel = input<string>("Dismiss");
   readonly className = input<string>("");
 
   readonly actionClick = output<void>();
   readonly dismissed = output<void>();
 
-  protected readonly toneConfig = computed(() => ALERT_STYLES[this.tone()]);
+  protected readonly resolvedTone = computed<"success" | "warning" | "error" | "info" | "neutral">(() => {
+    const t = this.tone();
+    return t === "danger" || t === "destructive" ? "error" : t;
+  });
+  protected readonly toneConfig = computed(() => ALERT_STYLES[this.resolvedTone()]);
   protected readonly alertClass = computed(() =>
     cn("flex items-start gap-3 rounded-lg border p-4", this.toneConfig().wrap, this.className()),
   );
@@ -220,7 +225,7 @@ export class FastSpinnerComponent {
   protected readonly announced = signal(false);
 
   readonly size = input<"tiny" | "small" | "medium" | "large">("medium");
-  readonly inherit = input<boolean>(false);
+  readonly inherit = input(false, { transform: booleanAttribute });
   readonly label = input<string | undefined>("Loading");
   readonly className = input<string>("");
 
@@ -302,7 +307,7 @@ export class FastProgressBarComponent {
   readonly max = input<number>(100);
   readonly tone = input<ProgressTone>("brand");
   readonly size = input<"thin" | "small" | "medium" | "large">("medium");
-  readonly showLabel = input<boolean>(false);
+  readonly showLabel = input(false, { transform: booleanAttribute });
   readonly displayValue = input<string | undefined>(undefined);
   readonly valueText = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
@@ -405,7 +410,7 @@ export class FastProgressCircleComponent {
   readonly tone = input<ProgressTone>("brand");
   readonly size = input<ProgressCircleSize>("medium");
   readonly strokeWidth = input<number>(5);
-  readonly showLabel = input<boolean>(true);
+  readonly showLabel = input(true, { transform: booleanAttribute });
   readonly valueText = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
@@ -506,7 +511,7 @@ export class FastSkeletonTextComponent {
 export class FastSkeletonCardComponent {
   protected readonly cn = cn;
 
-  readonly hasMedia = input<boolean>(false);
+  readonly hasMedia = input(false, { transform: booleanAttribute });
   readonly lines = input<number>(3);
   readonly label = input<string>("Loading card");
   readonly className = input<string>("");
@@ -603,7 +608,7 @@ export class FastEmptyStateComponent {
   readonly tone = input<ToneName>("neutral");
   readonly variant = input<"page" | "inline">("page");
   readonly announce = input<"none" | "polite" | "assertive">("none");
-  readonly compact = input<boolean>(false);
+  readonly compact = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 }
 
@@ -679,14 +684,14 @@ export class FastResultComponent {
   host: { class: "contents" },
   template: `
     <div
-      [attr.aria-busy]="isBusy() ? 'true' : null"
-      [attr.data-loading]="isBusy() ? '' : null"
+      [attr.aria-busy]="loading() ? 'true' : null"
+      [attr.data-loading]="loading() ? '' : null"
       [attr.class]="cn('relative', className())"
     >
-      <div [attr.inert]="isBusy() ? '' : null">
+      <div [attr.inert]="loading() ? '' : null">
         <ng-content />
       </div>
-      @if (isBusy()) {
+      @if (loading()) {
         <div
           [attr.class]="
             cn(
@@ -707,15 +712,12 @@ export class FastResultComponent {
 export class FastLoadingOverlayComponent {
   protected readonly cn = cn;
 
-  readonly visible = input<boolean>(false);
-  readonly loading = input<boolean>(false);
+  readonly loading = input(false, { transform: booleanAttribute });
   readonly label = input<string>("Loading");
-  readonly showLabel = input<boolean>(true);
+  readonly showLabel = input(true, { transform: booleanAttribute });
   readonly size = input<"small" | "medium" | "large">("large");
-  readonly blur = input<boolean>(true);
+  readonly blur = input(true, { transform: booleanAttribute });
   readonly className = input<string>("");
-
-  protected readonly isBusy = computed(() => this.visible() || this.loading());
 }
 
 /** Persistent inbox-style notification list in a semantic `<ul>` with `StateIcon`, unread badges, and focus restoration. */
@@ -819,8 +821,7 @@ export class FastNotificationListComponent {
   readonly dismiss = output<string>();
 
   protected isUnread(item: NotificationItem): boolean {
-    if (item.unread !== undefined) return item.unread;
-    return !item.read;
+    return item.unread === true;
   }
 
   protected onMarkRead(id: string, index: number): void {
@@ -844,7 +845,6 @@ export class FastNotificationListComponent {
 
 const CARD_VARIANTS: Record<CardVariant, string> = {
   default: "border-line bg-surface shadow-card",
-  standard: "border-line bg-surface shadow-card",
   info: "border-line bg-surface",
   action: "border-line bg-surface shadow-action",
   subtle: "border-line-subtle bg-faint",
@@ -880,7 +880,7 @@ const CARD_PADDING: Record<CardPadding, string> = {
 export class FastCardComponent {
   readonly variant = input<CardVariant>("default");
   readonly padding = input<CardPadding>("medium");
-  readonly interactive = input<boolean>(false);
+  readonly interactive = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   readonly activated = output<Event>();
@@ -1094,7 +1094,7 @@ export class FastCodeSnippetComponent {
   readonly code = input.required<string>();
   readonly variant = input<"block" | "inline">("block");
   readonly language = input<string | undefined>(undefined);
-  readonly copyable = input<boolean>(true);
+  readonly copyable = input(true, { transform: booleanAttribute });
   readonly copiedDuration = input<number>(2000);
   readonly labels = input<CodeSnippetLabels>({ copy: "Copy", copied: "Copied" });
   readonly className = input<string>("");
@@ -1156,66 +1156,4 @@ export class FastKbdComponent {
 
   readonly keys = input<readonly string[] | undefined>(undefined);
   readonly className = input<string>("");
-}
-
-const LEVEL_TO_ECC: Record<"low" | "medium" | "quartile" | "high", "L" | "M" | "Q" | "H"> = {
-  low: "L",
-  medium: "M",
-  quartile: "Q",
-  high: "H",
-};
-
-/**
- * Crisp SVG QR code rendered via `uqr` with scanner-safe default black-on-white contrast (never inverted in dark mode),
- * explicit single quiet zone (`border: 0`), safe empty-string guard, and `try/catch` overflow protection.
- */
-@Component({
-  selector: "fast-qr-code",
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: "contents" },
-  template: `
-    @if (encoded(); as qr) {
-      <svg
-        role="img"
-        [attr.aria-label]="ariaLabel() ?? value()"
-        [attr.width]="size()"
-        [attr.height]="size()"
-        [attr.viewBox]="'0 0 ' + qr.viewBox + ' ' + qr.viewBox"
-        shape-rendering="crispEdges"
-        [attr.class]="cn('inline-block', className())"
-      >
-        <rect x="0" y="0" [attr.width]="qr.viewBox" [attr.height]="qr.viewBox" [attr.fill]="background()" />
-        <path [attr.d]="qr.path" [attr.fill]="foreground()" />
-      </svg>
-    }
-  `,
-})
-export class FastQrCodeComponent {
-  protected readonly cn = cn;
-
-  readonly value = input.required<string>();
-  readonly size = input<number>(160);
-  readonly margin = input<number>(4);
-  readonly ecc = input<"L" | "M" | "Q" | "H">("M");
-  readonly level = input<"low" | "medium" | "quartile" | "high" | undefined>(undefined);
-  readonly foreground = input<string>("#000000");
-  readonly background = input<string>("#ffffff");
-  readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
-  readonly className = input<string>("");
-
-  protected readonly encoded = computed<{ viewBox: number; path: string } | null>(() => {
-    const text = this.value();
-    if (!text) return null;
-    try {
-      const resolvedEcc = this.level() ? LEVEL_TO_ECC[this.level()!] : this.ecc();
-      const result = encode(text, { ecc: resolvedEcc, border: 0 });
-      const qz = Math.max(0, this.margin());
-      return {
-        viewBox: result.data.length + qz * 2,
-        path: qrPath(result.data, qz),
-      };
-    } catch {
-      return null;
-    }
-  });
 }

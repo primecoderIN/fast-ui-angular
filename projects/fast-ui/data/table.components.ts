@@ -12,7 +12,14 @@ import {
   signal,
   TemplateRef,
 } from "@angular/core";
-import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown, Download, Search } from "lucide";
+import {
+  ɵIconArrowDown as ArrowDown,
+  ɵIconArrowUp as ArrowUp,
+  ɵIconChevronRight as ChevronRight,
+  ɵIconChevronsUpDown as ChevronsUpDown,
+  ɵIconDownload as Download,
+  ɵIconSearch as Search,
+} from "@primecoderin/fast-ui-angular/core";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
 import { FastSkeletonItemComponent } from "@primecoderin/fast-ui-angular/core";
@@ -21,6 +28,12 @@ import { FastCheckboxBoxComponent } from "@primecoderin/fast-ui-angular/core";
 export interface DataTableSort {
   key: string;
   direction: "asc" | "desc";
+}
+
+export interface DataTableState {
+  sorts: readonly DataTableSort[];
+  filterQuery: string;
+  columnFilters: Readonly<Record<string, string>>;
 }
 
 export interface DataTableColumn<T = Record<string, unknown>> {
@@ -164,8 +177,8 @@ export class FastTableFooterComponent {
   template: `<ng-content />`,
 })
 export class FastTableRowComponent {
-  readonly selected = input<boolean>(false);
-  readonly clickable = input<boolean>(false);
+  readonly selected = input(false, { transform: booleanAttribute });
+  readonly clickable = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly rowClass = computed(() =>
@@ -215,7 +228,7 @@ export class FastTableHeaderCellComponent {
 })
 export class FastTableCellComponent {
   readonly align = input<"start" | "center" | "end">("start");
-  readonly numeric = input<boolean>(false);
+  readonly numeric = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly cellClass = computed(() =>
@@ -278,7 +291,7 @@ export class FastTableCaptionComponent {
                 [attr.aria-label]="filterPlaceholder()"
                 [attr.placeholder]="filterPlaceholder()"
                 [value]="filterQuery()"
-                (input)="filterQuery.set($any($event.target).value)"
+                (input)="onGlobalFilterInput($any($event.target).value)"
                 class="h-8 w-full rounded-sm border border-line bg-surface ps-8 pe-2.5 text-caption text-fg outline-none placeholder:text-fg-tertiary focus:border-primary-active focus:ring-2 focus:ring-focus/20"
               />
             </div>
@@ -322,7 +335,7 @@ export class FastTableCaptionComponent {
                   </button>
                 </th>
               }
-              @for (col of resolvedColumns(); track col.key) {
+              @for (col of visibleColumns(); track col.key) {
                 <th
                   scope="col"
                   [style.width]="col.width ?? null"
@@ -366,7 +379,7 @@ export class FastTableCaptionComponent {
                 @if (selectable()) {
                   <th scope="col" class="px-3 py-1.5"></th>
                 }
-                @for (col of resolvedColumns(); track col.key) {
+                @for (col of visibleColumns(); track col.key) {
                   <th scope="col" [attr.class]="cn('px-3 py-1.5', pinnedHeaderClass(col))">
                     @if (col.filterable) {
                       <input
@@ -390,7 +403,7 @@ export class FastTableCaptionComponent {
                   @if (selectable()) {
                     <td class="h-15.5 w-14.25 px-3"></td>
                   }
-                  @for (col of resolvedColumns(); track col.key) {
+                  @for (col of visibleColumns(); track col.key) {
                     <td [attr.class]="dense() ? 'h-12 px-4 py-2' : 'h-15.5 px-5 py-2.5'">
                       <fast-skeleton-item />
                     </td>
@@ -445,7 +458,7 @@ export class FastTableCaptionComponent {
                       </button>
                     </td>
                   }
-                  @for (col of resolvedColumns(); track col.key; let at = $index) {
+                  @for (col of visibleColumns(); track col.key; let at = $index) {
                     <td
                       [attr.class]="
                         cn(
@@ -517,6 +530,14 @@ export class FastTableCaptionComponent {
               }
             }
           </tbody>
+          @if (footerTemplate()) {
+            <tfoot [attr.class]="cn('border-t border-line bg-faint font-semibold text-fg', slotClasses().footer)">
+              <ng-container
+                [ngTemplateOutlet]="footerTemplate()!"
+                [ngTemplateOutletContext]="{ $implicit: sortedRows(), rows: sortedRows(), columns: visibleColumns() }"
+              />
+            </tfoot>
+          }
         </table>
       </div>
     </div>
@@ -577,12 +598,24 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
   readonly selectRowLabel = input<((row: T, index: number) => string) | undefined>(undefined);
   readonly expandLabel = input<string>("Toggle row details");
   readonly expandRowLabel = input<((row: T, index: number) => string) | undefined>(undefined);
+  /** Enables server-side / lazy mode: skips client-side sorting and filtering while still emitting `(stateChange)`. */
+  readonly lazy = input(false, { transform: booleanAttribute });
+  /** Column keys to hide from rendering and CSV export (`[(hiddenColumns)]`). */
+  readonly hiddenColumns = model<string[]>([]);
+  /** Optional custom `<tfoot>` summary template receiving `{ $implicit: rows, rows, columns }`. */
+  readonly footerTemplate = input<
+    TemplateRef<{ $implicit: readonly T[]; rows: readonly T[]; columns: readonly DataTableColumn<T>[] }> | undefined
+  >(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
-  /** Optional slot-level Tailwind class overrides (`container`, `table`, `header`, `row`, `cell`). */
-  readonly slotClasses = input<Partial<Record<"container" | "table" | "header" | "row" | "cell", string>>>({});
+  /** Optional slot-level Tailwind class overrides (`container`, `table`, `header`, `row`, `cell`, `footer`). */
+  readonly slotClasses = input<Partial<Record<"container" | "table" | "header" | "row" | "cell" | "footer", string>>>(
+    {},
+  );
   readonly className = input<string>("");
 
   readonly rowClick = output<T>();
+  /** Emits the updated sort & filter snapshot on sort or filter interaction (ideal for `lazy` server-side tables). */
+  readonly stateChange = output<DataTableState>();
 
   protected readonly resolvedColumns = computed<readonly DataTableColumn<T>[]>(() => {
     const projected = this.projectedColumns().map<DataTableColumn<T>>((col) => ({
@@ -603,8 +636,15 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
     return [...fromInput, ...projected];
   });
 
+  protected readonly visibleColumns = computed<readonly DataTableColumn<T>[]>(() => {
+    const hidden = this.hiddenColumns();
+    if (hidden.length === 0) return this.resolvedColumns();
+    const hiddenSet = new Set(hidden);
+    return this.resolvedColumns().filter((c) => !hiddenSet.has(c.key));
+  });
+
   protected readonly hasColumnFilters = computed(
-    () => this.filterable() && this.resolvedColumns().some((c) => c.filterable),
+    () => this.filterable() && this.visibleColumns().some((c) => c.filterable),
   );
 
   protected readonly activeSorts = computed<readonly DataTableSort[]>(() => {
@@ -625,10 +665,11 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
     Array.from({ length: Math.max(1, this.loadingRows()) }, (_, i) => i),
   );
 
-  protected readonly totalColSpan = computed(() => this.resolvedColumns().length + (this.selectable() ? 1 : 0));
+  protected readonly totalColSpan = computed(() => this.visibleColumns().length + (this.selectable() ? 1 : 0));
 
   protected readonly filteredRows = computed(() => {
     const rows = this.rows();
+    if (this.lazy()) return rows;
     const cols = this.resolvedColumns();
     const globalQ = this.filterQuery().trim().toLowerCase();
     const colFilters = this.columnFilters();
@@ -650,7 +691,9 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
   });
 
   protected readonly sortedRows = computed(() => {
-    const list = [...this.filteredRows()];
+    const rows = this.filteredRows();
+    if (this.lazy()) return rows;
+    const list = [...rows];
     const active = this.activeSorts();
     if (active.length === 0) return list;
     const cols = this.resolvedColumns();
@@ -705,9 +748,9 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
     return list.some((r, i) => sel.has(this.keyOf(r, i)));
   });
 
-  /** Returns the current filtered and sorted rows serialized as RFC 4180 CSV. */
+  /** Returns the current filtered and sorted rows serialized as RFC 4180 CSV (respecting `hiddenColumns`). */
   toCsv(): string {
-    return dataTableToCsv(this.resolvedColumns(), this.sortedRows());
+    return dataTableToCsv(this.visibleColumns(), this.sortedRows());
   }
 
   /** Downloads the current filtered and sorted rows as a `.csv` file in the browser. */
@@ -751,8 +794,22 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
     return found.direction === "asc" ? "ascending" : "descending";
   }
 
+  private emitState(): void {
+    this.stateChange.emit({
+      sorts: this.activeSorts(),
+      filterQuery: this.filterQuery(),
+      columnFilters: this.columnFilters(),
+    });
+  }
+
+  protected onGlobalFilterInput(val: string): void {
+    this.filterQuery.set(val);
+    this.emitState();
+  }
+
   protected setColumnFilter(key: string, val: string): void {
     this.columnFilters.set({ ...this.columnFilters(), [key]: val });
+    this.emitState();
   }
 
   protected onScroll(event: Event): void {
@@ -823,6 +880,7 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
       else cur.splice(idx, 1);
       this.sorts.set(cur);
       this.sort.set(cur[0] ?? null);
+      this.emitState();
       return;
     }
     const cur = this.sort();
@@ -830,6 +888,7 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
       !cur || cur.key !== key ? { key, direction: "asc" } : cur.direction === "asc" ? { key, direction: "desc" } : null;
     this.sort.set(next);
     if (this.multiSort()) this.sorts.set(next ? [next] : []);
+    this.emitState();
   }
 
   protected onRowClick(event: MouseEvent, row: T, key: string): void {

@@ -15,9 +15,13 @@ export interface StorageSignalOptions<T> {
   deserialize?: ((raw: string) => T) | undefined;
 }
 
-export interface StorageSignal<T> {
-  readonly value: Signal<T>;
-  readonly set: (next: T | ((previous: T) => T)) => void;
+export interface StorageSignal<T> extends WritableSignal<T> {
+  /** Sets a new value, persisting to Web Storage. */
+  set(value: T): void;
+  /** Computes and persists a new value from the previous stored value. */
+  set(updater: (previous: T) => T): void;
+  set(next: T | ((previous: T) => T)): void;
+  /** Removes the key from Web Storage and resets the signal to `defaultValue`. */
   readonly remove: () => void;
 }
 
@@ -73,24 +77,25 @@ const createWebStorageSignal = <T>(
 
   // Start with SSR-safe defaultValue so server HTML matches first client render, then sync after hydration.
   const state: WritableSignal<T> = signal<T>(defaultValue);
+  const rawSet = state.set.bind(state);
 
   if (isBrowser) {
     try {
-      afterNextRender(() => state.set(readCurrent()));
+      afterNextRender(() => rawSet(readCurrent()));
     } catch {
-      state.set(readCurrent());
+      rawSet(readCurrent());
     }
 
     const storage = getStorage(area);
     const onNative = (event: StorageEvent): void => {
       if (event.storageArea === storage && (event.key === null || event.key === key)) {
-        state.set(readCurrent());
+        rawSet(readCurrent());
       }
     };
     const onSameTab = (event: Event): void => {
       const detail = (event as CustomEvent<StorageSyncDetail>).detail;
       if (detail && detail.area === area && detail.key === key) {
-        state.set(readCurrent());
+        rawSet(readCurrent());
       }
     };
     window.addEventListener("storage", onNative);
@@ -106,10 +111,8 @@ const createWebStorageSignal = <T>(
     window.dispatchEvent(new CustomEvent<StorageSyncDetail>(STORAGE_SYNC_EVENT, { detail: { area, key } }));
   };
 
-  const set = (next: T | ((previous: T) => T)): void => {
-    const current = readCurrent();
-    const resolved = typeof next === "function" ? (next as (previous: T) => T)(current) : next;
-    state.set(resolved);
+  const writeAndSync = (resolved: T): void => {
+    rawSet(resolved);
     const storage = getStorage(area);
     if (!storage) return;
     try {
@@ -120,8 +123,19 @@ const createWebStorageSignal = <T>(
     }
   };
 
+  const set = (next: T | ((previous: T) => T)): void => {
+    const current = readCurrent();
+    const resolved = typeof next === "function" ? (next as (previous: T) => T)(current) : next;
+    writeAndSync(resolved);
+  };
+
+  const update = (updateFn: (previous: T) => T): void => {
+    const current = readCurrent();
+    writeAndSync(updateFn(current));
+  };
+
   const remove = (): void => {
-    state.set(defaultValue);
+    rawSet(defaultValue);
     const storage = getStorage(area);
     if (!storage) return;
     try {
@@ -132,7 +146,14 @@ const createWebStorageSignal = <T>(
     }
   };
 
-  return { value: state.asReadonly(), set, remove };
+  const storageSignal = state as unknown as StorageSignal<T>;
+  Object.defineProperties(storageSignal, {
+    set: { value: set, enumerable: true, configurable: true },
+    update: { value: update, enumerable: true, configurable: true },
+    remove: { value: remove, enumerable: true, configurable: true },
+  });
+
+  return storageSignal;
 };
 
 /** SSR- and hydration-safe `localStorage` signal with same-tab and cross-tab synchronization. */

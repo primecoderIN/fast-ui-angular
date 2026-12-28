@@ -69,7 +69,7 @@ export class FastHighlightDirective {
 
   readonly text = input.required<string>({ alias: "fastHighlightText" });
   readonly query = input<string>("", { alias: "fastHighlight" });
-  readonly highlightClass = input<string>("rounded-xs bg-warning-wash px-0.5 text-fg");
+  readonly highlightClass = input<string>("rounded-sm bg-warning-wash px-0.5 text-fg");
 
   constructor() {
     effect(() => {

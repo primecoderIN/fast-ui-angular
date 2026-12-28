@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from "@angular/core";
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal, booleanAttribute } from "@angular/core";
 import { cn, FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { clampGaugeValue, gaugeBandColor, gaugeFraction, type GaugeBand } from "./gauge-math";
 import { sparklineAreaPath, sparklinePath } from "./sparkline-path";
@@ -346,16 +346,14 @@ export class FastLineChartComponent {
   readonly curve = input<"linear" | "monotone" | "step">("linear");
   readonly formatX = input<((value: string | number) => string) | undefined>(undefined);
   readonly formatValue = input<((value: number) => string) | undefined>(undefined);
-  readonly showGrid = input<boolean>(true);
-  readonly hideGrid = input<boolean>(false);
-  readonly showLegend = input<boolean>(true);
-  readonly hideLegend = input<boolean>(false);
-  readonly showDots = input<boolean>(false);
+  readonly showGrid = input(true, { transform: booleanAttribute });
+  readonly showLegend = input(true, { transform: booleanAttribute });
+  readonly showDots = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly resolvedAriaLabel = computed(() => this.ariaLabel() ?? this.title() ?? "Line chart");
-  protected readonly gridVisible = computed(() => this.showGrid() && !this.hideGrid());
-  protected readonly legendVisible = computed(() => this.showLegend() && !this.hideLegend());
+  protected readonly gridVisible = this.showGrid;
+  protected readonly legendVisible = this.showLegend;
 
   protected colorOf(s: ChartSeries, index: number): string {
     return seriesColor(s, index);
@@ -673,22 +671,20 @@ export class FastAreaChartComponent {
   readonly xKey = input.required<string>();
   readonly xLabel = input<string | undefined>(undefined);
   readonly series = input<readonly ChartSeries[]>([]);
-  readonly stacked = input<boolean>(false);
+  readonly stacked = input(false, { transform: booleanAttribute });
   readonly curve = input<"linear" | "monotone" | "step">("monotone");
   readonly title = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly height = input<number>(240);
   readonly formatX = input<((value: string | number) => string) | undefined>(undefined);
   readonly formatValue = input<((value: number) => string) | undefined>(undefined);
-  readonly showGrid = input<boolean>(true);
-  readonly hideGrid = input<boolean>(false);
-  readonly showLegend = input<boolean>(true);
-  readonly hideLegend = input<boolean>(false);
+  readonly showGrid = input(true, { transform: booleanAttribute });
+  readonly showLegend = input(true, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly resolvedAriaLabel = computed(() => this.ariaLabel() ?? this.title() ?? "Area chart");
-  protected readonly gridVisible = computed(() => this.showGrid() && !this.hideGrid());
-  protected readonly legendVisible = computed(() => this.showLegend() && !this.hideLegend());
+  protected readonly gridVisible = this.showGrid;
+  protected readonly legendVisible = this.showLegend;
 
   protected colorOf(s: ChartSeries, index: number): string {
     return seriesColor(s, index);
@@ -989,21 +985,19 @@ export class FastBarChartComponent {
   readonly xKey = input.required<string>();
   readonly xLabel = input<string | undefined>(undefined);
   readonly series = input<readonly ChartSeries[]>([]);
-  readonly stacked = input<boolean>(false);
+  readonly stacked = input(false, { transform: booleanAttribute });
   readonly title = input<string | undefined>(undefined);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly height = input<number>(240);
   readonly formatX = input<((value: string | number) => string) | undefined>(undefined);
   readonly formatValue = input<((value: number) => string) | undefined>(undefined);
-  readonly showGrid = input<boolean>(true);
-  readonly hideGrid = input<boolean>(false);
-  readonly showLegend = input<boolean>(true);
-  readonly hideLegend = input<boolean>(false);
+  readonly showGrid = input(true, { transform: booleanAttribute });
+  readonly showLegend = input(true, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly resolvedAriaLabel = computed(() => this.ariaLabel() ?? this.title() ?? "Bar chart");
-  protected readonly gridVisible = computed(() => this.showGrid() && !this.hideGrid());
-  protected readonly legendVisible = computed(() => this.showLegend() && !this.hideLegend());
+  protected readonly gridVisible = this.showGrid;
+  protected readonly legendVisible = this.showLegend;
 
   protected colorOf(s: ChartSeries, index: number): string {
     return seriesColor(s, index);
@@ -1290,13 +1284,12 @@ export class FastDonutChartComponent {
   readonly thickness = input<number | undefined>(undefined);
   readonly centerLabel = input<string | undefined>(undefined);
   readonly centerValue = input<string | undefined>(undefined);
-  readonly showLegend = input<boolean>(true);
-  readonly hideLegend = input<boolean>(false);
+  readonly showLegend = input(true, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly resolvedSlices = computed(() => this.slices() ?? this.data());
   protected readonly resolvedAriaLabel = computed(() => this.ariaLabel() ?? this.title() ?? "Donut chart");
-  protected readonly legendVisible = computed(() => this.showLegend() && !this.hideLegend());
+  protected readonly legendVisible = this.showLegend;
 
   protected formatNum(v: number): string {
     const fn = this.formatValue();
@@ -1417,7 +1410,7 @@ export class FastGaugeChartComponent {
   readonly formatValue = input<((value: number) => string) | undefined>(undefined);
   readonly bands = input<readonly GaugeBand[]>([]);
   readonly color = input<string | undefined>(undefined);
-  readonly showRange = input<boolean>(false);
+  readonly showRange = input(false, { transform: booleanAttribute });
   readonly size = input<number>(200);
   readonly className = input<string>("");
 
@@ -1478,7 +1471,7 @@ export class FastSparklineComponent {
   readonly height = input<number>(32);
   readonly color = input<string>("var(--fast-chart-1)");
   readonly variant = input<"line" | "area" | undefined>(undefined);
-  readonly fill = input<boolean>(false);
+  readonly fill = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 

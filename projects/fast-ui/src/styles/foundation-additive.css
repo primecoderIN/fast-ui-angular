@@ -1,0 +1,18 @@
+/*
+ * Opt-in additive foundation for existing Tailwind CSS 4 applications migrating gradually to Fast UI:
+ * brings Inter fonts, all 161 --fast-* tokens, Fast UI theme utilities, and base rules while preserving
+ * Tailwind's default colour, type, radius, shadow, and animation scales (`bg-slate-*`, `text-sm`, `rounded-2xl`, ...).
+ */
+@import "./fonts.css";
+@import "./tokens.css";
+@import "./theme-additive.css";
+@import "./global.css";
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    border: 0 solid;
+  }
+}

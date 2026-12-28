@@ -17,6 +17,16 @@ export {
   type FastUiConfig,
   type FastUiGlobalLabels,
 } from "./provider/design-system.service";
+export {
+  FAST_ROUTER,
+  FastRouterBridgeService,
+  provideFastUiRouter,
+  type FastRouterActiveMatchOptions,
+  type FastRouterLike,
+  type FastRouterLink,
+  type FastRouterLinkActiveOptions,
+  type FastRouterNavigationExtras,
+} from "./provider/router-bridge";
 export { FastAppToasterComponent } from "./provider/app-toaster.component";
 export {
   ENGLISH_TOAST_LABELS,
@@ -46,7 +56,9 @@ export { BRANDING_STYLE_ID, THEME_STYLE_ID } from "./theme/style-element";
 export { FAST_ICONS, type FastIconName, type FastIconNode } from "./icons/icons";
 export { FAST_ICON_REGISTRY, provideFastUiIcons } from "./icons/icon-registry";
 export { FastIconComponent } from "./icons/icon.component";
+export * from "./icons/lucide-nodes";
 export { cn } from "./utils/cn";
+export { isSafeUrl } from "./utils/safe-url";
 export {
   ALIGN,
   GAP,
@@ -73,10 +85,14 @@ export type { TextDirection, ThemeMode, ThemePreference, UiDensity } from "./typ
 export type { ToneName } from "./types/tone";
 
 export { circleStroke, clampProgress, type CircleStroke, type ClampedProgress } from "./helpers/progress-math";
-export { qrPath } from "./helpers/qr-path";
 
 // Shared primitives & Button
-export { FastButtonComponent, type ButtonSize, type ButtonVariant } from "./components/button/button.component";
+export {
+  FastButtonComponent,
+  FastButtonDirective,
+  type ButtonSize,
+  type ButtonVariant,
+} from "./components/button/button.component";
 export { FastCheckboxBoxComponent } from "./components/shared/checkbox-box.component";
 export { FastFieldFrameComponent } from "./components/shared/field-frame.component";
 export { FastInlineErrorComponent } from "./components/shared/inline-error.component";

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
-import { CircleAlert } from "lucide";
+import { ɵIconCircleAlert as CircleAlert } from "../../icons/lucide-nodes";
 import { FastIconComponent } from "../../icons/icon.component";
 import { cn } from "../../utils/cn";
 

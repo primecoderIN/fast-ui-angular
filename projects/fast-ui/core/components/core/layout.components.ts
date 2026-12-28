@@ -17,7 +17,12 @@ import {
   TemplateRef,
   viewChild,
 } from "@angular/core";
-import { ChevronDown, ChevronRight, Menu, X } from "lucide";
+import {
+  ɵIconChevronDown as ChevronDown,
+  ɵIconChevronRight as ChevronRight,
+  ɵIconMenu as Menu,
+  ɵIconX as X,
+} from "../../icons/lucide-nodes";
 import { dividerRange, normalizeSizes, reconcileSizes, resizeSizes, sameIds } from "../../helpers/panel-sizes";
 import { FastIconComponent } from "../../icons/icon.component";
 import { FastUiThemeService } from "../../provider/design-system.service";
@@ -106,15 +111,15 @@ let nextLayoutUid = 0;
 export class FastStackComponent {
   protected readonly cn = cn;
 
-  readonly direction = input<"vertical" | "horizontal" | "column" | "row">("vertical");
+  readonly direction = input<"vertical" | "horizontal">("vertical");
   readonly gap = input<LayoutGap>(4);
   readonly align = input<LayoutAlign | undefined>(undefined);
   readonly justify = input<LayoutJustify>("start");
-  readonly wrap = input<boolean>(false);
+  readonly wrap = input(false, { transform: booleanAttribute });
   readonly tag = input<LayoutElement>("div", { alias: "as" });
   readonly className = input<string>("");
 
-  protected readonly isRow = computed(() => this.direction() === "horizontal" || this.direction() === "row");
+  protected readonly isRow = computed(() => this.direction() === "horizontal");
 
   protected readonly stackClass = computed(() => {
     const resolvedAlign = this.align() ?? (this.isRow() ? "center" : "stretch");
@@ -277,7 +282,7 @@ export class FastSeparatorComponent {
 
   readonly orientation = input<"horizontal" | "vertical">("horizontal");
   readonly tone = input<"default" | "strong">("default");
-  readonly decorative = input<boolean>(true);
+  readonly decorative = input(true, { transform: booleanAttribute });
   readonly label = input<string | undefined>(undefined);
   readonly className = input<string>("");
 
@@ -387,13 +392,14 @@ export class FastAccordionItemComponent {
           variant() === 'bordered'
             ? 'divide-y divide-line rounded-lg border border-line bg-surface'
             : 'divide-y divide-line border-b border-line',
+          slotClasses().root,
           className()
         )
       "
       (keydown)="onKeydown($event)"
     >
       @for (item of resolvedItems(); track item.id; let i = $index) {
-        <div>
+        <div [attr.class]="slotClasses().item ?? null">
           <div role="heading" [attr.aria-level]="headingLevel()" class="m-0">
             <button
               type="button"
@@ -408,7 +414,8 @@ export class FastAccordionItemComponent {
                   'flex w-full cursor-pointer items-center justify-between gap-3 py-3.5 text-start text-body-sm font-semibold text-fg transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:text-fg-disabled',
                   variant() === 'bordered'
                     ? 'px-4 not-disabled:hover:bg-subtle'
-                    : 'px-0 not-disabled:hover:text-primary-text'
+                    : 'px-0 not-disabled:hover:text-primary-text',
+                  slotClasses().trigger
                 )
               "
             >
@@ -438,7 +445,13 @@ export class FastAccordionItemComponent {
                   role="region"
                   [attr.id]="panelId(i)"
                   [attr.aria-labelledby]="triggerId(i)"
-                  [attr.class]="cn('pb-4 text-body-sm text-fg-secondary', variant() === 'bordered' ? 'px-4' : 'px-0')"
+                  [attr.class]="
+                    cn(
+                      'pb-4 text-body-sm text-fg-secondary',
+                      variant() === 'bordered' ? 'px-4' : 'px-0',
+                      slotClasses().content
+                    )
+                  "
                 >
                   @if (item.contentTemplate) {
                     <ng-container [ngTemplateOutlet]="item.contentTemplate" />
@@ -467,6 +480,8 @@ export class FastAccordionComponent {
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly headingLevel = input<2 | 3 | 4 | 5 | 6>(3);
   readonly variant = input<"flush" | "bordered">("flush");
+  /** Optional slot-level Tailwind class overrides (`root`, `item`, `trigger`, `content`). */
+  readonly slotClasses = input<Partial<Record<"root" | "item" | "trigger" | "content", string>>>({});
   readonly className = input<string>("");
 
   protected readonly resolvedItems = computed<readonly AccordionItem[]>(() => {
@@ -584,7 +599,7 @@ export class FastCollapsibleComponent {
 
   readonly open = model<boolean>(false);
   readonly triggerLabel = input.required<string>();
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected toggle(): void {
@@ -602,7 +617,7 @@ export class FastCollapsibleComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div [attr.class]="cn('flex min-h-dvh flex-col bg-canvas text-fg', className())">
+    <div [attr.class]="cn('flex min-h-dvh flex-col bg-canvas text-fg', slotClasses().root, className())">
       @if (labels().skipToContent) {
         <a
           [attr.href]="'#' + mainId"
@@ -612,7 +627,12 @@ export class FastCollapsibleComponent {
         </a>
       }
       <header
-        class="sticky top-0 z-(--fast-z-sticky) flex h-(--fast-size-header) items-center gap-3 border-b border-line bg-surface px-4"
+        [attr.class]="
+          cn(
+            'sticky top-0 z-(--fast-z-sticky) flex h-(--fast-size-header) items-center gap-3 border-b border-line bg-surface px-4',
+            slotClasses().header
+          )
+        "
       >
         <button
           #menuToggleBtn
@@ -635,7 +655,8 @@ export class FastCollapsibleComponent {
           [attr.class]="
             cn(
               'sticky top-(--fast-size-header) hidden h-[calc(100dvh-var(--fast-size-header))] shrink-0 overflow-y-auto border-e border-line bg-surface transition-[width] duration-200 ease-standard motion-reduce:transition-none md:block',
-              navCollapsed() ? 'w-(--fast-size-sidenav-collapsed)' : 'w-(--fast-size-sidenav)'
+              navCollapsed() ? 'w-(--fast-size-sidenav-collapsed)' : 'w-(--fast-size-sidenav)',
+              slotClasses().sidenav
             )
           "
         >
@@ -672,7 +693,7 @@ export class FastCollapsibleComponent {
           </div>
         }
 
-        <main [attr.id]="mainId" tabindex="-1" class="min-w-0 flex-1 outline-none">
+        <main [attr.id]="mainId" tabindex="-1" [attr.class]="cn('min-w-0 flex-1 outline-none', slotClasses().main)">
           <ng-content />
         </main>
       </div>
@@ -692,8 +713,10 @@ export class FastAppShellComponent {
   private readonly menuToggleBtn = viewChild<ElementRef<HTMLButtonElement>>("menuToggleBtn");
 
   readonly sidebarOpen = model<boolean>(false);
-  readonly navCollapsed = input<boolean>(false);
+  readonly navCollapsed = input(false, { transform: booleanAttribute });
   readonly labels = input<AppShellLabels>({ openNav: "Open navigation", closeNav: "Close navigation" });
+  /** Optional slot-level Tailwind class overrides (`root`, `header`, `sidenav`, `main`). */
+  readonly slotClasses = input<Partial<Record<"root" | "header" | "sidenav" | "main", string>>>({});
   readonly className = input<string>("");
 
   constructor() {

@@ -14,6 +14,7 @@ import {
   signal,
   type Signal,
   type WritableSignal,
+  booleanAttribute,
 } from "@angular/core";
 import { isEditableTarget, matchesHotkey, parseHotkey } from "./hotkeys-parse";
 
@@ -438,7 +439,7 @@ export const createTimeout = (
 @Directive({ selector: "[fastClickOutside]" })
 export class FastClickOutsideDirective {
   private readonly elementRef = inject(ElementRef<HTMLElement>);
-  readonly enabled = input<boolean>(true, { alias: "fastClickOutsideEnabled" });
+  readonly enabled = input(true, { alias: "fastClickOutsideEnabled", transform: booleanAttribute });
   readonly ignoreRefs = input<readonly ElementTarget[]>([], { alias: "fastClickOutsideIgnore" });
   readonly fastClickOutside = output<MouseEvent | TouchEvent>();
 

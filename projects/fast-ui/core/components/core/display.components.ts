@@ -10,7 +10,15 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
-import { CircleAlert, CircleCheck, ImageOff, Info, TriangleAlert, UserRound, X } from "lucide";
+import {
+  ɵIconCircleAlert as CircleAlert,
+  ɵIconCircleCheck as CircleCheck,
+  ɵIconImageOff as ImageOff,
+  ɵIconInfo as Info,
+  ɵIconTriangleAlert as TriangleAlert,
+  ɵIconUserRound as UserRound,
+  ɵIconX as X,
+} from "../../icons/lucide-nodes";
 import { FastIconComponent } from "../../icons/icon.component";
 import type { FastIconName, FastIconNode } from "../../icons/icons";
 import type { ToneName } from "../../types/tone";
@@ -24,10 +32,8 @@ export type TextStyleName =
   | "h3"
   | "h4"
   | "body-lg"
-  | "bodyLarge"
   | "body"
   | "body-sm"
-  | "bodySmall"
   | "button"
   | "label"
   | "caption"
@@ -40,7 +46,7 @@ export type TextStyleName =
 export type TypographyTone =
   "default" | "body" | "secondary" | "tertiary" | "primary" | "brand" | "disabled" | "error" | "success" | "inverted";
 export type IconTileTone = "brand" | "accent" | "sky" | ToneName;
-export type StatusTone = ToneName;
+export type StatusTone = ToneName | "danger" | "destructive";
 export type AvatarSize = "small" | "medium" | "large" | "xlarge";
 export type ImageFit = "cover" | "contain" | "fill" | "none" | "scale-down";
 export type ImageRadius = "none" | "sm" | "md" | "lg" | "xl" | "pill";
@@ -84,10 +90,8 @@ const TEXT_STYLES: Record<TextStyleName, string> = {
   h3: "text-h3",
   h4: "text-h4",
   "body-lg": "text-body-lg font-normal",
-  bodyLarge: "text-body-lg font-normal",
   body: "text-body font-normal",
   "body-sm": "text-body-sm font-normal",
-  bodySmall: "text-body-sm font-normal",
   button: "text-button",
   label: "text-caption font-semibold",
   caption: "text-caption",
@@ -149,7 +153,7 @@ export class FastTypographyComponent {
   readonly variant = input<TextStyleName>("body");
   readonly tone = input<TypographyTone>("default");
   readonly tag = input<"p" | "span" | "div" | "label" | "h1" | "h2" | "h3" | "h4">("p", { alias: "as" });
-  readonly truncate = input<boolean>(false);
+  readonly truncate = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly textClass = computed(() =>
@@ -157,13 +161,15 @@ export class FastTypographyComponent {
   );
 }
 
-const TAG_TONES: Record<ToneName | "brand" | "accent" | "sky", string> = {
+const TAG_TONES: Record<ToneName | "brand" | "accent" | "sky" | "danger" | "destructive", string> = {
   brand: "bg-primary-light text-primary-text border-primary/25",
   accent: "bg-warning-tint text-warning-text border-warning-border",
   sky: "bg-info-tint text-info-text border-info-border",
   success: "bg-success-tint text-success-text border-success-border",
   warning: "bg-warning-tint text-warning-text border-warning-border",
   error: "bg-error-tint text-error-text border-error-border",
+  danger: "bg-error-tint text-error-text border-error-border",
+  destructive: "bg-error-tint text-error-text border-error-border",
   info: "bg-info-tint text-info-text border-info-border",
   neutral: "bg-neutral-tint text-neutral-text border-neutral-border",
   pending: "bg-pending-tint text-pending-text border-pending-border",
@@ -198,10 +204,10 @@ const TAG_TONES: Record<ToneName | "brand" | "accent" | "sky", string> = {
 export class FastTagComponent {
   protected readonly closeIcon = X;
 
-  readonly tone = input<ToneName | "brand">("neutral");
+  readonly tone = input<ToneName | "brand" | "danger" | "destructive">("neutral");
   readonly size = input<"small" | "medium" | "large">("medium");
-  readonly strong = input<boolean>(false);
-  readonly removable = input<boolean>(false);
+  readonly strong = input(false, { transform: booleanAttribute });
+  readonly removable = input(false, { transform: booleanAttribute });
   readonly removeLabel = input<string>("Remove");
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly className = input<string>("");
@@ -278,7 +284,7 @@ export class FastTagGroupComponent {
   readonly items = input<readonly TagGroupItem[]>([]);
   readonly maxVisible = input<number | undefined>(undefined);
   readonly size = input<"small" | "medium">("medium");
-  readonly removable = input<boolean>(false);
+  readonly removable = input(false, { transform: booleanAttribute });
   readonly labels = input<TagGroupLabels>({});
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
@@ -319,6 +325,8 @@ const BADGE_DOT: Record<StatusTone, string> = {
   success: "bg-success-solid ring-3 ring-success-solid/15",
   warning: "bg-warning-solid ring-3 ring-warning-solid/15",
   error: "bg-error-solid ring-3 ring-error-solid/15",
+  danger: "bg-error-solid ring-3 ring-error-solid/15",
+  destructive: "bg-error-solid ring-3 ring-error-solid/15",
   info: "bg-info-solid ring-3 ring-info-solid/15",
   neutral: "bg-neutral-solid ring-3 ring-neutral-solid/15",
   pending: "bg-pending-solid ring-3 ring-pending-solid/15",
@@ -399,10 +407,12 @@ export class FastIconTileComponent {
   );
 }
 
-const STATE_ICONS: Record<ToneName, FastIconNode> = {
+const STATE_ICONS: Record<ToneName | "danger" | "destructive", FastIconNode> = {
   success: CircleCheck,
   warning: TriangleAlert,
   error: CircleAlert,
+  danger: CircleAlert,
+  destructive: CircleAlert,
   info: Info,
   neutral: Info,
   pending: Info,
@@ -422,7 +432,7 @@ const STATE_ICONS: Record<ToneName, FastIconNode> = {
   `,
 })
 export class FastStateIconComponent {
-  readonly tone = input<ToneName>("info");
+  readonly tone = input<ToneName | "danger" | "destructive">("info");
   readonly size = input<"small" | "medium" | "large">("medium");
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly className = input<string>("");
@@ -741,11 +751,11 @@ export class FastIndicatorComponent {
 
   readonly count = input<number | undefined>(undefined);
   readonly max = input<number>(99);
-  readonly dot = input<boolean>(false);
+  readonly dot = input(false, { transform: booleanAttribute });
   readonly tone = input<IndicatorTone>("error");
   readonly position = input<IndicatorPosition>("top-end");
-  readonly pulse = input<boolean>(false);
-  readonly hidden = input<boolean>(false);
+  readonly pulse = input(false, { transform: booleanAttribute });
+  readonly hidden = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 

@@ -16,7 +16,15 @@ import {
   TemplateRef,
   viewChild,
 } from "@angular/core";
-import { ChevronLeft, ChevronRight, RotateCcw, RotateCw, X, ZoomIn, ZoomOut } from "lucide";
+import {
+  ɵIconChevronLeft as ChevronLeft,
+  ɵIconChevronRight as ChevronRight,
+  ɵIconRotateCcw as RotateCcw,
+  ɵIconRotateCw as RotateCw,
+  ɵIconX as X,
+  ɵIconZoomIn as ZoomIn,
+  ɵIconZoomOut as ZoomOut,
+} from "@primecoderin/fast-ui-angular/core";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
@@ -567,7 +575,7 @@ export const ENGLISH_LIGHTBOX_LABELS: ImageLightboxLabels = {
             [alt]="img.alt"
             (click)="$event.stopPropagation()"
             [style.transform]="'scale(' + zoom() + ') rotate(' + rotation() + 'deg)'"
-            class="shadow-xl max-h-full max-w-full rounded-md object-contain transition-transform duration-200 ease-standard select-none motion-reduce:transition-none"
+            class="max-h-full max-w-full rounded-md object-contain shadow-modal transition-transform duration-200 ease-standard select-none motion-reduce:transition-none"
           />
 
           @if (images().length > 1) {

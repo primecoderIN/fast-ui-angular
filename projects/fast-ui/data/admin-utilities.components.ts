@@ -15,7 +15,11 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
-import { ArrowDown, ArrowUp, GripVertical } from "lucide";
+import {
+  ɵIconArrowDown as ArrowDown,
+  ɵIconArrowUp as ArrowUp,
+  ɵIconGripVertical as GripVertical,
+} from "@primecoderin/fast-ui-angular/core";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
 

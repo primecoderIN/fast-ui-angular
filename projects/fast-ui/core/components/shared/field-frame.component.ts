@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from "@angular/core";
-import { CircleCheck } from "lucide";
+import { ChangeDetectionStrategy, Component, computed, input, booleanAttribute } from "@angular/core";
+import { ɵIconCircleCheck as CircleCheck } from "../../icons/lucide-nodes";
 import { FastIconComponent } from "../../icons/icon.component";
 import { cn } from "../../utils/cn";
 import { fieldLabel, fieldRoot } from "../../utils/field-styles";
@@ -53,13 +53,15 @@ import { FastInlineErrorComponent } from "./inline-error.component";
       @if (errorMessage() || successMessage() || hint()) {
         <div [attr.class]="orientation() === 'horizontal' ? 'min-w-0 sm:col-start-2' : 'min-w-0'">
           @if (errorMessage()) {
-            <fast-inline-error [id]="errorId()" [message]="errorMessage()" />
+            <fast-inline-error [id]="errorId()" [message]="errorMessage()" [className]="slotClasses().error ?? ''" />
           }
           <div role="status">
             @if (!errorMessage() && successMessage()) {
               <p
                 [attr.id]="successId() ?? null"
-                class="mt-1 flex items-start gap-1 text-caption font-normal text-success-text"
+                [attr.class]="
+                  cn('mt-1 flex items-start gap-1 text-caption font-normal text-success-text', slotClasses().success)
+                "
               >
                 <fast-icon [icon]="checkIcon" className="mt-0.5 size-3.5 shrink-0" />
                 <span>{{ successMessage() }}</span>
@@ -67,7 +69,12 @@ import { FastInlineErrorComponent } from "./inline-error.component";
             }
           </div>
           @if (hint()) {
-            <p [attr.id]="hintId() ?? null" class="mt-1 text-caption font-normal text-fg-secondary">{{ hint() }}</p>
+            <p
+              [attr.id]="hintId() ?? null"
+              [attr.class]="cn('mt-1 text-caption font-normal text-fg-secondary', slotClasses().hint)"
+            >
+              {{ hint() }}
+            </p>
           }
         </div>
       }
@@ -75,19 +82,20 @@ import { FastInlineErrorComponent } from "./inline-error.component";
   `,
 })
 export class FastFieldFrameComponent {
+  protected readonly cn = cn;
   protected readonly checkIcon = CircleCheck;
 
   readonly label = input<string | undefined>(undefined);
-  readonly hideLabel = input<boolean>(false);
-  readonly triggerLabel = input<boolean>(false);
+  readonly hideLabel = input(false, { transform: booleanAttribute });
+  readonly triggerLabel = input(false, { transform: booleanAttribute });
   readonly hint = input<string | undefined>(undefined);
   readonly errorMessage = input<string | undefined>(undefined);
   readonly successMessage = input<string | undefined>(undefined);
-  readonly invalid = input<boolean>(false);
-  readonly required = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
-  readonly touched = input<boolean>(false);
-  readonly dirty = input<boolean>(false);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
   readonly size = input<FieldSize>("medium");
   readonly orientation = input<FieldOrientation>("vertical");
   readonly controlId = input<string | undefined>(undefined);
@@ -95,11 +103,19 @@ export class FastFieldFrameComponent {
   readonly hintId = input<string | undefined>(undefined);
   readonly errorId = input<string | undefined>(undefined);
   readonly successId = input<string | undefined>(undefined);
+  /** Optional slot-level Tailwind class overrides (`root`, `label`, `hint`, `error`, `success`). */
+  readonly slotClasses = input<Partial<Record<"root" | "label" | "hint" | "error" | "success", string>>>({});
   readonly className = input<string>("");
 
   protected readonly hasError = computed(() => this.invalid() || Boolean(this.errorMessage()));
-  protected readonly rootClass = computed(() => cn(fieldRoot({ orientation: this.orientation() }), this.className()));
+  protected readonly rootClass = computed(() =>
+    cn(fieldRoot({ orientation: this.orientation() }), this.slotClasses().root, this.className()),
+  );
   protected readonly labelClass = computed(() =>
-    cn(fieldLabel({ orientation: this.orientation(), size: this.size() }), this.hideLabel() && "sr-only"),
+    cn(
+      fieldLabel({ orientation: this.orientation(), size: this.size() }),
+      this.hideLabel() && "sr-only",
+      this.slotClasses().label,
+    ),
   );
 }

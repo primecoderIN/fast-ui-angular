@@ -15,7 +15,11 @@ import {
   viewChild,
   type TemplateRef,
 } from "@angular/core";
-import { Check, ChevronLeft, ChevronRight, ChevronsRight } from "lucide";
+import {
+  ɵIconCheck as Check,
+  ɵIconChevronLeft as ChevronLeft,
+  ɵIconChevronRight as ChevronRight,
+} from "@primecoderin/fast-ui-angular/core";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
@@ -70,28 +74,6 @@ export interface CarouselLabels {
   goToSlide?: ((index: number) => string) | undefined;
 }
 
-export interface TransferListItem {
-  id: string;
-  label: string;
-  disabled?: boolean | undefined;
-}
-
-export interface TransferListLabels {
-  available: string;
-  selected?: string | undefined;
-  chosen?: string | undefined;
-  moveRight?: string | undefined;
-  moveLeft?: string | undefined;
-  moveAllRight?: string | undefined;
-  moveAllLeft?: string | undefined;
-  moveToChosen?: string | undefined;
-  moveToAvailable?: string | undefined;
-  moveAllToChosen?: string | undefined;
-  moveAllToAvailable?: string | undefined;
-  searchPlaceholder?: string | undefined;
-  count?: ((ticked: number, total: number) => string) | undefined;
-}
-
 let dataDisplayUid = 0;
 
 /**
@@ -100,7 +82,7 @@ let dataDisplayUid = 0;
  */
 @Component({
   selector: "fast-list",
-  imports: [FastIconComponent, FastCheckboxBoxComponent],
+  imports: [NgTemplateOutlet, FastIconComponent, FastCheckboxBoxComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
@@ -114,6 +96,7 @@ let dataDisplayUid = 0;
           cn(
             'm-0 flex flex-col overflow-hidden rounded-lg border border-line bg-surface p-0',
             divided() && 'divide-y divide-line-subtle',
+            slotClasses().root,
             className()
           )
         "
@@ -133,21 +116,31 @@ let dataDisplayUid = 0;
               [attr.class]="
                 cn(
                   'flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent text-start outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset data-checked:bg-primary-light disabled:cursor-not-allowed disabled:opacity-48',
-                  dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5'
+                  dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5',
+                  slotClasses().item
                 )
               "
             >
-              @if (item.icon) {
-                <fast-icon [icon]="item.icon" className="size-4.5 shrink-0 text-fg-tertiary" />
-              }
-              <span class="flex min-w-0 flex-1 flex-col">
-                <span class="truncate text-body-sm font-medium text-fg">{{ primaryOf(item) }}</span>
-                @if (secondaryOf(item)) {
-                  <span class="truncate text-caption text-fg-secondary">{{ secondaryOf(item) }}</span>
+              @if (itemTemplate()) {
+                <span class="min-w-0 flex-1">
+                  <ng-container
+                    [ngTemplateOutlet]="itemTemplate()!"
+                    [ngTemplateOutletContext]="{ $implicit: item, selected: isSelected(item.id) }"
+                  />
+                </span>
+              } @else {
+                @if (item.icon) {
+                  <fast-icon [icon]="item.icon" className="size-4.5 shrink-0 text-fg-tertiary" />
                 }
-              </span>
-              @if (trailingOf(item)) {
-                <span class="shrink-0 text-caption text-fg-tertiary">{{ trailingOf(item) }}</span>
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate text-body-sm font-medium text-fg">{{ primaryOf(item) }}</span>
+                  @if (secondaryOf(item)) {
+                    <span class="truncate text-caption text-fg-secondary">{{ secondaryOf(item) }}</span>
+                  }
+                </span>
+                @if (trailingOf(item)) {
+                  <span class="shrink-0 text-caption text-fg-tertiary">{{ trailingOf(item) }}</span>
+                }
               }
               @if (isSelected(item.id)) {
                 <fast-icon [icon]="checkIcon" className="size-4 shrink-0 text-primary-text" />
@@ -163,6 +156,7 @@ let dataDisplayUid = 0;
           cn(
             'm-0 flex list-none flex-col overflow-hidden rounded-lg border border-line bg-surface p-0',
             divided() && 'divide-y divide-line-subtle',
+            slotClasses().root,
             className()
           )
         "
@@ -175,7 +169,8 @@ let dataDisplayUid = 0;
                   cn(
                     'flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-start transition-colors hover:bg-subtle',
                     dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5',
-                    item.disabled && 'cursor-not-allowed opacity-48'
+                    item.disabled && 'cursor-not-allowed opacity-48',
+                    slotClasses().item
                   )
                 "
               >
@@ -190,17 +185,26 @@ let dataDisplayUid = 0;
                 >
                   <fast-checkbox-box [checked]="isSelected(item.id)" [disabled]="item.disabled ?? false" />
                 </button>
-                @if (item.icon) {
-                  <fast-icon [icon]="item.icon" className="size-4.5 shrink-0 text-fg-tertiary" />
-                }
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate text-body-sm font-medium text-fg">{{ primaryOf(item) }}</span>
-                  @if (secondaryOf(item)) {
-                    <span class="truncate text-caption text-fg-secondary">{{ secondaryOf(item) }}</span>
+                @if (itemTemplate()) {
+                  <span class="min-w-0 flex-1">
+                    <ng-container
+                      [ngTemplateOutlet]="itemTemplate()!"
+                      [ngTemplateOutletContext]="{ $implicit: item, selected: isSelected(item.id) }"
+                    />
+                  </span>
+                } @else {
+                  @if (item.icon) {
+                    <fast-icon [icon]="item.icon" className="size-4.5 shrink-0 text-fg-tertiary" />
                   }
-                </span>
-                @if (trailingOf(item)) {
-                  <span class="shrink-0 text-caption text-fg-tertiary">{{ trailingOf(item) }}</span>
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate text-body-sm font-medium text-fg">{{ primaryOf(item) }}</span>
+                    @if (secondaryOf(item)) {
+                      <span class="truncate text-caption text-fg-secondary">{{ secondaryOf(item) }}</span>
+                    }
+                  </span>
+                  @if (trailingOf(item)) {
+                    <span class="shrink-0 text-caption text-fg-tertiary">{{ trailingOf(item) }}</span>
+                  }
                 }
               </label>
             } @else if (item.href) {
@@ -210,21 +214,31 @@ let dataDisplayUid = 0;
                 [attr.class]="
                   cn(
                     'flex min-w-0 flex-1 items-center gap-3 text-start font-normal no-underline transition-colors hover:bg-subtle hover:no-underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset focus-visible:outline-none',
-                    dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5'
+                    dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5',
+                    slotClasses().item
                   )
                 "
               >
-                @if (item.icon) {
-                  <fast-icon [icon]="item.icon" className="size-4.5 shrink-0 text-fg-tertiary" />
-                }
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate text-body-sm font-medium text-fg">{{ primaryOf(item) }}</span>
-                  @if (secondaryOf(item)) {
-                    <span class="truncate text-caption text-fg-secondary">{{ secondaryOf(item) }}</span>
+                @if (itemTemplate()) {
+                  <span class="min-w-0 flex-1">
+                    <ng-container
+                      [ngTemplateOutlet]="itemTemplate()!"
+                      [ngTemplateOutletContext]="{ $implicit: item, selected: false }"
+                    />
+                  </span>
+                } @else {
+                  @if (item.icon) {
+                    <fast-icon [icon]="item.icon" className="size-4.5 shrink-0 text-fg-tertiary" />
                   }
-                </span>
-                @if (trailingOf(item)) {
-                  <span class="shrink-0 text-caption text-fg-tertiary">{{ trailingOf(item) }}</span>
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate text-body-sm font-medium text-fg">{{ primaryOf(item) }}</span>
+                    @if (secondaryOf(item)) {
+                      <span class="truncate text-caption text-fg-secondary">{{ secondaryOf(item) }}</span>
+                    }
+                  </span>
+                  @if (trailingOf(item)) {
+                    <span class="shrink-0 text-caption text-fg-tertiary">{{ trailingOf(item) }}</span>
+                  }
                 }
               </a>
             } @else {
@@ -232,21 +246,31 @@ let dataDisplayUid = 0;
                 [attr.class]="
                   cn(
                     'flex min-w-0 flex-1 items-center gap-3 text-start',
-                    dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5'
+                    dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5',
+                    slotClasses().item
                   )
                 "
               >
-                @if (item.icon) {
-                  <fast-icon [icon]="item.icon" className="size-4.5 shrink-0 text-fg-tertiary" />
-                }
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <span class="truncate text-body-sm font-medium text-fg">{{ primaryOf(item) }}</span>
-                  @if (secondaryOf(item)) {
-                    <span class="truncate text-caption text-fg-secondary">{{ secondaryOf(item) }}</span>
+                @if (itemTemplate()) {
+                  <span class="min-w-0 flex-1">
+                    <ng-container
+                      [ngTemplateOutlet]="itemTemplate()!"
+                      [ngTemplateOutletContext]="{ $implicit: item, selected: false }"
+                    />
+                  </span>
+                } @else {
+                  @if (item.icon) {
+                    <fast-icon [icon]="item.icon" className="size-4.5 shrink-0 text-fg-tertiary" />
                   }
-                </span>
-                @if (trailingOf(item)) {
-                  <span class="shrink-0 text-caption text-fg-tertiary">{{ trailingOf(item) }}</span>
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <span class="truncate text-body-sm font-medium text-fg">{{ primaryOf(item) }}</span>
+                    @if (secondaryOf(item)) {
+                      <span class="truncate text-caption text-fg-secondary">{{ secondaryOf(item) }}</span>
+                    }
+                  </span>
+                  @if (trailingOf(item)) {
+                    <span class="shrink-0 text-caption text-fg-tertiary">{{ trailingOf(item) }}</span>
+                  }
                 }
               </div>
             }
@@ -262,13 +286,17 @@ export class FastListComponent {
   private readonly radioGroupEl = viewChild<ElementRef<HTMLDivElement>>("radioGroupEl");
 
   readonly items = input<readonly ListItem[]>([]);
-  readonly divided = input<boolean>(true);
-  readonly dense = input<boolean>(false);
-  readonly interactive = input<boolean>(true);
+  readonly divided = input(true, { transform: booleanAttribute });
+  readonly dense = input(false, { transform: booleanAttribute });
+  readonly interactive = input(true, { transform: booleanAttribute });
   readonly selection = input<"none" | "single" | "multiple" | undefined>(undefined);
   readonly selectedId = model<string | null>(null);
   readonly value = model<string[]>([]);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  /** Optional custom template for rendering each item's content (`let-item let-selected="selected"`). */
+  readonly itemTemplate = input<TemplateRef<{ $implicit: ListItem; selected: boolean }> | undefined>(undefined);
+  /** Optional slot-level Tailwind class overrides (`root`, `item`). */
+  readonly slotClasses = input<Partial<Record<"root" | "item", string>>>({});
   readonly className = input<string>("");
 
   readonly itemClick = output<ListItem>();
@@ -609,7 +637,7 @@ export class FastDescriptionListComponent {
   readonly items = input<readonly DescriptionListItem[]>([]);
   readonly columns = input<1 | 2 | 3>(1);
   readonly orientation = input<"vertical" | "stacked" | "horizontal">("stacked");
-  readonly divided = input<boolean>(false);
+  readonly divided = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly isHorizontal = computed(() => this.orientation() === "horizontal");
@@ -688,7 +716,7 @@ export class FastTimelineComponent {
   protected readonly cn = cn;
 
   readonly events = input<readonly TimelineEvent[]>([]);
-  readonly compact = input<boolean>(false);
+  readonly compact = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
@@ -759,7 +787,7 @@ const SLIDE_BASIS: Record<1 | 2 | 3, string> = {
             <fast-icon [icon]="chevronLeft" className="size-4 rtl:rotate-180" />
           </fast-button>
 
-          @if (showIndicators() && !hideIndicators()) {
+          @if (showIndicators()) {
             <div class="flex items-center">
               @for (idx of pageIndices(); track idx) {
                 <button
@@ -806,9 +834,8 @@ export class FastCarouselComponent<T = unknown> {
   readonly totalSlides = input<number>(1);
   readonly slidesPerView = input<1 | 2 | 3>(1);
   readonly activeIndex = model<number>(0);
-  readonly loop = input<boolean>(false);
-  readonly showIndicators = input<boolean>(true);
-  readonly hideIndicators = input<boolean>(false);
+  readonly loop = input(false, { transform: booleanAttribute });
+  readonly showIndicators = input(true, { transform: booleanAttribute });
   readonly labels = input<CarouselLabels>({
     previous: "Previous slide",
     next: "Next slide",
@@ -900,288 +927,5 @@ export class FastCarouselComponent<T = unknown> {
       event.preventDefault();
       this.prev();
     }
-  }
-}
-
-/**
- * Dual-list shuttle component transferring items between available and chosen lists,
- * preserving chosen insertion order, semantic `<fieldset>`/`<ul>` structure,
- * `role="checkbox"` rows, movable-only disabled guards, and RTL-mirrored transfer icons.
- */
-@Component({
-  selector: "fast-transfer-list",
-  imports: [FastButtonComponent, FastCheckboxBoxComponent, FastIconComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: "contents" },
-  template: `
-    <div
-      role="group"
-      [attr.aria-label]="ariaLabel() ?? null"
-      [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-      [attr.aria-describedby]="ariaDescribedBy() ?? null"
-      [attr.class]="
-        cn('grid grid-cols-1 items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]', className())
-      "
-    >
-      <fieldset class="m-0 flex min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-surface p-0">
-        <legend class="sr-only">{{ labels().available }}</legend>
-        <div aria-hidden="true" class="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
-          <span class="text-body-sm font-semibold text-fg">{{ labels().available }}</span>
-          <span class="text-caption text-fg-secondary">{{
-            countText(tickedAvailable().length, availableItems().length)
-          }}</span>
-        </div>
-        @if (searchable()) {
-          <div class="border-b border-line-subtle p-2">
-            <input
-              type="search"
-              [attr.aria-label]="labels().available + ' ' + (labels().searchPlaceholder ?? 'Filter')"
-              [attr.placeholder]="labels().searchPlaceholder ?? 'Filter...'"
-              [value]="leftQuery()"
-              (input)="leftQuery.set($any($event.target).value)"
-              class="w-full rounded-sm border border-line bg-surface px-2.5 py-1 text-caption text-fg outline-none focus:border-primary-active"
-            />
-          </div>
-        }
-        <ul class="m-0 flex list-none flex-col overflow-y-auto p-0" [style.height.px]="listHeight()">
-          @for (item of availableItems(); track item.id; let i = $index) {
-            <li>
-              <label
-                [attr.class]="
-                  cn(
-                    'flex cursor-pointer items-center gap-2.5 px-3 py-2 text-body-sm text-fg hover:bg-subtle',
-                    (item.disabled || disabled()) && 'cursor-not-allowed opacity-48'
-                  )
-                "
-              >
-                <button
-                  type="button"
-                  role="checkbox"
-                  [disabled]="disabled() || (item.disabled ?? false)"
-                  [attr.aria-checked]="isTicked(item.id)"
-                  [attr.aria-labelledby]="rowLabelId('avail', i)"
-                  (click)="toggleTick(item.id)"
-                  class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed"
-                >
-                  <fast-checkbox-box
-                    [checked]="isTicked(item.id)"
-                    [disabled]="disabled() || (item.disabled ?? false)"
-                  />
-                </button>
-                <span [attr.id]="rowLabelId('avail', i)" class="truncate">{{ item.label }}</span>
-              </label>
-            </li>
-          }
-        </ul>
-      </fieldset>
-
-      <div class="flex shrink-0 flex-row items-center justify-center gap-1.5 md:flex-col">
-        <fast-button
-          variant="secondary"
-          size="small"
-          [aria-label]="labels().moveAllToChosen ?? labels().moveAllRight ?? 'Move all to chosen'"
-          [disabled]="disabled() || movableAvailable().length === 0"
-          (clicked)="moveAllRight()"
-        >
-          <fast-icon [icon]="chevronsRight" className="size-4 rtl:rotate-180" />
-        </fast-button>
-        <fast-button
-          variant="secondary"
-          size="small"
-          [aria-label]="labels().moveToChosen ?? labels().moveRight ?? 'Move selected to chosen'"
-          [disabled]="disabled() || tickedAvailable().length === 0"
-          (clicked)="moveSelectedRight()"
-        >
-          <fast-icon [icon]="chevronRight" className="size-4 rtl:rotate-180" />
-        </fast-button>
-        <fast-button
-          variant="secondary"
-          size="small"
-          [aria-label]="labels().moveToAvailable ?? labels().moveLeft ?? 'Move selected to available'"
-          [disabled]="disabled() || tickedChosen().length === 0"
-          (clicked)="moveSelectedLeft()"
-        >
-          <fast-icon [icon]="chevronRight" className="size-4 rotate-180 rtl:rotate-0" />
-        </fast-button>
-        <fast-button
-          variant="secondary"
-          size="small"
-          [aria-label]="labels().moveAllToAvailable ?? labels().moveAllLeft ?? 'Move all to available'"
-          [disabled]="disabled() || movableChosen().length === 0"
-          (clicked)="moveAllLeft()"
-        >
-          <fast-icon [icon]="chevronsRight" className="size-4 rotate-180 rtl:rotate-0" />
-        </fast-button>
-      </div>
-
-      <fieldset class="m-0 flex min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-surface p-0">
-        <legend class="sr-only">{{ chosenHeading() }}</legend>
-        <div aria-hidden="true" class="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
-          <span class="text-body-sm font-semibold text-fg">{{ chosenHeading() }}</span>
-          <span class="text-caption text-fg-secondary">{{
-            countText(tickedChosen().length, chosenItems().length)
-          }}</span>
-        </div>
-        @if (searchable()) {
-          <div class="border-b border-line-subtle p-2">
-            <input
-              type="search"
-              [attr.aria-label]="chosenHeading() + ' ' + (labels().searchPlaceholder ?? 'Filter')"
-              [attr.placeholder]="labels().searchPlaceholder ?? 'Filter...'"
-              [value]="rightQuery()"
-              (input)="rightQuery.set($any($event.target).value)"
-              class="w-full rounded-sm border border-line bg-surface px-2.5 py-1 text-caption text-fg outline-none focus:border-primary-active"
-            />
-          </div>
-        }
-        <ul class="m-0 flex list-none flex-col overflow-y-auto p-0" [style.height.px]="listHeight()">
-          @for (item of chosenItems(); track item.id; let i = $index) {
-            <li>
-              <label
-                [attr.class]="
-                  cn(
-                    'flex cursor-pointer items-center gap-2.5 px-3 py-2 text-body-sm text-fg hover:bg-subtle',
-                    (item.disabled || disabled()) && 'cursor-not-allowed opacity-48'
-                  )
-                "
-              >
-                <button
-                  type="button"
-                  role="checkbox"
-                  [disabled]="disabled() || (item.disabled ?? false)"
-                  [attr.aria-checked]="isTicked(item.id)"
-                  [attr.aria-labelledby]="rowLabelId('chosen', i)"
-                  (click)="toggleTick(item.id)"
-                  class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed"
-                >
-                  <fast-checkbox-box
-                    [checked]="isTicked(item.id)"
-                    [disabled]="disabled() || (item.disabled ?? false)"
-                  />
-                </button>
-                <span [attr.id]="rowLabelId('chosen', i)" class="truncate">{{ item.label }}</span>
-              </label>
-            </li>
-          }
-        </ul>
-      </fieldset>
-    </div>
-  `,
-})
-export class FastTransferListComponent {
-  protected readonly cn = cn;
-  protected readonly chevronRight = ChevronRight;
-  protected readonly chevronsRight = ChevronsRight;
-  private readonly uid = ++dataDisplayUid;
-
-  private readonly ticked = signal<readonly string[]>([]);
-  protected readonly leftQuery = signal("");
-  protected readonly rightQuery = signal("");
-
-  readonly items = input<readonly TransferListItem[]>([]);
-  readonly value = model<string[]>([]);
-  readonly searchable = input(false, { transform: booleanAttribute });
-  readonly disabled = input(false, { transform: booleanAttribute });
-  readonly readonly = input(false, { transform: booleanAttribute });
-  readonly invalid = input(false, { transform: booleanAttribute });
-  readonly required = input(false, { transform: booleanAttribute });
-  readonly listHeight = input<number>(240);
-  readonly labels = input<TransferListLabels>({
-    available: "Available",
-    selected: "Selected",
-    chosen: "Selected",
-    moveRight: "Move selected to right",
-    moveLeft: "Move selected to left",
-    moveAllRight: "Move all to right",
-    moveAllLeft: "Move all to left",
-    searchPlaceholder: "Filter...",
-  });
-  readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
-  readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
-  readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
-  readonly className = input<string>("");
-  readonly blurred = output<void>();
-  /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
-  readonly touch = output<void>();
-
-  protected readonly chosenHeading = computed(() => this.labels().chosen ?? this.labels().selected ?? "Selected");
-
-  protected readonly availableItems = computed(() => {
-    const sel = new Set(this.value());
-    const q = this.leftQuery().trim().toLowerCase();
-    return this.items().filter((i) => !sel.has(i.id) && (!q || i.label.toLowerCase().includes(q)));
-  });
-
-  /** Chosen items preserve the insertion order stored in `value()`. */
-  protected readonly chosenItems = computed(() => {
-    const byId = new Map(this.items().map((i) => [i.id, i]));
-    const q = this.rightQuery().trim().toLowerCase();
-    const ordered: TransferListItem[] = [];
-    for (const id of this.value()) {
-      const item = byId.get(id);
-      if (item && (!q || item.label.toLowerCase().includes(q))) ordered.push(item);
-    }
-    return ordered;
-  });
-
-  protected readonly movableAvailable = computed(() => this.availableItems().filter((i) => !i.disabled));
-  protected readonly movableChosen = computed(() => this.chosenItems().filter((i) => !i.disabled));
-
-  protected readonly tickedAvailable = computed(() => {
-    const t = new Set(this.ticked());
-    return this.movableAvailable().filter((i) => t.has(i.id));
-  });
-
-  protected readonly tickedChosen = computed(() => {
-    const t = new Set(this.ticked());
-    return this.movableChosen().filter((i) => t.has(i.id));
-  });
-
-  protected rowLabelId(side: "avail" | "chosen", index: number): string {
-    return `fast-tl-${this.uid}-${side}-${index}`;
-  }
-
-  protected countText(tickedCount: number, total: number): string {
-    const fn = this.labels().count;
-    return fn ? fn(tickedCount, total) : `${tickedCount} of ${total} selected`;
-  }
-
-  protected isTicked(id: string): boolean {
-    return this.ticked().includes(id);
-  }
-
-  protected toggleTick(id: string): void {
-    this.ticked.update((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
-  }
-
-  private addMoving(moving: readonly TransferListItem[]): void {
-    if (moving.length === 0) return;
-    const movingIds = moving.map((i) => i.id);
-    const movingSet = new Set(movingIds);
-    this.value.set([...this.value(), ...movingIds.filter((id) => !this.value().includes(id))]);
-    this.ticked.update((cur) => cur.filter((id) => !movingSet.has(id)));
-  }
-
-  private removeMoving(moving: readonly TransferListItem[]): void {
-    if (moving.length === 0) return;
-    const movingSet = new Set(moving.map((i) => i.id));
-    this.value.set(this.value().filter((id) => !movingSet.has(id)));
-    this.ticked.update((cur) => cur.filter((id) => !movingSet.has(id)));
-  }
-
-  protected moveSelectedRight(): void {
-    this.addMoving(this.tickedAvailable());
-  }
-
-  protected moveAllRight(): void {
-    this.addMoving(this.movableAvailable());
-  }
-
-  protected moveSelectedLeft(): void {
-    this.removeMoving(this.tickedChosen());
-  }
-
-  protected moveAllLeft(): void {
-    this.removeMoving(this.movableChosen());
   }
 }

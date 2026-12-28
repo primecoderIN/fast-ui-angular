@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from "@angular/core";
-import { Check, Minus } from "lucide";
+import { ChangeDetectionStrategy, Component, computed, input, model, booleanAttribute } from "@angular/core";
+import { ɵIconCheck as Check, ɵIconMinus as Minus } from "../../icons/lucide-nodes";
 import { FastIconComponent } from "../../icons/icon.component";
 import { cn } from "../../utils/cn";
 
@@ -58,12 +58,12 @@ export class FastCheckboxBoxComponent {
   protected readonly minusIcon = Minus;
 
   readonly checked = model<boolean>(false);
-  readonly indeterminate = input<boolean>(false);
+  readonly indeterminate = input(false, { transform: booleanAttribute });
   readonly size = input<"medium" | "large">("medium");
-  readonly disabled = input<boolean>(false);
-  readonly invalid = input<boolean>(false);
-  readonly interactive = input<boolean>(false);
-  readonly stopClickPropagation = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly invalid = input(false, { transform: booleanAttribute });
+  readonly interactive = input(false, { transform: booleanAttribute });
+  readonly stopClickPropagation = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly className = input<string>("");

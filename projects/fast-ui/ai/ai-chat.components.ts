@@ -13,75 +13,93 @@ import {
   viewChild,
 } from "@angular/core";
 import {
-  ArrowDown,
-  Bot,
-  Check,
-  ChevronDown,
-  CircleAlert,
-  CircleCheck,
-  Clock,
-  Copy,
-  LoaderCircle,
-  User,
-  WrapText,
-} from "lucide";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
-import { cn } from "@primecoderin/fast-ui-angular/core";
+  ɵIconArrowDown as ArrowDown,
+  ɵIconBot as Bot,
+  ɵIconCheck as Check,
+  ɵIconChevronDown as ChevronDown,
+  ɵIconCircleAlert as CircleAlert,
+  ɵIconCircleCheck as CircleCheck,
+  ɵIconClock as Clock,
+  ɵIconCopy as Copy,
+  ɵIconLoaderCircle as LoaderCircle,
+  ɵIconUser as User,
+  ɵIconWrapText as WrapText,
+} from "@primecoderin/fast-ui-angular/core";
+import { cn, FastAvatarComponent, FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 
 export type MessageRole = "user" | "assistant" | "system";
 
 /**
- * Role-aware chat message bubble (`user`, `assistant`, or `system`) for AI and messaging interfaces,
- * with author header, timestamp, live streaming indicator, projected body, and optional `[actions]` slot.
+ * Role-aware chat message bubble (`user`, `assistant`, or `system`) for AI and standard messaging interfaces,
+ * with image/initials/icon avatars (`avatarSrc`, `avatarText`), explicit alignment (`align`), author header,
+ * timestamp, live streaming indicator, projected body, and optional `slot="actions"` footer.
  */
 @Component({
   selector: "fast-message-bubble",
-  imports: [FastIconComponent],
+  imports: [FastAvatarComponent, FastIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents", "[attr.role]": "null" },
   template: `
     <article
       [attr.data-role]="role()"
+      [attr.data-align]="effectiveAlign()"
       [attr.aria-busy]="streaming() ? 'true' : null"
       [attr.class]="
         cn(
           'flex w-full gap-3',
-          role() === 'user' ? 'flex-row-reverse' : 'flex-row',
-          role() === 'system' && 'justify-center',
+          effectiveAlign() === 'end' ? 'flex-row-reverse' : 'flex-row',
+          effectiveAlign() === 'center' && 'justify-center',
+          slotClasses().root,
           className()
         )
       "
     >
-      @if (role() !== "system" && showAvatar()) {
-        <span
-          aria-hidden="true"
-          [attr.class]="
-            cn(
-              'mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full border text-caption font-semibold',
-              role() === 'user'
-                ? 'border-primary/30 bg-primary text-on-primary'
-                : 'border-line bg-subtle text-primary-text'
-            )
-          "
-        >
-          @if (avatarText()) {
-            {{ avatarText() }}
-          } @else {
-            <fast-icon [icon]="role() === 'user' ? userIcon : botIcon" className="size-4" />
-          }
-        </span>
+      @if (effectiveAlign() !== "center" && showAvatar()) {
+        @if (avatarSrc()) {
+          <fast-avatar
+            [src]="avatarSrc()"
+            [name]="avatarName() ?? avatarText() ?? author() ?? ''"
+            [alt]="avatarAlt() ?? author() ?? ''"
+            size="small"
+            [tone]="effectiveAlign() === 'end' ? 'solid' : 'soft'"
+            [className]="cn('mt-0.5 size-8', slotClasses().avatar)"
+          />
+        } @else {
+          <span
+            aria-hidden="true"
+            [attr.class]="
+              cn(
+                'mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-full border text-caption font-semibold',
+                effectiveAlign() === 'end'
+                  ? 'border-primary/30 bg-primary text-on-primary'
+                  : 'border-line bg-subtle text-primary-text',
+                slotClasses().avatar
+              )
+            "
+          >
+            @if (avatarText()) {
+              {{ avatarText() }}
+            } @else {
+              <fast-icon [icon]="effectiveAlign() === 'end' ? userIcon : botIcon" className="size-4" />
+            }
+          </span>
+        }
       }
 
       <div
         [attr.class]="
           cn(
             'flex min-w-0 max-w-[85%] flex-col gap-1',
-            role() === 'user' ? 'items-end' : role() === 'system' ? 'items-center max-w-full' : 'items-start'
+            effectiveAlign() === 'end'
+              ? 'items-end'
+              : effectiveAlign() === 'center'
+                ? 'items-center max-w-full'
+                : 'items-start'
           )
         "
       >
         @if (author() || timestamp()) {
-          <div class="flex items-center gap-2 px-1 text-micro text-fg-tertiary">
+          <div [attr.class]="cn('flex items-center gap-2 px-1 text-micro text-fg-tertiary', slotClasses().header)">
             @if (author()) {
               <span class="font-semibold text-fg-secondary">{{ author() }}</span>
             }
@@ -92,19 +110,19 @@ export type MessageRole = "user" | "assistant" | "system";
         }
 
         <div [attr.class]="bubbleClass()">
-          <div class="leading-relaxed min-w-0 text-body-sm wrap-break-word">
+          <div class="min-w-0 text-body-sm leading-[1.625] wrap-break-word">
             <ng-content />
           </div>
           @if (streaming()) {
             <span
               aria-hidden="true"
-              class="rounded-xs ms-1 inline-block h-3.5 w-1.5 animate-pulse bg-current align-middle motion-reduce:animate-none"
+              class="ms-1 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-current align-middle motion-reduce:animate-none"
             ></span>
           }
         </div>
 
-        <div class="flex items-center gap-1 empty:hidden">
-          <ng-content select="[actions]" />
+        <div [attr.class]="cn('flex items-center gap-1 empty:hidden', slotClasses().actions)">
+          <ng-content select="[slot=actions]" />
         </div>
       </div>
     </article>
@@ -116,22 +134,42 @@ export class FastMessageBubbleComponent {
   protected readonly botIcon = Bot;
 
   readonly role = input<MessageRole>("assistant");
+  /** Bubble alignment: `"auto"` derives from `role` (`user` → end, `system` → center, `assistant` → start); set explicitly for non-AI chat. */
+  readonly align = input<"auto" | "start" | "end" | "center">("auto");
   readonly author = input<string | undefined>(undefined);
   readonly timestamp = input<string | undefined>(undefined);
+  /** Image URL for the sender avatar (renders `<fast-avatar>` with automatic initials/icon fallback on error). */
+  readonly avatarSrc = input<string | undefined>(undefined);
+  /** Accessible `alt` text for the `avatarSrc` image (defaults to `author`). */
+  readonly avatarAlt = input<string | undefined>(undefined);
+  /** Full name used for `<fast-avatar>` initials fallback when `avatarSrc` fails to load (defaults to `avatarText` or `author`). */
+  readonly avatarName = input<string | undefined>(undefined);
+  /** Short initials text rendered inside the avatar badge when `avatarSrc` is omitted. */
   readonly avatarText = input<string | undefined>(undefined);
   readonly showAvatar = input(true, { transform: booleanAttribute });
   readonly streaming = input(false, { transform: booleanAttribute });
+  /** Optional slot-level Tailwind class overrides (`root`, `avatar`, `bubble`, `header`, `actions`). */
+  readonly slotClasses = input<Partial<Record<"root" | "avatar" | "bubble" | "header" | "actions", string>>>({});
   readonly className = input<string>("");
 
-  protected readonly bubbleClass = computed(() => {
+  protected readonly effectiveAlign = computed<"start" | "end" | "center">(() => {
+    const explicit = this.align();
+    if (explicit !== "auto") return explicit;
     const r = this.role();
-    if (r === "user") {
-      return "rounded-2xl rounded-ee-sm bg-primary px-4 py-2.5 text-on-primary shadow-sm";
-    }
-    if (r === "system") {
-      return "rounded-pill border border-line bg-subtle px-3 py-1 text-caption text-fg-secondary";
-    }
-    return "rounded-2xl rounded-es-sm border border-line bg-surface px-4 py-2.5 text-fg shadow-xs";
+    if (r === "user") return "end";
+    if (r === "system") return "center";
+    return "start";
+  });
+
+  protected readonly bubbleClass = computed(() => {
+    const a = this.effectiveAlign();
+    const base =
+      a === "end"
+        ? "rounded-xl rounded-ee-sm bg-primary px-4 py-2.5 text-on-primary shadow-sm"
+        : a === "center"
+          ? "rounded-pill border border-line bg-subtle px-3 py-1 text-caption text-fg-secondary"
+          : "rounded-xl rounded-es-sm border border-line bg-surface px-4 py-2.5 text-fg shadow-sm";
+    return cn(base, this.slotClasses().bubble);
   });
 }
 
@@ -228,7 +266,7 @@ export const ENGLISH_CODE_BLOCK_LABELS: CodeBlockLabels = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div [attr.class]="cn('overflow-hidden rounded-lg border border-line bg-surface shadow-xs', className())">
+    <div [attr.class]="cn('overflow-hidden rounded-lg border border-line bg-surface shadow-sm', className())">
       <div class="flex items-center justify-between gap-2 border-b border-line bg-subtle px-3 py-2">
         <div class="flex min-w-0 items-center gap-2 text-caption">
           @if (filename()) {
@@ -267,7 +305,7 @@ export const ENGLISH_CODE_BLOCK_LABELS: CodeBlockLabels = {
       <div
         dir="ltr"
         tabindex="0"
-        class="leading-relaxed overflow-x-auto bg-page/60 py-3 font-mono text-caption text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+        class="overflow-x-auto bg-page/60 py-3 font-mono text-caption leading-[1.625] text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
       >
         @for (line of lines(); track $index; let n = $index) {
           <div

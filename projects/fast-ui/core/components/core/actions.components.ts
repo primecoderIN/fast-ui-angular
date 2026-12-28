@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  Directive,
   ElementRef,
   inject,
   input,
@@ -12,10 +13,20 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
-import { Check, ChevronDown, ExternalLink, X } from "lucide";
+import {
+  ɵIconCheck as Check,
+  ɵIconChevronDown as ChevronDown,
+  ɵIconExternalLink as ExternalLink,
+  ɵIconX as X,
+} from "../../icons/lucide-nodes";
 import { FastIconComponent } from "../../icons/icon.component";
 import type { FastIconName, FastIconNode } from "../../icons/icons";
 import { FastUiThemeService } from "../../provider/design-system.service";
+import {
+  FastRouterBridgeService,
+  type FastRouterLink,
+  type FastRouterLinkActiveOptions,
+} from "../../provider/router-bridge";
 import { cn } from "../../utils/cn";
 import { focusSoon, moveFocusInList, restoreFocus } from "../../utils/first-field";
 import { placementPositions, POPOVER_END_POSITIONS } from "../../utils/overlay-positions";
@@ -71,7 +82,7 @@ export interface ChipGroupItem {
 })
 export class FastButtonGroupComponent {
   readonly orientation = input<"horizontal" | "vertical">("horizontal");
-  readonly attached = input<boolean>(true);
+  readonly attached = input(true, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
@@ -285,8 +296,8 @@ export class FastSplitButtonComponent {
 export class FastToggleButtonComponent {
   readonly pressed = model<boolean>(false);
   readonly size = input<"small" | "medium" | "large">("medium");
-  readonly iconOnly = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly iconOnly = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
@@ -362,9 +373,9 @@ export class FastToggleGroupComponent {
 
   readonly items = input<readonly ToggleGroupItem[]>([]);
   readonly value = model<string[]>([]);
-  readonly multiple = input<boolean>(false);
+  readonly multiple = input(false, { transform: booleanAttribute });
   readonly size = input<"small" | "medium" | "large">("medium");
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
@@ -445,7 +456,7 @@ export class FastToggleGroupComponent {
       [attr.aria-label]="ariaLabel() ?? null"
       (keydown)="onKeydown($event)"
       [attr.class]="
-        cn('inline-flex w-fit items-center rounded-md bg-subtle p-0.75', isFull() && 'flex w-full', className())
+        cn('inline-flex w-fit items-center rounded-md bg-subtle p-0.75', fullWidth() && 'flex w-full', className())
       "
     >
       @for (item of items(); track item.value; let i = $index) {
@@ -479,7 +490,6 @@ export class FastSegmentedControlComponent {
   readonly value = model<string>("");
   readonly size = input<"small" | "medium">("medium");
   readonly fullWidth = input(false, { transform: booleanAttribute });
-  readonly fill = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
   readonly invalid = input(false, { transform: booleanAttribute });
@@ -490,8 +500,6 @@ export class FastSegmentedControlComponent {
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
-  protected readonly isFull = computed(() => this.fullWidth() || this.fill());
-
   protected readonly segmentClass = computed(() =>
     cn(
       "box-border inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-sm border-0 bg-transparent font-medium text-fg-secondary outline-none select-none",
@@ -499,7 +507,7 @@ export class FastSegmentedControlComponent {
       "not-disabled:hover:text-fg focus-visible:ring-2 focus-visible:ring-focus",
       "data-selected:bg-surface data-selected:text-primary-text data-selected:shadow-sm",
       "disabled:cursor-not-allowed disabled:opacity-48",
-      this.isFull() ? "flex-1 px-1.5 py-1 text-center leading-[1.25] whitespace-normal" : "whitespace-nowrap",
+      this.fullWidth() ? "flex-1 px-1.5 py-1 text-center leading-[1.25] whitespace-normal" : "whitespace-nowrap",
       this.size() === "small" ? "min-h-7 px-2.5 text-caption" : "min-h-8.5 px-2.75 text-caption",
     ),
   );
@@ -581,11 +589,11 @@ export class FastChipComponent {
   protected readonly closeIcon = X;
 
   readonly checked = model<boolean>(false);
-  readonly showCheck = input<boolean>(true);
+  readonly showCheck = input(true, { transform: booleanAttribute });
   readonly size = input<"small" | "medium">("medium");
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
-  readonly removable = input<boolean>(false);
+  readonly removable = input(false, { transform: booleanAttribute });
   readonly removeLabel = input<string>("Remove");
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
@@ -707,7 +715,31 @@ export class FastChipGroupComponent {
   }
 }
 
-/** Styled navigation or inline hyperlink that wraps naturally in prose, with optional external indicator. */
+const buildLinkClass = (
+  variant: "default" | "subtle" | "nav" | "inherit",
+  underline: "hover" | "always" | "none",
+  className: string,
+  extra?: string,
+): string => {
+  return cn(
+    "inline font-medium underline-offset-2 transition-colors focus-visible:rounded-sm focus-visible:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none aria-[current=page]:text-primary-text",
+    variant === "default"
+      ? "text-primary-text hover:text-primary-text-hover active:text-primary-text-pressed"
+      : variant === "inherit"
+        ? "text-current hover:opacity-80"
+        : variant === "subtle"
+          ? "text-fg-secondary hover:text-fg"
+          : "text-fg hover:text-primary-text",
+    underline === "always" ? "underline" : underline === "none" ? "no-underline" : "no-underline hover:underline",
+    extra,
+    className,
+  );
+};
+
+/**
+ * Styled navigation or inline hyperlink supporting native `[href]` as well as Angular SPA `[routerLink]`
+ * (when connected via `provideFastUiRouter(Router)`), automatic `aria-current="page"`, and external indicators.
+ */
 @Component({
   selector: "fast-link",
   imports: [FastIconComponent],
@@ -715,12 +747,14 @@ export class FastChipGroupComponent {
   host: { class: "contents" },
   template: `
     <a
-      [attr.href]="href()"
+      [attr.href]="resolvedHref()"
       [attr.target]="external() ? '_blank' : null"
       [attr.rel]="external() ? 'noopener noreferrer' : null"
       [attr.aria-label]="ariaLabel() ?? null"
-      [attr.aria-current]="ariaCurrent() ?? null"
+      [attr.aria-current]="resolvedAriaCurrent()"
+      [attr.data-active]="isRouteActive() ? '' : null"
       [attr.class]="linkClass()"
+      (click)="onClick($event)"
     >
       <ng-content />
       @if (external() && showExternalIcon()) {
@@ -730,37 +764,79 @@ export class FastChipGroupComponent {
   `,
 })
 export class FastLinkComponent {
+  private readonly routerBridge = inject(FastRouterBridgeService);
   protected readonly externalIcon = ExternalLink;
 
-  readonly href = input.required<string>();
-  readonly external = input<boolean>(false);
-  readonly showExternalIcon = input<boolean>(false);
+  /** Native hyperlink URL. Optional when `[routerLink]` is provided. */
+  readonly href = input<string | undefined>(undefined);
+  /** Angular Router link commands (`"/settings"` or `["/users", id]`). Uses `provideFastUiRouter(Router)` for SPA navigation. */
+  readonly routerLink = input<FastRouterLink | null | undefined>(undefined);
+  /** Optional URL query parameters appended when `[routerLink]` is used. */
+  readonly queryParams = input<Record<string, unknown> | null | undefined>(undefined);
+  /** Optional URL fragment (`#section`) appended when `[routerLink]` is used. */
+  readonly fragment = input<string | undefined>(undefined);
+  /** Active-route matching options (`{ exact: true }` or Angular `IsActiveMatchOptions`). */
+  readonly routerLinkActiveOptions = input<FastRouterLinkActiveOptions | undefined>(undefined);
+  /** Extra classes applied while `[routerLink]` matches the current route. */
+  readonly activeClassName = input<string>("");
+  readonly external = input(false, { transform: booleanAttribute });
+  readonly showExternalIcon = input(false, { transform: booleanAttribute });
   readonly variant = input<"default" | "subtle" | "nav" | "inherit">("default");
-  readonly tone = input<"brand" | "inherit" | undefined>(undefined);
   readonly underline = input<"hover" | "always" | "none">("hover");
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaCurrent = input<string | undefined>(undefined, { alias: "aria-current" });
   readonly className = input<string>("");
 
-  protected readonly linkClass = computed(() => {
-    const resolved = this.tone() === "inherit" ? "inherit" : this.tone() === "brand" ? "default" : this.variant();
-    return cn(
-      "inline font-medium underline-offset-2 transition-colors focus-visible:rounded-sm focus-visible:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none",
-      resolved === "default"
-        ? "text-primary-text hover:text-primary-text-hover active:text-primary-text-pressed"
-        : resolved === "inherit"
-          ? "text-current hover:opacity-80"
-          : resolved === "subtle"
-            ? "text-fg-secondary hover:text-fg"
-            : "text-fg hover:text-primary-text",
-      this.underline() === "always"
-        ? "underline"
-        : this.underline() === "none"
-          ? "no-underline"
-          : "no-underline hover:underline",
+  protected readonly resolvedHref = computed(() =>
+    this.routerBridge.resolveHref(this.routerLink(), this.href(), {
+      queryParams: this.queryParams(),
+      fragment: this.fragment(),
+    }),
+  );
+
+  protected readonly isRouteActive = computed(() =>
+    this.routerBridge.isActive(this.routerLink(), this.routerLinkActiveOptions(), {
+      queryParams: this.queryParams(),
+      fragment: this.fragment(),
+    }),
+  );
+
+  protected readonly resolvedAriaCurrent = computed(() => this.ariaCurrent() ?? (this.isRouteActive() ? "page" : null));
+
+  protected readonly linkClass = computed(() =>
+    buildLinkClass(
+      this.variant(),
+      this.underline(),
       this.className(),
-    );
-  });
+      this.isRouteActive() ? this.activeClassName() : undefined,
+    ),
+  );
+
+  protected onClick(event: MouseEvent): void {
+    if (this.external()) return;
+    this.routerBridge.handleClick(event, this.routerLink(), {
+      queryParams: this.queryParams(),
+      fragment: this.fragment(),
+    });
+  }
+}
+
+/**
+ * Attribute directive applying Fast UI link styling directly to native `<a fastLink>` elements
+ * so they compose seamlessly with Angular's native `[routerLink]` and `routerLinkActive`.
+ */
+@Directive({
+  selector: "a[fastLink]",
+  host: {
+    "[attr.class]": "hostClass()",
+  },
+})
+export class FastLinkDirective {
+  readonly variant = input<"default" | "subtle" | "nav" | "inherit">("default");
+  readonly underline = input<"hover" | "always" | "none">("hover");
+  readonly className = input<string>("");
+
+  protected readonly hostClass = computed(() => buildLinkClass(this.variant(), this.underline(), this.className()));
 }
 
 /** Prominent floating primary action button anchored to a logical corner, with optional speed-dial `actions` menu. */
@@ -847,7 +923,7 @@ export class FastFloatingActionButtonComponent {
   readonly actions = input<readonly SplitButtonItem[] | undefined>(undefined);
   readonly position = input<"bottom-end" | "bottom-start" | "static">("bottom-end");
   readonly size = input<"medium" | "large">("medium");
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
