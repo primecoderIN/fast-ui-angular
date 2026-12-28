@@ -15,6 +15,7 @@ export {
 
 export {
   FastEditableTextComponent,
+  FastInputDirective,
   FastMaskedTextFieldComponent,
   FastSearchInputComponent,
   FastTextAreaFieldComponent,
@@ -68,6 +69,8 @@ export {
   type TagsInputLabels,
   type TreeSelectOption,
 } from "./advanced-inputs.components";
+
+export { FastTransferListComponent, type TransferListItem, type TransferListLabels } from "./transfer-list.component";
 
 export { hexToHsv, hsvToHex, parseHex, type Hsv } from "./helpers/color-value";
 export {

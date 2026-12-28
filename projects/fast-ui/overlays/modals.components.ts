@@ -15,8 +15,9 @@ import {
   signal,
   untracked,
   viewChild,
+  booleanAttribute,
 } from "@angular/core";
-import { Search, X } from "lucide";
+import { ɵIconSearch as Search, ɵIconX as X } from "@primecoderin/fast-ui-angular/core";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
@@ -81,7 +82,12 @@ let modalUid = 0;
   template: `
     @if (open()) {
       <div
-        class="fixed inset-0 z-1100 flex items-center justify-center bg-overlay px-4.5 py-8 backdrop-blur-[5px]"
+        [attr.class]="
+          cn(
+            'fixed inset-0 z-1100 flex items-center justify-center bg-overlay px-4.5 py-8 backdrop-blur-[5px]',
+            slotClasses().backdrop
+          )
+        "
         (click)="onBackdropClick($event)"
       >
         <div
@@ -95,7 +101,14 @@ let modalUid = 0;
           [attr.class]="dialogClass()"
           (click)="$event.stopPropagation()"
         >
-          <div class="flex min-h-20 items-center justify-between gap-3.5 border-b border-line px-6.5 py-5">
+          <div
+            [attr.class]="
+              cn(
+                'flex min-h-20 items-center justify-between gap-3.5 border-b border-line px-6.5 py-5',
+                slotClasses().header
+              )
+            "
+          >
             <div class="flex min-w-0 items-center gap-3.5">
               @if (icon()) {
                 <fast-icon-tile [icon]="icon()" tone="brand" size="large" />
@@ -123,10 +136,17 @@ let modalUid = 0;
               </button>
             }
           </div>
-          <div class="min-h-0 flex-1 overflow-y-auto px-7 pt-6 pb-7 text-body">
+          <div [attr.class]="cn('min-h-0 flex-1 overflow-y-auto px-7 pt-6 pb-7 text-body', slotClasses().body)">
             <ng-content />
           </div>
-          <div class="flex items-center justify-end gap-2 border-t border-line bg-faint px-6.5 py-4 empty:hidden">
+          <div
+            [attr.class]="
+              cn(
+                'flex items-center justify-end gap-2 border-t border-line bg-faint px-6.5 py-4 empty:hidden',
+                slotClasses().footer
+              )
+            "
+          >
             <ng-content select="[slot=actions]" />
           </div>
         </div>
@@ -137,6 +157,7 @@ let modalUid = 0;
 export class FastDialogComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  protected readonly cn = cn;
   protected readonly closeIcon = X;
   private readonly uid = ++modalUid;
   protected readonly titleId = `fast-dlg-t-${this.uid}`;
@@ -153,12 +174,15 @@ export class FastDialogComponent {
   readonly closeLabel = input<string | undefined>("Close dialog");
   readonly modalType = input<"modal" | "alert">("modal");
   readonly size = input<"narrow" | "default" | "wide">("default");
+  /** Optional slot-level Tailwind class overrides (`backdrop`, `panel`, `header`, `body`, `footer`). */
+  readonly slotClasses = input<Partial<Record<"backdrop" | "panel" | "header" | "body" | "footer", string>>>({});
   readonly className = input<string>("");
 
   protected readonly dialogClass = computed(() =>
     cn(
       "fast-popup-enter box-border flex max-h-[min(940px,calc(100dvh-40px))] w-full flex-col overflow-hidden rounded-xl border border-line-strong bg-surface text-fg shadow-modal outline-none",
       this.size() === "narrow" ? "max-w-120" : this.size() === "wide" ? "max-w-235" : "max-w-200",
+      this.slotClasses().panel,
       this.className(),
     ),
   );
@@ -231,7 +255,14 @@ export class FastDialogComponent {
           @if (hideTitle()) {
             <h2 [attr.id]="titleId" class="sr-only">{{ title() }}</h2>
           } @else {
-            <div class="flex min-h-14.5 items-center justify-between gap-3 border-b border-line px-4.5 py-3.5">
+            <div
+              [attr.class]="
+                cn(
+                  'flex min-h-14.5 items-center justify-between gap-3 border-b border-line px-4.5 py-3.5',
+                  slotClasses().header
+                )
+              "
+            >
               <div class="flex min-w-0 items-center gap-2.5">
                 @if (icon()) {
                   <fast-icon [icon]="icon()" className="size-4.5 shrink-0 text-primary-active" />
@@ -258,7 +289,14 @@ export class FastDialogComponent {
           <div [attr.class]="bodyClass()">
             <ng-content />
           </div>
-          <div class="flex items-center justify-end gap-2 border-t border-line bg-faint px-5 py-3.5 empty:hidden">
+          <div
+            [attr.class]="
+              cn(
+                'flex items-center justify-end gap-2 border-t border-line bg-faint px-5 py-3.5 empty:hidden',
+                slotClasses().footer
+              )
+            "
+          >
             <ng-content select="[slot=actions]" />
           </div>
         </div>
@@ -269,6 +307,7 @@ export class FastDialogComponent {
 export class FastDrawerComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  protected readonly cn = cn;
   protected readonly closeIcon = X;
   private readonly uid = ++modalUid;
   protected readonly titleId = `fast-drw-t-${this.uid}`;
@@ -279,13 +318,15 @@ export class FastDrawerComponent {
 
   readonly open = model<boolean>(false);
   readonly title = input.required<string>();
-  readonly hideTitle = input<boolean>(false);
+  readonly hideTitle = input(false, { transform: booleanAttribute });
   readonly description = input<string | undefined>(undefined);
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly side = input<DrawerSide>("end");
   readonly size = input<"narrow" | "default" | "wide">("default");
   readonly padding = input<DrawerPadding>("default");
   readonly closeLabel = input<string | undefined>("Close drawer");
+  /** Optional slot-level Tailwind class overrides (`backdrop`, `panel`, `header`, `body`, `footer`). */
+  readonly slotClasses = input<Partial<Record<"backdrop" | "panel" | "header" | "body" | "footer", string>>>({});
   readonly className = input<string>("");
 
   protected readonly backdropClass = computed(() =>
@@ -298,6 +339,7 @@ export class FastDrawerComponent {
           : this.side() === "top"
             ? "items-start"
             : "items-end",
+      this.slotClasses().backdrop,
     ),
   );
 
@@ -310,6 +352,7 @@ export class FastDrawerComponent {
       "fast-popup-enter flex flex-col border-line bg-surface text-fg shadow-lg outline-none",
       borderEdge,
       horizontal ? cn("h-full w-[min(100%,85vw)]", width) : "max-h-[80dvh] w-full",
+      this.slotClasses().panel,
       this.className(),
     );
   });
@@ -318,6 +361,7 @@ export class FastDrawerComponent {
     cn(
       "min-h-0 flex-1 overflow-y-auto",
       this.padding() === "none" ? "p-0" : this.padding() === "large" ? "p-6" : "p-5",
+      this.slotClasses().body,
     ),
   );
 

@@ -20,6 +20,7 @@ export {
   FastPopconfirmComponent,
   FastPopoverComponent,
   FastTooltipComponent,
+  FastTooltipDirective,
   type PopconfirmTone,
   type PopoverPlacement,
 } from "./popups.components";

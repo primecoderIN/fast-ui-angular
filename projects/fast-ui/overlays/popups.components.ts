@@ -1,19 +1,29 @@
-import { OverlayModule } from "@angular/cdk/overlay";
+import { Overlay, OverlayModule, type OverlayRef } from "@angular/cdk/overlay";
+import { ComponentPortal } from "@angular/cdk/portal";
+import { isPlatformBrowser } from "@angular/common";
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  Directive,
+  effect,
   ElementRef,
   inject,
   Injectable,
   input,
   model,
   output,
+  PLATFORM_ID,
   signal,
   viewChild,
 } from "@angular/core";
-import { AlertTriangle, Info, X } from "lucide";
+import {
+  ɵIconTriangleAlert as AlertTriangle,
+  ɵIconInfo as Info,
+  ɵIconX as X,
+} from "@primecoderin/fast-ui-angular/core";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
 import { focusSoon, restoreFocus } from "@primecoderin/fast-ui-angular/core";
@@ -28,7 +38,7 @@ import { popup } from "@primecoderin/fast-ui-angular/core";
 import { FastButtonComponent } from "@primecoderin/fast-ui-angular/core";
 
 export type PopoverPlacement = OverlayPlacement;
-export type PopconfirmTone = "warning" | "destructive" | "danger" | "info";
+export type PopconfirmTone = "warning" | "destructive" | "danger" | "error" | "info";
 
 let popupUid = 0;
 
@@ -362,15 +372,17 @@ export class FastPopconfirmComponent {
   readonly placement = input<PopoverPlacement>("top-center");
   readonly side = input<OverlaySide | undefined>(undefined);
   readonly align = input<OverlayAlign>("center");
-  readonly disabled = input<boolean>(false);
-  readonly loading = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly loading = input(false, { transform: booleanAttribute });
   readonly onConfirmAction = input<(() => void | Promise<void>) | undefined>(undefined);
   readonly className = input<string>("");
 
   readonly confirmed = output<void>();
   readonly cancelled = output<void>();
 
-  protected readonly isDanger = computed(() => this.tone() === "destructive" || this.tone() === "danger");
+  protected readonly isDanger = computed(
+    () => this.tone() === "destructive" || this.tone() === "danger" || this.tone() === "error",
+  );
   protected readonly isBusy = computed(() => this.loading() || this.internalPending());
   protected readonly positions = computed(() =>
     this.side() ? sideAlignPositions(this.side()!, this.align(), 8) : placementPositions(this.placement(), 8),
@@ -499,7 +511,7 @@ export class FastTooltipComponent {
   readonly placement = input<"top" | "bottom" | "start" | "end">("top");
   readonly side = input<OverlaySide | undefined>(undefined);
   readonly delayMs = input<number>(400);
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly isVisible = computed(() => this.visible() && !this.disabled() && Boolean(this.content()));
@@ -568,5 +580,197 @@ export class FastTooltipComponent {
       this.visible.set(false);
       this.warmup.markClosed();
     }
+  }
+}
+
+@Component({
+  selector: "fast-tooltip-panel-internal",
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <span
+      role="tooltip"
+      [attr.id]="tooltipId()"
+      (mouseenter)="onMouseEnter()"
+      (mouseleave)="onMouseLeave()"
+      [attr.class]="
+        cn(
+          'fast-popup-enter block w-max max-w-70 rounded-sm bg-fg px-2 py-1.5 text-caption font-medium text-surface shadow-md',
+          className()
+        )
+      "
+    >
+      {{ content() }}
+    </span>
+  `,
+})
+class FastTooltipPanelComponent {
+  protected readonly cn = cn;
+  readonly tooltipId = signal("");
+  readonly content = signal("");
+  readonly className = signal("");
+  onMouseEnter: () => void = () => {};
+  onMouseLeave: () => void = () => {};
+}
+
+/**
+ * Attribute directive attaching an accessible, hoverable (WCAG 1.4.13) CDK-portaled tooltip
+ * directly to any native element or Fast UI component (`<fast-button fastTooltip="Save">`).
+ * Shares warmup timing with `<fast-tooltip>`, handles `display: contents` hosts cleanly,
+ * wires `aria-describedby`, and dismisses on Escape or focus leave.
+ */
+@Directive({
+  selector: "[fastTooltip]",
+  host: {
+    "(mouseenter)": "scheduleShow()",
+    "(mouseleave)": "scheduleHide()",
+    "(focusin)": "showImmediate()",
+    "(focusout)": "hideImmediate()",
+    "(keydown.escape)": "hideImmediate()",
+  },
+})
+export class FastTooltipDirective {
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly overlay = inject(Overlay);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly warmup = inject(FastTooltipWarmupService);
+
+  private readonly tooltipId = `fast-tip-${++popupUid}`;
+  private overlayRef: OverlayRef | null = null;
+  private panelRef: FastTooltipPanelComponent | null = null;
+  private activeAnchor: HTMLElement | null = null;
+  private visible = false;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private hideTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Tooltip text content. */
+  readonly content = input.required<string>({ alias: "fastTooltip" });
+  /** Preferred tooltip placement (`top`, `bottom`, `start`, `end`). */
+  readonly placement = input<"top" | "bottom" | "start" | "end">("top", { alias: "fastTooltipPlacement" });
+  /** Delay in milliseconds before opening on hover (skipped while another tooltip is warm). */
+  readonly delayMs = input<number>(400, { alias: "fastTooltipDelay" });
+  /** Disables tooltip opening when `true`. */
+  readonly disabled = input(false, { alias: "fastTooltipDisabled", transform: booleanAttribute });
+  /** Extra utility classes merged onto the floating tooltip panel. */
+  readonly className = input<string>("", { alias: "fastTooltipClass" });
+
+  constructor() {
+    effect(() => {
+      const text = this.content();
+      const cls = this.className();
+      const off = this.disabled();
+      if (off || !text) {
+        this.hideImmediate();
+        return;
+      }
+      if (this.panelRef) {
+        this.panelRef.content.set(text);
+        this.panelRef.className.set(cls);
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.hideImmediate();
+      this.overlayRef?.dispose();
+      this.overlayRef = null;
+    });
+  }
+
+  private resolveAnchor(): HTMLElement {
+    const host = this.elementRef.nativeElement;
+    if (
+      typeof getComputedStyle === "function" &&
+      getComputedStyle(host).display === "contents" &&
+      host.firstElementChild instanceof HTMLElement
+    ) {
+      return host.firstElementChild;
+    }
+    return host;
+  }
+
+  private clearTimers(): void {
+    if (this.timer !== null) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    if (this.hideTimer !== null) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = null;
+    }
+  }
+
+  private cancelHide(): void {
+    if (this.hideTimer !== null) {
+      clearTimeout(this.hideTimer);
+      this.hideTimer = null;
+    }
+  }
+
+  protected scheduleShow(): void {
+    if (!isPlatformBrowser(this.platformId) || this.disabled() || !this.content()) return;
+    this.clearTimers();
+    const delay = this.warmup.isWarm() ? 0 : this.delayMs();
+    if (delay <= 0) {
+      this.showImmediate();
+    } else {
+      this.timer = setTimeout(() => this.showImmediate(), delay);
+    }
+  }
+
+  protected showImmediate(): void {
+    if (!isPlatformBrowser(this.platformId) || this.disabled() || !this.content()) return;
+    this.clearTimers();
+    if (this.visible) return;
+
+    const anchor = this.resolveAnchor();
+    const p = this.placement();
+    const mapped: OverlaySide = p === "start" ? "inline-start" : p === "end" ? "inline-end" : p;
+    const positionStrategy = this.overlay
+      .position()
+      .flexibleConnectedTo(anchor)
+      .withPositions(sideAlignPositions(mapped, "center", 8))
+      .withViewportMargin(8)
+      .withPush(true);
+
+    if (this.overlayRef) {
+      this.overlayRef.dispose();
+    }
+    this.overlayRef = this.overlay.create({
+      positionStrategy,
+      scrollStrategy: this.overlay.scrollStrategies.reposition(),
+      hasBackdrop: false,
+    });
+    const compRef = this.overlayRef.attach(new ComponentPortal(FastTooltipPanelComponent));
+    compRef.instance.tooltipId.set(this.tooltipId);
+    compRef.instance.content.set(this.content());
+    compRef.instance.className.set(this.className());
+    compRef.instance.onMouseEnter = () => this.cancelHide();
+    compRef.instance.onMouseLeave = () => this.scheduleHide();
+    compRef.changeDetectorRef.detectChanges();
+    this.panelRef = compRef.instance;
+
+    this.activeAnchor = anchor;
+    anchor.setAttribute("aria-describedby", this.tooltipId);
+    this.visible = true;
+    this.warmup.markOpen();
+  }
+
+  protected scheduleHide(): void {
+    this.clearTimers();
+    this.hideTimer = setTimeout(() => this.hideImmediate(), 80);
+  }
+
+  protected hideImmediate(): void {
+    this.clearTimers();
+    if (!this.visible) return;
+    if (this.activeAnchor?.getAttribute("aria-describedby") === this.tooltipId) {
+      this.activeAnchor.removeAttribute("aria-describedby");
+    }
+    this.activeAnchor = null;
+    this.panelRef = null;
+    this.overlayRef?.detach();
+    this.visible = false;
+    this.warmup.markClosed();
   }
 }

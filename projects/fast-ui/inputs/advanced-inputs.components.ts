@@ -1,4 +1,5 @@
 import { OverlayModule } from "@angular/cdk/overlay";
+import { NgTemplateOutlet } from "@angular/common";
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -11,8 +12,16 @@ import {
   output,
   signal,
   viewChild,
+  type TemplateRef,
 } from "@angular/core";
-import { Check, ChevronDown, ChevronRight, File as FileIcon, UploadCloud, X } from "lucide";
+import {
+  ɵIconCheck as Check,
+  ɵIconChevronDown as ChevronDown,
+  ɵIconChevronRight as ChevronRight,
+  ɵIconFile as FileIcon,
+  ɵIconUploadCloud as UploadCloud,
+  ɵIconX as X,
+} from "@primecoderin/fast-ui-angular/core";
 import { addFiles, type FileUploadRejection, type FileUploadRejectionReason } from "./helpers/add-files";
 import { formatFileSize } from "./helpers/file-size";
 import { applyMention, findMention, type ActiveMention } from "./helpers/mention-text";
@@ -96,7 +105,7 @@ let advUid = 0;
  */
 @Component({
   selector: "fast-combobox",
-  imports: [OverlayModule, FastIconComponent],
+  imports: [OverlayModule, NgTemplateOutlet, FastIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
@@ -105,7 +114,14 @@ let advUid = 0;
         [attr.data-invalid]="invalid() ? '' : null"
         [attr.data-disabled]="disabled() ? '' : null"
         [attr.data-popup-open]="isOpen() ? '' : null"
-        [attr.class]="cn(fieldControl({ size: size() }), 'data-popup-open:border-primary-active', className())"
+        [attr.class]="
+          cn(
+            fieldControl({ size: size() }),
+            'data-popup-open:border-primary-active',
+            slotClasses().trigger,
+            className()
+          )
+        "
       >
         <input
           #inputEl
@@ -162,7 +178,7 @@ let advUid = 0;
           role="listbox"
           [attr.id]="listboxId"
           [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Options'"
-          [attr.class]="cn(popup.popup, 'w-full')"
+          [attr.class]="cn(popup.popup, 'w-full', slotClasses().popup)"
         >
           @if (filtered().length === 0) {
             <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ emptyText() }}</div>
@@ -180,14 +196,23 @@ let advUid = 0;
                 (mousedown)="$event.preventDefault()"
                 (mouseenter)="!opt.disabled && highlighted.set(i)"
                 (click)="pick(opt)"
-                [attr.class]="cn(popup.item, 'w-full text-start')"
+                [attr.class]="cn(popup.item, 'w-full text-start', slotClasses().option)"
               >
                 <span [attr.class]="popup.indicator">
                   @if (value() === opt.value) {
                     <fast-icon [icon]="checkIcon" className="size-4" />
                   }
                 </span>
-                <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
+                @if (optionTemplate()) {
+                  <span class="min-w-0 flex-1">
+                    <ng-container
+                      [ngTemplateOutlet]="optionTemplate()!"
+                      [ngTemplateOutletContext]="{ $implicit: opt, selected: value() === opt.value }"
+                    />
+                  </span>
+                } @else {
+                  <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
+                }
               </button>
             }
           }
@@ -229,6 +254,10 @@ export class FastComboboxComponent {
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
+  /** Optional custom template for rendering each option (`let-opt let-selected="selected"`). */
+  readonly optionTemplate = input<TemplateRef<{ $implicit: ComboboxOption; selected: boolean }> | undefined>(undefined);
+  /** Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). */
+  readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
   readonly blurred = output<void>();
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
@@ -541,7 +570,7 @@ export class FastAutocompleteComponent {
  */
 @Component({
   selector: "fast-multi-select",
-  imports: [OverlayModule, FastIconComponent],
+  imports: [OverlayModule, NgTemplateOutlet, FastIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
@@ -550,7 +579,7 @@ export class FastAutocompleteComponent {
         #boxEl
         [attr.data-invalid]="invalid() ? '' : null"
         [attr.data-disabled]="disabled() ? '' : null"
-        [attr.class]="cn(fieldControl({ size: size() }), fieldChipsBox, className())"
+        [attr.class]="cn(fieldControl({ size: size() }), fieldChipsBox, slotClasses().trigger, className())"
         (click)="focusInput()"
       >
         @for (val of value(); track val) {
@@ -609,7 +638,7 @@ export class FastAutocompleteComponent {
           aria-multiselectable="true"
           [attr.id]="listboxId"
           [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Options'"
-          [attr.class]="cn(popup.popup, 'w-full')"
+          [attr.class]="cn(popup.popup, 'w-full', slotClasses().popup)"
         >
           @if (filtered().length === 0) {
             <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ labels().empty }}</div>
@@ -627,14 +656,23 @@ export class FastAutocompleteComponent {
                 (mousedown)="$event.preventDefault()"
                 (mouseenter)="!opt.disabled && highlighted.set(i)"
                 (click)="toggle(opt)"
-                [attr.class]="cn(popup.item, 'w-full text-start')"
+                [attr.class]="cn(popup.item, 'w-full text-start', slotClasses().option)"
               >
                 <span [attr.class]="popup.indicator">
                   @if (value().includes(opt.value)) {
                     <fast-icon [icon]="checkIcon" className="size-4" />
                   }
                 </span>
-                <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
+                @if (optionTemplate()) {
+                  <span class="min-w-0 flex-1">
+                    <ng-container
+                      [ngTemplateOutlet]="optionTemplate()!"
+                      [ngTemplateOutletContext]="{ $implicit: opt, selected: value().includes(opt.value) }"
+                    />
+                  </span>
+                } @else {
+                  <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
+                }
               </button>
             }
           }
@@ -678,6 +716,10 @@ export class FastMultiSelectComponent {
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
+  /** Optional custom template for rendering each option (`let-opt let-selected="selected"`). */
+  readonly optionTemplate = input<TemplateRef<{ $implicit: ComboboxOption; selected: boolean }> | undefined>(undefined);
+  /** Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). */
+  readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
   readonly blurred = output<void>();
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
@@ -857,7 +899,7 @@ export class FastTagsInputComponent {
   readonly value = model<string[]>([]);
   readonly placeholder = input<string | undefined>(undefined);
   readonly maxTags = input<number | undefined>(undefined);
-  readonly allowDuplicates = input<boolean>(false);
+  readonly allowDuplicates = input(false, { transform: booleanAttribute });
   readonly separators = input<readonly string[]>([","]);
   readonly isValidTag = input<((tag: string) => boolean) | undefined>(undefined);
   readonly labels = input<TagsInputLabels>({ removeTag: "Remove" });
@@ -1096,6 +1138,10 @@ export class FastTreeSelectComponent {
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
+  /** Optional custom template for rendering each option (`let-opt let-selected="selected"`). */
+  readonly optionTemplate = input<TemplateRef<{ $implicit: ComboboxOption; selected: boolean }> | undefined>(undefined);
+  /** Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). */
+  readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
   readonly blurred = output<void>();
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
@@ -1356,6 +1402,10 @@ export class FastCascaderComponent {
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
+  /** Optional custom template for rendering each option (`let-opt let-selected="selected"`). */
+  readonly optionTemplate = input<TemplateRef<{ $implicit: ComboboxOption; selected: boolean }> | undefined>(undefined);
+  /** Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). */
+  readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
   readonly blurred = output<void>();
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */

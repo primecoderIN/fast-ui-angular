@@ -10,7 +10,7 @@ import {
   PLATFORM_ID,
   viewChild,
 } from "@angular/core";
-import { Bell, Check, Shield, X } from "lucide";
+import { ɵIconBell as Bell, ɵIconCheck as Check, ɵIconShield as Shield, ɵIconX as X } from "../icons/lucide-nodes";
 import { FastIconComponent } from "../icons/icon.component";
 import type { FastIconNode } from "../icons/icons";
 import { cn } from "../utils/cn";

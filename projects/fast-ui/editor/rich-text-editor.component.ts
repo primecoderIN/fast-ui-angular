@@ -18,8 +18,17 @@ import {
 } from "@angular/core";
 import { Editor, Extension, type Mark } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import { Bold, Heading2, Italic, Link2, List, ListOrdered, Redo2, Undo2 } from "lucide";
-import { cn, FastButtonComponent, FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
+import {
+  ɵIconBold as Bold,
+  ɵIconHeading2 as Heading2,
+  ɵIconItalic as Italic,
+  ɵIconLink2 as Link2,
+  ɵIconList as List,
+  ɵIconListOrdered as ListOrdered,
+  ɵIconRedo2 as Redo2,
+  ɵIconUndo2 as Undo2,
+} from "@primecoderin/fast-ui-angular/core";
+import { cn, FastButtonComponent, FastUiThemeService, isSafeUrl } from "@primecoderin/fast-ui-angular/core";
 import {
   FastToolbarButtonComponent,
   FastToolbarComponent,
@@ -88,7 +97,15 @@ const createEditorKit = () =>
     },
   }).configure({
     heading: { levels: [2, 3] },
-    link: { openOnClick: false, autolink: true, HTMLAttributes: { target: null, rel: LINK_REL, class: null } },
+    link: {
+      openOnClick: false,
+      autolink: true,
+      defaultProtocol: "https",
+      protocols: ["http", "https", "mailto", "tel"],
+      isAllowedUri: (url) => isSafeUrl(url),
+      shouldAutoLink: (url) => isSafeUrl(url),
+      HTMLAttributes: { target: null, rel: LINK_REL, class: null },
+    },
     blockquote: false,
     code: false,
     codeBlock: false,
@@ -431,8 +448,8 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
       this.syncMarks();
       return;
     }
-    // Reject dangerous javascript:/data:/vbscript: schemes cleanly
-    if (/^\s*(javascript|vbscript|data):/i.test(href)) {
+    // Reject unsafe URL schemes (javascript:, vbscript:, data:, control chars, etc.)
+    if (!isSafeUrl(href)) {
       this.linkRefused.set(true);
       return;
     }

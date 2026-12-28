@@ -14,7 +14,7 @@ import {
   untracked,
   viewChild,
 } from "@angular/core";
-import { Minus, Plus, Star } from "lucide";
+import { ɵIconMinus as Minus, ɵIconPlus as Plus, ɵIconStar as Star } from "@primecoderin/fast-ui-angular/core";
 import { hexToHsv, hsvToHex, parseHex, type Hsv } from "./helpers/color-value";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";

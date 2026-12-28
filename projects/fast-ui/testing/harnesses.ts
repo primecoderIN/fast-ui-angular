@@ -524,10 +524,12 @@ export class FastAccordionHarness extends ComponentHarness {
 export class FastPaginationHarness extends ComponentHarness {
   static hostSelector = "fast-pagination";
 
-  private readonly buttons = this.locatorForAll("button");
+  private readonly navButtons = this.locatorForAll("nav button");
+  private readonly pageSizeTrigger = this.locatorForOptional('button[role="combobox"]');
+  private readonly docRoot = this.documentRootLocatorFactory();
 
   async getCurrentPage(): Promise<string | null> {
-    for (const btn of await this.buttons()) {
+    for (const btn of await this.navButtons()) {
       if ((await btn.getAttribute("aria-current")) === "page") return (await btn.text()).trim();
     }
     return null;
@@ -535,13 +537,35 @@ export class FastPaginationHarness extends ComponentHarness {
 
   async goToPage(pageNumber: number): Promise<void> {
     const target = String(pageNumber);
-    for (const btn of await this.buttons()) {
+    for (const btn of await this.navButtons()) {
       if ((await btn.text()).trim() === target) {
         await btn.click();
         return;
       }
     }
     throw new Error(`FastPaginationHarness: page ${pageNumber} button not found`);
+  }
+
+  async getPageSize(): Promise<number | null> {
+    const trigger = await this.pageSizeTrigger();
+    if (!trigger) return null;
+    const parsed = Number((await trigger.text()).trim());
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  async selectPageSize(size: number): Promise<void> {
+    const trigger = await this.pageSizeTrigger();
+    if (!trigger) throw new Error("FastPaginationHarness: pageSizeOptions selector is not rendered");
+    await trigger.click();
+    const target = String(size);
+    const options = await this.docRoot.locatorForAll('[role="listbox"] [role="option"]')();
+    for (const opt of options) {
+      if ((await opt.text()).trim() === target) {
+        await opt.click();
+        return;
+      }
+    }
+    throw new Error(`FastPaginationHarness: page size option ${size} not found`);
   }
 }
 

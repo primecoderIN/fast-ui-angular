@@ -1,4 +1,5 @@
 import { OverlayModule } from "@angular/cdk/overlay";
+import { NgTemplateOutlet } from "@angular/common";
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -11,8 +12,14 @@ import {
   output,
   signal,
   viewChild,
+  type TemplateRef,
 } from "@angular/core";
-import { Check, ChevronDown, Search, X } from "lucide";
+import {
+  ɵIconCheck as Check,
+  ɵIconChevronDown as ChevronDown,
+  ɵIconSearch as Search,
+  ɵIconX as X,
+} from "@primecoderin/fast-ui-angular/core";
 import { joinPhone, readInternationalPhone, splitPhone } from "./helpers/phone-value";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
@@ -76,7 +83,7 @@ let choiceUid = 0;
  */
 @Component({
   selector: "fast-select-field",
-  imports: [OverlayModule, FastFieldFrameComponent, FastIconComponent],
+  imports: [OverlayModule, NgTemplateOutlet, FastFieldFrameComponent, FastIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
@@ -191,7 +198,16 @@ let choiceUid = 0;
                     <fast-icon [icon]="checkIcon" className="size-4" />
                   }
                 </span>
-                <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
+                @if (optionTemplate()) {
+                  <span class="min-w-0 flex-1">
+                    <ng-container
+                      [ngTemplateOutlet]="optionTemplate()!"
+                      [ngTemplateOutletContext]="{ $implicit: opt, selected: value() === opt.value }"
+                    />
+                  </span>
+                } @else {
+                  <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
+                }
               </button>
             }
           </div>
@@ -240,6 +256,8 @@ export class FastSelectFieldComponent {
   readonly touched = input(false, { transform: booleanAttribute });
   readonly dirty = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  /** Optional custom template for rendering each dropdown option (`let-opt let-selected="selected"`). */
+  readonly optionTemplate = input<TemplateRef<{ $implicit: SelectOption; selected: boolean }> | undefined>(undefined);
   /** Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). */
   readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");

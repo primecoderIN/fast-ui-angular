@@ -23,10 +23,21 @@ import {
   type Signal,
   type WritableSignal,
 } from "@angular/core";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert } from "lucide";
+import {
+  ɵIconCheck as Check,
+  ɵIconChevronDown as ChevronDown,
+  ɵIconChevronLeft as ChevronLeft,
+  ɵIconChevronRight as ChevronRight,
+  ɵIconCircleAlert as CircleAlert,
+} from "@primecoderin/fast-ui-angular/core";
 import { getPageItems } from "./helpers/page-items";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
+import {
+  FastRouterBridgeService,
+  type FastRouterLink,
+  type FastRouterLinkActiveOptions,
+} from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
 import { focusSoon, moveFocusInList, restoreFocus } from "@primecoderin/fast-ui-angular/core";
@@ -68,6 +79,9 @@ export class FastTabComponent {
 export interface BreadcrumbItem {
   label: string;
   href?: string | undefined;
+  routerLink?: FastRouterLink | undefined;
+  queryParams?: Record<string, unknown> | null | undefined;
+  fragment?: string | undefined;
 }
 
 export interface PaginationLabels {
@@ -96,20 +110,26 @@ export interface NavigationMenuLink {
   id?: string | undefined;
   label: string;
   href?: string | undefined;
+  routerLink?: FastRouterLink | undefined;
+  queryParams?: Record<string, unknown> | null | undefined;
+  fragment?: string | undefined;
+  routerLinkActiveOptions?: FastRouterLinkActiveOptions | undefined;
   description?: string | undefined;
-  current?: boolean | undefined;
   active?: boolean | undefined;
 }
 
 export interface NavigationMenuItem extends NavigationMenuLink {
   links?: readonly NavigationMenuLink[] | undefined;
-  children?: readonly NavigationMenuLink[] | undefined;
 }
 
 export interface SideNavLeaf {
   id: string;
   label: string;
   href?: string | undefined;
+  routerLink?: FastRouterLink | undefined;
+  queryParams?: Record<string, unknown> | null | undefined;
+  fragment?: string | undefined;
+  routerLinkActiveOptions?: FastRouterLinkActiveOptions | undefined;
   icon?: FastIconNode | FastIconName | undefined;
   badge?: string | undefined;
   disabled?: boolean | undefined;
@@ -123,7 +143,6 @@ export interface SideNavItem extends SideNavLeaf {
 export interface SideNavSection {
   id: string;
   label?: string | undefined;
-  title?: string | undefined;
   items: readonly SideNavItem[];
 }
 
@@ -295,7 +314,7 @@ export class FastTabsComponent {
   }
 }
 
-/** Hierarchical breadcrumb navigation trail with RTL-flippable chevron separators. */
+/** Hierarchical breadcrumb navigation trail with RTL-flippable chevron separators and optional SPA `routerLink` support. */
 @Component({
   selector: "fast-breadcrumbs",
   imports: [FastIconComponent],
@@ -308,10 +327,10 @@ export class FastTabsComponent {
           <li class="inline-flex items-center gap-1.5">
             @if (last) {
               <span aria-current="page" class="font-medium text-fg">{{ item.label }}</span>
-            } @else if (item.href) {
+            } @else if (item.href || item.routerLink !== undefined) {
               <a
-                [attr.href]="item.href"
-                (click)="itemClick.emit(item)"
+                [attr.href]="itemHref(item)"
+                (click)="onLinkClick(item, $event)"
                 class="rounded-sm font-normal text-fg-secondary no-underline hover:text-fg hover:underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
               >
                 {{ item.label }}
@@ -335,6 +354,7 @@ export class FastTabsComponent {
   `,
 })
 export class FastBreadcrumbsComponent {
+  private readonly routerBridge = inject(FastRouterBridgeService);
   protected readonly chevronRight = ChevronRight;
 
   readonly items = input<readonly BreadcrumbItem[]>([]);
@@ -342,16 +362,31 @@ export class FastBreadcrumbsComponent {
   readonly className = input<string>("");
 
   readonly itemClick = output<BreadcrumbItem>();
+
+  protected itemHref(item: BreadcrumbItem): string | null {
+    return this.routerBridge.resolveHref(item.routerLink, item.href, {
+      queryParams: item.queryParams,
+      fragment: item.fragment,
+    });
+  }
+
+  protected onLinkClick(item: BreadcrumbItem, event: MouseEvent): void {
+    this.routerBridge.handleClick(event, item.routerLink, {
+      queryParams: item.queryParams,
+      fragment: item.fragment,
+    });
+    this.itemClick.emit(item);
+  }
 }
 
 /**
  * Page switcher backed by `getPageItems()`, supporting optional full bar mode (`totalItems`,
- * `pageSize`, `pageSizeOptions`, `aria-live="polite"` summary) or standalone compact mode (`totalPages`),
- * focus-preserving `aria-disabled` end buttons, and RTL-mirrored chevrons.
+ * `pageSize`, CDK-portaled `pageSizeOptions` dropdown, `aria-live="polite"` summary) or standalone compact mode
+ * (`totalPages`), focus-preserving `aria-disabled` end buttons, and RTL-mirrored chevrons.
  */
 @Component({
   selector: "fast-pagination",
-  imports: [FastIconComponent],
+  imports: [OverlayModule, FastIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
@@ -360,26 +395,83 @@ export class FastBreadcrumbsComponent {
         [attr.class]="
           cn(
             'flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3 text-tiny text-fg-secondary',
+            slotClasses().root,
             className()
           )
         "
       >
-        <div class="flex items-center gap-2">
+        <div [attr.class]="cn('flex items-center gap-2', slotClasses().summary)">
           @if (pageSizeOptions() && pageSizeOptions()!.length > 0) {
-            <select
-              class="cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-tiny text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+            <button
+              #pageSizeBtn
+              cdkOverlayOrigin
+              #pageSizeOrigin="cdkOverlayOrigin"
+              type="button"
+              role="combobox"
+              aria-haspopup="listbox"
+              [attr.aria-expanded]="pageSizeMenuOpen()"
+              [attr.aria-controls]="pageSizeMenuOpen() ? pageSizeListboxId : null"
               [attr.aria-label]="labels().pageSize ?? 'Rows per page'"
-              [value]="safePageSize()"
-              (change)="onPageSizeSelect($event)"
+              (click)="togglePageSizeMenu()"
+              (keydown)="onPageSizeTriggerKeydown($event)"
+              class="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 text-tiny font-medium text-fg tabular-nums transition-colors duration-150 ease-standard hover:border-primary focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
             >
-              @for (opt of pageSizeOptions()!; track opt) {
-                <option [value]="opt" [selected]="opt === safePageSize()">{{ opt }}</option>
-              }
-            </select>
+              <span>{{ safePageSize() }}</span>
+              <fast-icon
+                [icon]="chevronDown"
+                [className]="
+                  cn(
+                    'size-3.5 text-fg-tertiary transition-transform duration-150 motion-reduce:transition-none',
+                    pageSizeMenuOpen() && 'rotate-180'
+                  )
+                "
+              />
+            </button>
+
+            <ng-template
+              cdkConnectedOverlay
+              [cdkConnectedOverlayOrigin]="pageSizeOrigin"
+              [cdkConnectedOverlayOpen]="pageSizeMenuOpen()"
+              [cdkConnectedOverlayPositions]="pageSizePositions"
+              [cdkConnectedOverlayViewportMargin]="8"
+              [cdkConnectedOverlayPush]="true"
+              (overlayOutsideClick)="onPageSizeOutsideClick($event)"
+              (overlayKeydown)="onPageSizeOverlayKeydown($event)"
+            >
+              <div
+                #pageSizeListbox
+                role="listbox"
+                [attr.id]="pageSizeListboxId"
+                [attr.aria-label]="labels().pageSize ?? 'Rows per page'"
+                (keydown)="onPageSizeListKeydown($event)"
+                [attr.class]="cn(popup.popup, 'min-w-20')"
+              >
+                @for (opt of pageSizeOptions()!; track opt) {
+                  <button
+                    type="button"
+                    role="option"
+                    [attr.aria-selected]="opt === safePageSize()"
+                    [attr.data-selected]="opt === safePageSize() ? '' : null"
+                    (click)="selectPageSize(opt)"
+                    [attr.class]="
+                      cn(
+                        popup.item,
+                        'w-full justify-between tabular-nums data-selected:bg-primary-light data-selected:text-primary-text'
+                      )
+                    "
+                  >
+                    <span>{{ opt }}</span>
+                    @if (opt === safePageSize()) {
+                      <fast-icon [icon]="checkIcon" className="size-3.5 shrink-0" />
+                    }
+                  </button>
+                }
+              </div>
+            </ng-template>
           }
           <span aria-live="polite">{{ summaryText() }}</span>
         </div>
-        <nav [attr.aria-label]="labels().navigation" class="flex items-center gap-1">
+        <nav [attr.aria-label]="labels().navigation" [attr.class]="cn('flex items-center gap-1', slotClasses().nav)">
           <button
             type="button"
             [attr.aria-disabled]="isFirst() ? 'true' : null"
@@ -399,7 +491,12 @@ export class FastBreadcrumbsComponent {
                 [attr.aria-current]="currentPage() === entry.page ? 'page' : null"
                 [attr.data-active]="currentPage() === entry.page ? '' : null"
                 (click)="goTo(entry.page)"
-                class="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-active:bg-primary data-active:text-on-primary data-active:hover:bg-primary"
+                [attr.class]="
+                  cn(
+                    'inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-active:bg-primary data-active:text-on-primary data-active:hover:bg-primary',
+                    slotClasses().pageButton
+                  )
+                "
               >
                 {{ entry.page }}
               </button>
@@ -417,7 +514,10 @@ export class FastBreadcrumbsComponent {
         </nav>
       </div>
     } @else {
-      <nav [attr.aria-label]="labels().navigation" [attr.class]="cn('inline-flex items-center gap-1', className())">
+      <nav
+        [attr.aria-label]="labels().navigation"
+        [attr.class]="cn('inline-flex items-center gap-1', slotClasses().root, slotClasses().nav, className())"
+      >
         <button
           type="button"
           [attr.aria-disabled]="isFirst() ? 'true' : null"
@@ -441,7 +541,12 @@ export class FastBreadcrumbsComponent {
               [attr.aria-current]="currentPage() === entry.page ? 'page' : null"
               [attr.data-active]="currentPage() === entry.page ? '' : null"
               (click)="goTo(entry.page)"
-              class="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-active:bg-primary data-active:text-on-primary data-active:hover:bg-primary"
+              [attr.class]="
+                cn(
+                  'inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-active:bg-primary data-active:text-on-primary data-active:hover:bg-primary',
+                  slotClasses().pageButton
+                )
+              "
             >
               {{ entry.page }}
             </button>
@@ -462,8 +567,17 @@ export class FastBreadcrumbsComponent {
 })
 export class FastPaginationComponent {
   protected readonly cn = cn;
+  protected readonly popup = popup;
+  protected readonly chevronDown = ChevronDown;
   protected readonly chevronLeft = ChevronLeft;
   protected readonly chevronRight = ChevronRight;
+  protected readonly checkIcon = Check;
+  protected readonly pageSizePositions = placementPositions("bottom-start", 4);
+  protected readonly pageSizeListboxId = `fast-pag-size-${++navUid}`;
+  protected readonly pageSizeMenuOpen = signal(false);
+
+  private readonly pageSizeBtn = viewChild<ElementRef<HTMLButtonElement>>("pageSizeBtn");
+  private readonly pageSizeListbox = viewChild<ElementRef<HTMLDivElement>>("pageSizeListbox");
 
   readonly page = model<number>(1);
   readonly totalPages = input<number | undefined>(undefined);
@@ -479,6 +593,8 @@ export class FastPaginationComponent {
     page: (p) => `Page ${p}`,
     summary: ({ from, to, total }) => `Showing ${from}–${to} of ${total}`,
   });
+  /** Optional slot-level Tailwind class overrides (`root`, `summary`, `nav`, `pageButton`). */
+  readonly slotClasses = input<Partial<Record<"root" | "summary" | "nav" | "pageButton", string>>>({});
   readonly className = input<string>("");
 
   protected readonly showBar = computed(() => this.totalItems() !== undefined);
@@ -531,9 +647,77 @@ export class FastPaginationComponent {
     this.page.set(clamped);
   }
 
-  protected onPageSizeSelect(event: Event): void {
-    const val = Number((event.target as HTMLSelectElement).value);
-    if (Number.isFinite(val) && val >= 1) this.pageSize.set(val);
+  protected openPageSizeMenu(): void {
+    this.pageSizeMenuOpen.set(true);
+    focusSoon(() => {
+      const box = this.pageSizeListbox()?.nativeElement;
+      if (!box) return null;
+      return (
+        box.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') ??
+        box.querySelector<HTMLElement>('[role="option"]')
+      );
+    });
+  }
+
+  protected togglePageSizeMenu(): void {
+    if (this.pageSizeMenuOpen()) this.closePageSizeMenu(false);
+    else this.openPageSizeMenu();
+  }
+
+  protected closePageSizeMenu(restore = false): void {
+    if (!this.pageSizeMenuOpen()) return;
+    this.pageSizeMenuOpen.set(false);
+    if (restore) restoreFocus(this.pageSizeBtn()?.nativeElement);
+  }
+
+  protected selectPageSize(opt: number): void {
+    if (Number.isFinite(opt) && opt >= 1) this.pageSize.set(opt);
+    this.closePageSizeMenu(true);
+  }
+
+  protected onPageSizeOutsideClick(event: MouseEvent): void {
+    if (this.pageSizeBtn()?.nativeElement.contains(event.target as Node)) return;
+    this.closePageSizeMenu(false);
+  }
+
+  protected onPageSizeOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.closePageSizeMenu(true);
+    }
+  }
+
+  protected onPageSizeTriggerKeydown(event: KeyboardEvent): void {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      this.openPageSizeMenu();
+    } else if (event.key === "Escape") {
+      this.closePageSizeMenu(false);
+    }
+  }
+
+  protected onPageSizeListKeydown(event: KeyboardEvent): void {
+    const options = Array.from(
+      this.pageSizeListbox()?.nativeElement.querySelectorAll<HTMLElement>('[role="option"]') ?? [],
+    );
+    if (options.length === 0) return;
+    const idx = options.indexOf(event.target as HTMLElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      moveFocusInList(options, idx, 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveFocusInList(options, idx, -1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      moveFocusInList(options, idx, "first");
+    } else if (event.key === "End") {
+      event.preventDefault();
+      moveFocusInList(options, idx, "last");
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      this.closePageSizeMenu(true);
+    }
   }
 }
 
@@ -690,7 +874,7 @@ export class FastStepperComponent {
   readonly steps = input<readonly StepperStep[]>([]);
   readonly activeStep = model<number>(0);
   readonly orientation = input<"horizontal" | "vertical">("horizontal");
-  readonly clickable = input<boolean>(false);
+  readonly clickable = input(false, { transform: booleanAttribute });
   readonly labels = input<StepperLabels>({
     navigation: "Progress steps",
     completed: "Completed",
@@ -860,7 +1044,7 @@ export class FastToolbarButtonComponent {
   private readonly btnEl = viewChild<ElementRef<HTMLButtonElement>>("btnEl");
 
   readonly pressed = input<boolean | undefined>(undefined);
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
@@ -1279,9 +1463,9 @@ export class FastMenubarMenuComponent implements FastMenuController {
                     @for (link of itemLinks(item); track link.label + $index) {
                       <li>
                         <a
-                          [attr.href]="link.href ?? '#'"
-                          [attr.aria-current]="link.current || link.active ? 'page' : null"
-                          (click)="close(false)"
+                          [attr.href]="linkHref(link)"
+                          [attr.aria-current]="isLinkActive(link) ? 'page' : null"
+                          (click)="onLinkClick(link, $event)"
                           class="flex flex-col gap-0.5 rounded-sm px-3 py-2 text-body-sm no-underline outline-none hover:bg-primary-light focus-visible:bg-primary-light aria-[current=page]:bg-primary-light"
                         >
                           <span class="font-medium text-fg">{{ link.label }}</span>
@@ -1297,8 +1481,9 @@ export class FastMenubarMenuComponent implements FastMenuController {
             } @else {
               <a
                 data-nav-top
-                [attr.href]="item.href ?? '#'"
-                [attr.aria-current]="item.current || item.active ? 'page' : null"
+                [attr.href]="linkHref(item)"
+                [attr.aria-current]="isLinkActive(item) ? 'page' : null"
+                (click)="onLinkClick(item, $event)"
                 class="inline-flex h-9 items-center rounded-md px-3 text-body-sm font-medium text-fg-body no-underline transition-colors duration-150 ease-standard outline-none hover:bg-subtle hover:text-fg focus-visible:ring-2 focus-visible:ring-focus aria-[current=page]:text-primary-text"
               >
                 {{ item.label }}
@@ -1312,6 +1497,7 @@ export class FastMenubarMenuComponent implements FastMenuController {
 })
 export class FastNavigationMenuComponent {
   private readonly theme = inject(FastUiThemeService);
+  private readonly routerBridge = inject(FastRouterBridgeService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly cn = cn;
   protected readonly popup = popup;
@@ -1327,8 +1513,36 @@ export class FastNavigationMenuComponent {
   readonly ariaLabel = input<string>("Main navigation", { alias: "aria-label" });
   readonly className = input<string>("");
 
+  readonly itemSelect = output<NavigationMenuLink>();
+
   constructor() {
     this.destroyRef.onDestroy(() => this.cancelClose());
+  }
+
+  protected linkHref(link: NavigationMenuLink): string {
+    return (
+      this.routerBridge.resolveHref(link.routerLink, link.href, {
+        queryParams: link.queryParams,
+        fragment: link.fragment,
+      }) ?? "#"
+    );
+  }
+
+  protected isLinkActive(link: NavigationMenuLink): boolean {
+    if (link.active) return true;
+    return this.routerBridge.isActive(link.routerLink, link.routerLinkActiveOptions, {
+      queryParams: link.queryParams,
+      fragment: link.fragment,
+    });
+  }
+
+  protected onLinkClick(link: NavigationMenuLink, event: MouseEvent): void {
+    this.routerBridge.handleClick(event, link.routerLink, {
+      queryParams: link.queryParams,
+      fragment: link.fragment,
+    });
+    this.close(false);
+    this.itemSelect.emit(link);
   }
 
   protected itemKey(item: NavigationMenuItem, index: number): string {
@@ -1336,7 +1550,7 @@ export class FastNavigationMenuComponent {
   }
 
   protected itemLinks(item: NavigationMenuItem): readonly NavigationMenuLink[] {
-    return item.links ?? item.children ?? [];
+    return item.links ?? [];
   }
 
   protected toggle(key: string): void {
@@ -1420,17 +1634,20 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
   template: `
     <nav
       [attr.aria-label]="ariaLabel()"
-      [attr.class]="cn('flex min-h-0 flex-col gap-4 overflow-y-auto p-3', className())"
+      [attr.class]="cn('flex min-h-0 flex-col gap-4 overflow-y-auto p-3', slotClasses().root, className())"
     >
       @for (section of sections(); track section.id; let si = $index) {
-        <div class="flex flex-col gap-1">
+        <div [attr.class]="cn('flex flex-col gap-1', slotClasses().section)">
           @if (sectionLabel(section)) {
             @if (collapsed()) {
               @if (si > 0) {
                 <span aria-hidden="true" class="mx-2 h-px bg-line"></span>
               }
             } @else {
-              <p [attr.id]="headingId(section.id)" class="m-0 px-3 pb-1 text-tiny font-semibold text-fg-tertiary">
+              <p
+                [attr.id]="headingId(section.id)"
+                [attr.class]="cn('m-0 px-3 pb-1 text-tiny font-semibold text-fg-tertiary', slotClasses().sectionLabel)"
+              >
                 {{ sectionLabel(section) }}
               </p>
             }
@@ -1451,7 +1668,7 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                         [attr.data-current]="groupHasCurrent(item) ? '' : null"
                         [attr.aria-current]="groupHasCurrent(item) ? 'true' : null"
                         (click)="expandRequest.emit()"
-                        [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0')"
+                        [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0', slotClasses().item)"
                       >
                         @if (item.icon) {
                           <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1466,7 +1683,7 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                       [attr.aria-expanded]="isGroupOpen(item.id)"
                       [attr.data-current]="groupHasCurrent(item) ? '' : null"
                       (click)="toggleGroup(item.id)"
-                      [attr.class]="SIDENAV_ROW"
+                      [attr.class]="cn(SIDENAV_ROW, slotClasses().item)"
                     >
                       @if (item.icon) {
                         <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1483,16 +1700,23 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                       />
                     </button>
                     @if (isGroupOpen(item.id)) {
-                      <ul class="m-0 ms-5.5 mt-0.5 flex list-none flex-col gap-0.5 border-s border-line p-0 ps-2">
+                      <ul
+                        [attr.class]="
+                          cn(
+                            'm-0 ms-5.5 mt-0.5 flex list-none flex-col gap-0.5 border-s border-line p-0 ps-2',
+                            slotClasses().group
+                          )
+                        "
+                      >
                         @for (child of item.children; track child.id) {
                           <li>
-                            @if (child.href) {
+                            @if (isLeafLink(child)) {
                               <a
-                                [attr.href]="child.href"
-                                [attr.aria-current]="resolvedActiveId() === child.id ? 'page' : null"
+                                [attr.href]="leafHref(child)"
+                                [attr.aria-current]="isLeafActive(child) ? 'page' : null"
                                 [attr.aria-disabled]="child.disabled ? 'true' : null"
                                 (click)="selectLeaf(child, $event)"
-                                [attr.class]="cn(SIDENAV_ROW, 'min-h-9 font-normal')"
+                                [attr.class]="cn(SIDENAV_ROW, 'min-h-9 font-normal', slotClasses().item)"
                               >
                                 <span class="min-w-0 flex-1 truncate">{{ child.label }}</span>
                                 @if (child.badge) {
@@ -1503,9 +1727,9 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                               <button
                                 type="button"
                                 [disabled]="child.disabled ?? false"
-                                [attr.aria-current]="resolvedActiveId() === child.id ? 'page' : null"
+                                [attr.aria-current]="isLeafActive(child) ? 'page' : null"
                                 (click)="selectLeaf(child)"
-                                [attr.class]="cn(SIDENAV_ROW, 'min-h-9 font-normal')"
+                                [attr.class]="cn(SIDENAV_ROW, 'min-h-9 font-normal', slotClasses().item)"
                               >
                                 <span class="min-w-0 flex-1 truncate">{{ child.label }}</span>
                                 @if (child.badge) {
@@ -1521,13 +1745,13 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                 } @else {
                   @if (collapsed()) {
                     <fast-tooltip [content]="item.label" placement="end">
-                      @if (item.href) {
+                      @if (isLeafLink(item)) {
                         <a
-                          [attr.href]="item.href"
-                          [attr.aria-current]="resolvedActiveId() === item.id ? 'page' : null"
+                          [attr.href]="leafHref(item)"
+                          [attr.aria-current]="isLeafActive(item) ? 'page' : null"
                           [attr.aria-disabled]="item.disabled ? 'true' : null"
                           (click)="selectLeaf(item, $event)"
-                          [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0')"
+                          [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0', slotClasses().item)"
                         >
                           @if (item.icon) {
                             <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1538,9 +1762,9 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                         <button
                           type="button"
                           [disabled]="item.disabled ?? false"
-                          [attr.aria-current]="resolvedActiveId() === item.id ? 'page' : null"
+                          [attr.aria-current]="isLeafActive(item) ? 'page' : null"
                           (click)="selectLeaf(item)"
-                          [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0')"
+                          [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0', slotClasses().item)"
                         >
                           @if (item.icon) {
                             <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1550,13 +1774,13 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                       }
                     </fast-tooltip>
                   } @else {
-                    @if (item.href) {
+                    @if (isLeafLink(item)) {
                       <a
-                        [attr.href]="item.href"
-                        [attr.aria-current]="resolvedActiveId() === item.id ? 'page' : null"
+                        [attr.href]="leafHref(item)"
+                        [attr.aria-current]="isLeafActive(item) ? 'page' : null"
                         [attr.aria-disabled]="item.disabled ? 'true' : null"
                         (click)="selectLeaf(item, $event)"
-                        [attr.class]="SIDENAV_ROW"
+                        [attr.class]="cn(SIDENAV_ROW, slotClasses().item)"
                       >
                         @if (item.icon) {
                           <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1570,9 +1794,9 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                       <button
                         type="button"
                         [disabled]="item.disabled ?? false"
-                        [attr.aria-current]="resolvedActiveId() === item.id ? 'page' : null"
+                        [attr.aria-current]="isLeafActive(item) ? 'page' : null"
                         (click)="selectLeaf(item)"
-                        [attr.class]="SIDENAV_ROW"
+                        [attr.class]="cn(SIDENAV_ROW, slotClasses().item)"
                       >
                         @if (item.icon) {
                           <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1594,6 +1818,7 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
   `,
 })
 export class FastSideNavComponent {
+  private readonly routerBridge = inject(FastRouterBridgeService);
   protected readonly cn = cn;
   protected readonly chevronDown = ChevronDown;
   protected readonly SIDENAV_ROW = SIDENAV_ROW;
@@ -1601,36 +1826,68 @@ export class FastSideNavComponent {
 
   readonly sections = input<readonly SideNavSection[]>([]);
   readonly activeId = model<string>("");
-  readonly current = input<string | undefined>(undefined);
-  readonly collapsed = input<boolean>(false);
+  readonly collapsed = input(false, { transform: booleanAttribute });
   readonly ariaLabel = input<string>("Sidebar navigation", { alias: "aria-label" });
+  /** Optional slot-level Tailwind class overrides (`root`, `section`, `sectionLabel`, `item`, `group`). */
+  readonly slotClasses = input<Partial<Record<"root" | "section" | "sectionLabel" | "item" | "group", string>>>({});
   readonly className = input<string>("");
 
   readonly itemSelect = output<SideNavLeaf>();
   readonly expandRequest = output<void>();
   readonly navigate = output<void>();
 
-  protected readonly resolvedActiveId = computed(() => this.current() ?? this.activeId());
   private readonly openGroups = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
     effect(() => {
-      const cur = this.resolvedActiveId();
-      if (!cur) return;
+      this.routerBridge.navigationTick();
+      const cur = this.activeId();
       const toOpen: string[] = [];
       for (const section of this.sections()) {
         for (const item of section.items) {
-          if (item.children?.some((c) => c.id === cur)) toOpen.push(item.id);
+          if (item.children?.some((c) => (cur && c.id === cur) || this.isLeafRouteActive(c))) {
+            toOpen.push(item.id);
+          }
         }
       }
       if (toOpen.length > 0) {
         this.openGroups.update((prev) => {
           const next = new Set(prev);
-          for (const id of toOpen) next.add(id);
-          return next;
+          let changed = false;
+          for (const id of toOpen) {
+            if (!next.has(id)) {
+              next.add(id);
+              changed = true;
+            }
+          }
+          return changed ? next : prev;
         });
       }
     });
+  }
+
+  protected isLeafLink(leaf: SideNavLeaf): boolean {
+    return Boolean(leaf.href) || leaf.routerLink !== undefined;
+  }
+
+  protected leafHref(leaf: SideNavLeaf): string | null {
+    return this.routerBridge.resolveHref(leaf.routerLink, leaf.href, {
+      queryParams: leaf.queryParams,
+      fragment: leaf.fragment,
+    });
+  }
+
+  protected isLeafRouteActive(leaf: SideNavLeaf): boolean {
+    return this.routerBridge.isActive(leaf.routerLink, leaf.routerLinkActiveOptions, {
+      queryParams: leaf.queryParams,
+      fragment: leaf.fragment,
+    });
+  }
+
+  protected isLeafActive(leaf: SideNavLeaf): boolean {
+    const cur = this.activeId();
+    if (cur && cur === leaf.id) return true;
+    return this.isLeafRouteActive(leaf);
   }
 
   protected headingId(sectionId: string): string {
@@ -1638,12 +1895,11 @@ export class FastSideNavComponent {
   }
 
   protected sectionLabel(section: SideNavSection): string | undefined {
-    return section.label ?? section.title;
+    return section.label;
   }
 
   protected groupHasCurrent(item: SideNavItem): boolean {
-    const cur = this.resolvedActiveId();
-    return Boolean(cur && (item.id === cur || item.children?.some((c) => c.id === cur)));
+    return this.isLeafActive(item) || Boolean(item.children?.some((c) => this.isLeafActive(c)));
   }
 
   protected isGroupOpen(id: string): boolean {
@@ -1659,10 +1915,16 @@ export class FastSideNavComponent {
     });
   }
 
-  protected selectLeaf(item: SideNavLeaf, event?: Event): void {
+  protected selectLeaf(item: SideNavLeaf, event?: MouseEvent): void {
     if (item.disabled) {
       event?.preventDefault();
       return;
+    }
+    if (event && item.routerLink !== undefined) {
+      this.routerBridge.handleClick(event, item.routerLink, {
+        queryParams: item.queryParams,
+        fragment: item.fragment,
+      });
     }
     this.activeId.set(item.id);
     item.onSelect?.();

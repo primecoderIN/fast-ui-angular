@@ -9,12 +9,14 @@ import {
   PLATFORM_ID,
   signal,
   type EnvironmentProviders,
+  type ProviderToken,
   type Signal,
 } from "@angular/core";
 import type { Locale } from "date-fns";
 import type { DateTimePickerLabels } from "../helpers/picker-labels";
 import { FAST_ICON_REGISTRY } from "../icons/icon-registry";
 import type { FastIconNode } from "../icons/icons";
+import { FAST_ROUTER, type FastRouterLike } from "./router-bridge";
 import type { Theme } from "../theme/create-theme";
 import { BRANDING_STYLE_ID, setStyleElement, THEME_STYLE_ID } from "../theme/style-element";
 import { brandingToCss, type TenantBranding } from "../theme/tenant-branding";
@@ -71,6 +73,8 @@ export interface FastUiConfig {
   defaults?: FastUiComponentDefaults | undefined;
   /** Optional named icon registry for `<fast-icon icon="...">` string lookups (tree-shakable opt-in). */
   icons?: Readonly<Record<string, FastIconNode>> | undefined;
+  /** Optional Angular `Router` token (e.g. `router: Router`) enabling SPA navigation on Fast UI link/nav components. */
+  router?: ProviderToken<FastRouterLike> | undefined;
 }
 
 export const FAST_UI_CONFIG = /* @__PURE__ */ new InjectionToken<FastUiConfig>("FAST_UI_CONFIG");
@@ -277,11 +281,12 @@ export class FastUiThemeService {
   }
 }
 
-/** Provides default Fast UI theme, direction, density, branding, locale, labels, icons, and CSP nonce at application bootstrap. */
+/** Provides default Fast UI theme, direction, density, branding, locale, labels, icons, router, and CSP nonce at application bootstrap. */
 export const provideFastUi = (config: FastUiConfig = {}): EnvironmentProviders =>
   makeEnvironmentProviders([
     { provide: FAST_UI_CONFIG, useValue: config },
     ...(config.icons ? [{ provide: FAST_ICON_REGISTRY, useValue: config.icons, multi: true }] : []),
+    ...(config.router ? [{ provide: FAST_ROUTER, useExisting: config.router }] : []),
   ]);
 
 /** Composable provider setting the default UI density (`"compact" | "comfortable" | "spacious"`). */

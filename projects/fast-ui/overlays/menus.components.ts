@@ -18,10 +18,17 @@ import {
   viewChild,
   type Signal,
   type WritableSignal,
+  booleanAttribute,
 } from "@angular/core";
-import { Check, ChevronRight } from "lucide";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
-import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
+import { ɵIconCheck as Check, ɵIconChevronRight as ChevronRight } from "@primecoderin/fast-ui-angular/core";
+import {
+  FastIconComponent,
+  FastRouterBridgeService,
+  type FastIconName,
+  type FastIconNode,
+  type FastRouterLink,
+  type FastRouterLinkActiveOptions,
+} from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
 import { focusSoon, moveFocusInList, restoreFocus } from "@primecoderin/fast-ui-angular/core";
@@ -207,16 +214,18 @@ export class FastMenuComponent implements FastMenuController {
 export class FastMenuItemComponent {
   private readonly menu = inject(FAST_MENU_CONTROLLER, { optional: true });
 
-  readonly disabled = input<boolean>(false);
-  readonly destructive = input<boolean>(false);
-  readonly tone = input<"default" | "danger">("default");
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly destructive = input(false, { transform: booleanAttribute });
+  readonly tone = input<"default" | "danger" | "destructive" | "error">("default");
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly shortcut = input<string | undefined>(undefined);
   readonly className = input<string>("");
 
   readonly selected = output<void>();
 
-  protected readonly isDanger = computed(() => this.destructive() || this.tone() === "danger");
+  protected readonly isDanger = computed(
+    () => this.destructive() || this.tone() === "danger" || this.tone() === "destructive" || this.tone() === "error",
+  );
   protected readonly isLarge = computed(() => this.menu?.size?.() === "large");
 
   protected readonly itemClass = computed(() =>
@@ -277,8 +286,8 @@ export class FastMenuCheckboxItemComponent {
   protected readonly checkIcon = Check;
 
   readonly checked = model<boolean>(false);
-  readonly closeOnClick = input<boolean>(false);
-  readonly disabled = input<boolean>(false);
+  readonly closeOnClick = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly isLarge = computed(() => this.menu?.size?.() === "large");
@@ -357,7 +366,7 @@ export class FastMenuRadioItemComponent {
   private readonly menu = inject(FAST_MENU_CONTROLLER, { optional: true });
 
   readonly value = input.required<string>();
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly isSelected = computed(() => this.group?.value() === this.value());
@@ -482,7 +491,7 @@ export class FastMenuSubmenuComponent {
 
   readonly label = input.required<string>();
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   constructor() {
@@ -547,7 +556,7 @@ export class FastMenuSubmenuComponent {
   }
 }
 
-/** Hyperlink item inside a menu (`<a>` with `role="menuitem"`). */
+/** Hyperlink item inside a menu (`<a>` with `role="menuitem"`), supporting native `[href]` or SPA `[routerLink]`. */
 @Component({
   selector: "fast-menu-link-item",
   imports: [FastIconComponent],
@@ -556,9 +565,10 @@ export class FastMenuSubmenuComponent {
   template: `
     <a
       role="menuitem"
-      [attr.href]="disabled() ? null : href()"
+      [attr.href]="disabled() ? null : resolvedHref()"
       [attr.target]="external() ? '_blank' : null"
       [attr.rel]="external() ? 'noopener noreferrer' : null"
+      [attr.aria-current]="isRouteActive() ? 'page' : null"
       [attr.aria-disabled]="disabled() ? 'true' : null"
       [attr.data-disabled]="disabled() ? '' : null"
       (click)="onClick($event)"
@@ -575,19 +585,42 @@ export class FastMenuLinkItemComponent {
   protected readonly cn = cn;
   protected readonly popup = popup;
   private readonly menu = inject(FAST_MENU_CONTROLLER, { optional: true });
+  private readonly routerBridge = inject(FastRouterBridgeService);
 
-  readonly href = input.required<string>();
-  readonly external = input<boolean>(false);
+  readonly href = input<string | undefined>(undefined);
+  readonly routerLink = input<FastRouterLink | null | undefined>(undefined);
+  readonly queryParams = input<Record<string, unknown> | null | undefined>(undefined);
+  readonly fragment = input<string | undefined>(undefined);
+  readonly routerLinkActiveOptions = input<FastRouterLinkActiveOptions | undefined>(undefined);
+  readonly external = input(false, { transform: booleanAttribute });
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
-  readonly disabled = input<boolean>(false);
+  readonly disabled = input(false, { transform: booleanAttribute });
   readonly className = input<string>("");
 
   protected readonly isLarge = computed(() => this.menu?.size?.() === "large");
+  protected readonly resolvedHref = computed(() =>
+    this.routerBridge.resolveHref(this.routerLink(), this.href(), {
+      queryParams: this.queryParams(),
+      fragment: this.fragment(),
+    }),
+  );
+  protected readonly isRouteActive = computed(() =>
+    this.routerBridge.isActive(this.routerLink(), this.routerLinkActiveOptions(), {
+      queryParams: this.queryParams(),
+      fragment: this.fragment(),
+    }),
+  );
 
   protected onClick(event: MouseEvent): void {
     if (this.disabled()) {
       event.preventDefault();
       return;
+    }
+    if (!this.external()) {
+      this.routerBridge.handleClick(event, this.routerLink(), {
+        queryParams: this.queryParams(),
+        fragment: this.fragment(),
+      });
     }
     this.menu?.close(true);
   }

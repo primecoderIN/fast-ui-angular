@@ -1,4 +1,12 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input, output } from "@angular/core";
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  Directive,
+  input,
+  output,
+} from "@angular/core";
 import { cva } from "class-variance-authority";
 import { FastIconComponent } from "../../icons/icon.component";
 import type { FastIconName, FastIconNode } from "../../icons/icons";
@@ -181,5 +189,48 @@ export class FastButtonComponent {
       return;
     }
     this.clicked.emit(event);
+  }
+}
+
+/**
+ * Attribute directive applying Fast UI button styling directly to native `<a fastButton>` or `<button fastButton>`
+ * elements so they compose cleanly with Angular's native `[routerLink]` and `routerLinkActive`.
+ */
+@Directive({
+  selector: "a[fastButton], button[fastButton]",
+  host: {
+    "[attr.class]": "hostClass()",
+    "[attr.data-variant]": "variant()",
+    "[attr.aria-disabled]": "disabled() ? 'true' : null",
+    "[attr.data-disabled]": "disabled() ? '' : null",
+    "(click)": "onClick($event)",
+  },
+})
+export class FastButtonDirective {
+  readonly variant = input<ButtonVariant>("primary");
+  readonly size = input<ButtonSize>("medium");
+  readonly iconOnly = input(false, { transform: booleanAttribute });
+  readonly fullWidth = input(false, { transform: booleanAttribute });
+  readonly disabled = input(false, { transform: booleanAttribute });
+  readonly className = input<string>("");
+
+  protected readonly hostClass = computed(() =>
+    cn(
+      buttonVariants({
+        variant: this.variant(),
+        size: this.size(),
+        iconOnly: this.variant() === "icon" || this.iconOnly(),
+        fullWidth: this.fullWidth(),
+      }),
+      "no-underline",
+      this.className(),
+    ),
+  );
+
+  protected onClick(event: Event): void {
+    if (this.disabled()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
   }
 }

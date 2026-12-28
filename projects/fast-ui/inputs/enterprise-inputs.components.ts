@@ -11,7 +11,12 @@ import {
   signal,
   viewChild,
 } from "@angular/core";
-import { Check, Circle, Eye, EyeOff } from "lucide";
+import {
+  ɵIconCheck as Check,
+  ɵIconCircle as Circle,
+  ɵIconEye as Eye,
+  ɵIconEyeOff as EyeOff,
+} from "@primecoderin/fast-ui-angular/core";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";

@@ -18,7 +18,7 @@ import {
   type Signal,
   type Type,
 } from "@angular/core";
-import { X } from "lucide";
+import { ɵIconX as X } from "@primecoderin/fast-ui-angular/core";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
@@ -102,7 +102,7 @@ export interface FastConfirmOptions {
   confirmLabel?: string | undefined;
   cancelLabel?: string | undefined;
   dismissLabel?: string | undefined;
-  tone?: "default" | "destructive" | undefined;
+  tone?: "default" | "destructive" | "danger" | "error" | undefined;
   disableClose?: boolean | undefined;
 }
 
@@ -276,7 +276,14 @@ class ProgrammaticDrawerShellComponent {
       }
       <div class="flex items-center justify-end gap-2 pt-1">
         <fast-button variant="secondary" (clicked)="ref.close(false)">{{ cancelText }}</fast-button>
-        <fast-button [variant]="options.tone === 'destructive' ? 'destructive' : 'primary'" (clicked)="ref.close(true)">
+        <fast-button
+          [variant]="
+            options.tone === 'destructive' || options.tone === 'danger' || options.tone === 'error'
+              ? 'destructive'
+              : 'primary'
+          "
+          (clicked)="ref.close(true)"
+        >
           {{ confirmText }}
         </fast-button>
       </div>

@@ -3,14 +3,23 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  Directive,
   ElementRef,
+  inject,
   input,
   model,
   output,
   signal,
   viewChild,
 } from "@angular/core";
-import { CircleCheck, Eye, EyeOff, Pencil, Search, X } from "lucide";
+import {
+  ɵIconCircleCheck as CircleCheck,
+  ɵIconEye as Eye,
+  ɵIconEyeOff as EyeOff,
+  ɵIconPencil as Pencil,
+  ɵIconSearch as Search,
+  ɵIconX as X,
+} from "@primecoderin/fast-ui-angular/core";
 import { applyMask, caretAfterSlots, countSlotsBefore, maskPlaceholder } from "./helpers/mask-engine";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
@@ -685,4 +694,51 @@ export class FastEditableTextComponent {
     this.editing.set(false);
     restoreFocus(this.displayBtn()?.nativeElement);
   }
+}
+
+/**
+ * Attribute directive applying Fast UI's design-token input styling directly to native
+ * `<input fastInput>` and `<textarea fastInput>` elements with zero wrapper DOM — ideal
+ * for Angular Signal Forms `[formField]`, Reactive Forms `formControlName`, or lightweight forms.
+ */
+@Directive({
+  selector: "input[fastInput], textarea[fastInput]",
+  host: {
+    "[attr.class]": "hostClass()",
+    "[attr.aria-invalid]": "invalid() ? 'true' : null",
+    "[attr.data-invalid]": "invalid() ? '' : null",
+    "[attr.data-success]": "success() && !invalid() ? '' : null",
+    "[attr.data-size]": "size()",
+  },
+})
+export class FastInputDirective {
+  private readonly elementRef = inject(ElementRef<HTMLInputElement | HTMLTextAreaElement>);
+  private readonly isTextArea = this.elementRef.nativeElement.tagName?.toLowerCase() === "textarea";
+
+  /** Visual height and typography scale (`small`, `medium`, `large`). */
+  readonly size = input<FieldSize>("medium");
+  /** Marks the native control invalid (`aria-invalid="true"` and error border/ring). */
+  readonly invalid = input(false, { transform: booleanAttribute });
+  /** Marks the native control valid with subtle success border/ring when not invalid. */
+  readonly success = input(false, { transform: booleanAttribute });
+  /** Extra utility classes merged last via `cn()`. */
+  readonly className = input<string>("");
+
+  protected readonly hostClass = computed(() =>
+    cn(
+      "box-border block w-full min-w-0 appearance-none border border-line bg-surface text-start font-normal text-fg outline-none",
+      "transition-[border-color,box-shadow] duration-150 ease-standard placeholder:text-fg-tertiary",
+      "focus:border-primary-active focus:ring-3 focus:ring-primary/12",
+      "read-only:bg-subtle disabled:cursor-not-allowed disabled:bg-subtle disabled:text-fg-secondary",
+      "data-success:border-success-solid data-success:ring-3 data-success:ring-success-solid/10 data-success:focus:border-success-solid data-success:focus:ring-success-solid/20",
+      "data-invalid:border-error-solid data-invalid:ring-3 data-invalid:ring-error-solid/8 data-invalid:focus:border-error-solid data-invalid:focus:ring-error-solid/20",
+      this.size() === "small"
+        ? "min-h-8 rounded-md px-3 text-caption"
+        : this.size() === "large"
+          ? "min-h-11.5 rounded-tile px-3 text-body-sm"
+          : "min-h-10.5 rounded-md px-3 text-body-sm",
+      this.isTextArea && "min-h-24 resize-y py-2",
+      this.className(),
+    ),
+  );
 }
