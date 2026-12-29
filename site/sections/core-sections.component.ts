@@ -488,7 +488,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
           description="Semantic tones, dismissible alerts, toast queue, and tag groups."
           [badges]="['fast-alert', 'fast-status-badge', 'fast-tag', 'fast-tag-group']"
         >
-          <fast-alert tone="success" title="Build passed" description="All 6 APF entry points compiled cleanly." />
+          <fast-alert tone="success" title="Build passed" description="All 17 APF entry points compiled cleanly." />
           <fast-alert
             tone="warning"
             title="Rate limit near"
@@ -508,6 +508,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
               >Success Toast</fast-button
             >
             <fast-button size="small" variant="secondary" (clicked)="fireToast('error')">Error Toast</fast-button>
+            <fast-button size="small" variant="outline" (clicked)="firePromiseToast()">Promise Toast</fast-button>
           </div>
         </site-demo-card>
 
@@ -594,7 +595,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
           <fast-result
             status="success"
             title="Migration verified"
-            description="Zero breaking tokens found across 184 components."
+            description="Zero breaking tokens found across 186 components."
           />
           <fast-notification-list
             [items]="notifications()"
@@ -800,6 +801,14 @@ export class SiteCoreSectionsComponent {
   protected fireToast(kind: "success" | "error"): void {
     if (kind === "success") this.toast.success("Tokens synchronized across all views.");
     else this.toast.error("Failed to reach staging endpoint.");
+  }
+
+  protected firePromiseToast(): void {
+    void this.toast.promise(new Promise<void>((resolve) => setTimeout(resolve, 750)), {
+      loading: "Deploying design tokens...",
+      success: "Deployment succeeded across all tenants.",
+      error: "Deployment failed.",
+    });
   }
 
   protected toggleOverlay(): void {

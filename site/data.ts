@@ -66,7 +66,7 @@ export interface PackageEntryRow {
 export const PACKAGE_ENTRIES: readonly PackageEntryRow[] = [
   {
     importPath: PACKAGE_NAME,
-    content: "Root barrel re-exporting all 9 domain entries (146 components, 8 directives, theming & 161 tokens)",
+    content: "Root barrel re-exporting all 9 domain entries (148 components, 8 directives, theming & 161 tokens)",
     peers: "@angular/cdk",
     sectionId: "buttons-actions",
     guideId: "guides-getting-started--docs",
@@ -341,6 +341,8 @@ export const COMPONENT_CATEGORIES: readonly CatalogCategory[] = [
       { name: "RichTextEditor", docsId: "patterns-richtexteditor--docs" },
       { name: "FormRichTextField", docsId: "patterns-form-fields-formrichtextfield--docs" },
       { name: "AiChat", docsId: "patterns-aichat--docs" },
+      { name: "PromptInput", docsId: "patterns-aichat--docs" },
+      { name: "PromptSuggestions", docsId: "patterns-aichat--docs" },
       { name: "EnterpriseAdmin", docsId: "patterns-enterpriseadmin--docs" },
       { name: "UtilityDirectives", docsId: "components-utilitydirectives--docs" },
       { name: "CodeSnippet", docsId: "components-codesnippet--docs" },
@@ -774,7 +776,8 @@ export const acmeTheme = createTheme({
 });
 
 // Bind [theme]="acmeTheme" (or [branding]="...") and optional CSP [nonce]
-// on <fast-design-system-provider> — updates live with zero rebuild.`;
+// on <fast-design-system-provider> — updates live with zero rebuild.
+// You can also scope any section with data-theme="dark" or data-theme="light".`;
 
 export const CODE_TAILWIND = `/* styles.css — for Angular apps that already run Tailwind CSS 4 */
 @import "tailwindcss";
@@ -784,9 +787,15 @@ export const CODE_TAILWIND = `/* styles.css — for Angular apps that already ru
 /* Scan the installed APF package so Tailwind includes its utilities once. */
 @source "../node_modules/@primecoderin/fast-ui-angular";`;
 
-export const CODE_MCP_CLAUDE = `claude mcp add fast-ui-angular -- npx -y @primecoderin/fast-ui-angular-mcp`;
+export const CODE_MCP_CLAUDE = `# One-command config writer (vscode | cursor | claude | codex | all):
+npx @primecoderin/fast-ui-angular-mcp init --client claude
 
-export const CODE_MCP_CURSOR = `{
+# Or via Claude Code CLI:
+claude mcp add fast-ui-angular -- npx -y @primecoderin/fast-ui-angular-mcp`;
+
+export const CODE_MCP_CURSOR = `// Run: npx @primecoderin/fast-ui-angular-mcp init --client cursor
+// Writes .cursor/mcp.json:
+{
   "mcpServers": {
     "fast-ui-angular": {
       "command": "npx",
@@ -795,7 +804,9 @@ export const CODE_MCP_CURSOR = `{
   }
 }`;
 
-export const CODE_MCP_VSCODE = `{
+export const CODE_MCP_VSCODE = `// Run: npx @primecoderin/fast-ui-angular-mcp init --client vscode
+// Writes .vscode/mcp.json:
+{
   "servers": {
     "fast-ui-angular": {
       "type": "stdio",
@@ -806,6 +817,7 @@ export const CODE_MCP_VSCODE = `{
 }`;
 
 export const CODE_LLMS_TXT = `# Included directly inside node_modules (zero network needed):
+node_modules/@primecoderin/fast-ui-angular/SKILL.md
 node_modules/@primecoderin/fast-ui-angular/llms.txt
 node_modules/@primecoderin/fast-ui-angular/llms-full.txt
 node_modules/@primecoderin/fast-ui-angular/docs/components.md`;

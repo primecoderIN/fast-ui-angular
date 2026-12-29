@@ -63,7 +63,7 @@ const SECTIONS: readonly SideNavSection[] = [
         slot="sidenav"
         aria-label="Main"
         [sections]="sections"
-        [current]="current()"
+        [activeId]="current()"
         [collapsed]="collapsed()"
         (itemSelect)="onSelect($event.id)"
         (expandRequest)="collapsed.set(false)"
@@ -73,7 +73,7 @@ const SECTIONS: readonly SideNavSection[] = [
         slot="sidenav-mobile"
         aria-label="Main"
         [sections]="sections"
-        [current]="current()"
+        [activeId]="current()"
         (itemSelect)="onSelect($event.id)"
       />
 

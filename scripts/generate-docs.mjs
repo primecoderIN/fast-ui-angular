@@ -44,7 +44,10 @@ const GUIDES = [
     "typescript",
     "Signal input/model types, strictTemplates, exactOptionalPropertyTypes, typed Reactive Forms and token types.",
   ],
-  ["forms", "Plain Signal fields in the main entry, and 28 Reactive Forms & ControlValueAccessor fields in /forms."],
+  [
+    "forms",
+    "Plain Signal fields (with Angular 22 Signal Forms [formField]) and 30 Reactive Forms & CVA fields in /forms and /pickers-forms.",
+  ],
   [
     "dates-files-data",
     "Calendar, date range, date and time pickers, file upload, tables, trees, timelines and carousel.",
@@ -66,12 +69,18 @@ const GUIDES = [
   ["testing", "Testing Angular apps with Playwright locators and Vitest + Angular TestBed."],
   ["accessibility", "What is built in, how Light/Dark/RTL WCAG AA is verified, and honest limits."],
   ["browser-support", "Supported browsers (Tailwind CSS 4 floor), Angular 19–22 peer support and FESM2022 output."],
-  ["architecture", "Repository structure, 6 APF entries, tree-shaking, build outputs and generated files."],
+  [
+    "architecture",
+    "Repository structure, 16 granular APF sub-entries + root barrel, per-entry CSS, tree-shaking, build outputs and generated files.",
+  ],
   [
     "faq",
     "Troubleshooting: missing styles, Tailwind tokens, SSR, zoneless, optional peer dependencies and tree-shaking.",
   ],
-  ["ai-assistants", "The offline MCP server (@primecoderin/fast-ui-angular-mcp), llms.txt and llms-full.txt."],
+  [
+    "ai-assistants",
+    "The offline MCP server (@primecoderin/fast-ui-angular-mcp), SKILL.md, llms.txt and llms-full.txt.",
+  ],
   ["releasing", "Semantic versioning rules and publish steps for maintainers."],
 ];
 

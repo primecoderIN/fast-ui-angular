@@ -24,7 +24,7 @@ import {
         <p
           class="m-0 text-fg-body"
           [fastHighlight]="query()"
-          fastHighlightText="Fast UI Angular ships 184 signal-first standalone components."
+          fastHighlightText="Fast UI Angular ships 186 signal-first standalone components."
         ></p>
       </div>
 

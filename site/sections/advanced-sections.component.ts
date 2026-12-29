@@ -178,8 +178,8 @@ interface MetricRow extends Record<string, unknown> {
     @if (sectionId() === "data-tables") {
       <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <site-demo-card
-          title="DataTable (Filter, Multi-Sort, Pinning, CSV & Declarative Columns) & Semantic Table"
-          description="Sortable, filterable, selectable, expandable DataTable with <fast-column> + semantic Table primitives."
+          title="DataTable (Filter, Multi-Sort, Column Chooser, Pinning, CSV) & Semantic Table"
+          description="Sortable, filterable, column-toggleable, selectable, expandable DataTable with <fast-column> + semantic Table primitives."
           [badges]="['fast-data-table', 'fast-column', 'fast-table']"
           className="lg:col-span-2"
         >
@@ -188,6 +188,7 @@ interface MetricRow extends Record<string, unknown> {
             [(sort)]="sort"
             filterable
             multiSort
+            columnToggleable
             exportable
             exportFilename="fast-ui-entries.csv"
             [selectable]="true"
@@ -212,7 +213,7 @@ interface MetricRow extends Record<string, unknown> {
             <tbody fastTableBody>
               <tr fastTableRow>
                 <td fastTableCell>Standalone Components</td>
-                <td fastTableCell align="end" [numeric]="true">184</td>
+                <td fastTableCell align="end" [numeric]="true">186</td>
               </tr>
               <tr fastTableRow>
                 <td fastTableCell>Signal Primitives</td>
@@ -266,7 +267,7 @@ interface MetricRow extends Record<string, unknown> {
           [badges]="['fast-stat-group', 'fast-description-list', 'fast-timeline']"
         >
           <fast-stat-group [columns]="2">
-            <fast-stat label="Components" value="184" delta="+18 in v1.1" trend="up" />
+            <fast-stat label="Components" value="186" delta="+2 in v1.3" trend="up" />
             <fast-stat label="Design Tokens" value="161" delta="WCAG AA" trend="flat" />
           </fast-stat-group>
           <fast-description-list [items]="descItems" [columns]="2" [divided]="true" />
@@ -344,12 +345,22 @@ interface MetricRow extends Record<string, unknown> {
 
           <fast-drawer
             [(open)]="drawerOpen"
-            title="Inspector Drawer"
-            description="Slide-over panel supporting logical RTL sides."
+            resizable
+            title="Resizable Inspector Drawer"
+            description="Drag the inner edge (or use Arrow keys on the handle) to resize; Escape stacks safely with Dialog."
           >
-            <p class="m-0 text-body-sm text-fg-body">
-              Use drawers for secondary detail forms without losing page scroll context.
-            </p>
+            <div class="flex flex-col gap-3">
+              <p class="m-0 text-body-sm text-fg-body">
+                Use drawers for secondary detail forms without losing page scroll context. Try opening a Dialog on top —
+                pressing Escape dismisses only the topmost layer via
+                <code class="font-mono">FastOverlayStackService</code>.
+              </p>
+              <div>
+                <fast-button variant="secondary" size="small" (clicked)="dialogOpen.set(true)">
+                  Open stacked Dialog
+                </fast-button>
+              </div>
+            </div>
           </fast-drawer>
 
           <fast-command-palette [(open)]="paletteOpen" [groups]="paletteGroups" />
@@ -466,7 +477,7 @@ interface MetricRow extends Record<string, unknown> {
           <fast-stepper [steps]="stepperSteps" [(activeStep)]="activeStep" [clickable]="true" />
           <fast-pagination
             [(page)]="page"
-            [totalItems]="184"
+            [totalItems]="186"
             [(pageSize)]="pageSize"
             [pageSizeOptions]="[10, 20, 50]"
           />
@@ -590,7 +601,7 @@ interface MetricRow extends Record<string, unknown> {
           [badges]="['DonutChart']"
           entry="/charts"
         >
-          <fast-donut-chart [data]="donutData" centerLabel="Total" centerValue="184" [showLegend]="true" />
+          <fast-donut-chart [data]="donutData" centerLabel="Total" centerValue="186" [showLegend]="true" />
         </site-demo-card>
         <site-demo-card
           title="GaugeChart"
@@ -718,8 +729,8 @@ export class SiteAdvancedSectionsComponent {
   ];
   protected readonly timelineEvents = [
     { id: "t1", title: "161 design tokens generated", timestamp: "Phase 0", tone: "success" as const },
-    { id: "t2", title: "184 standalone components built", timestamp: "v1.1.0", tone: "info" as const },
-    { id: "t3", title: "MCP v1.1 catalog & docs verified", timestamp: "Verified", tone: "reserved" as const },
+    { id: "t2", title: "186 standalone components built", timestamp: "v1.3", tone: "info" as const },
+    { id: "t3", title: "MCP catalog, SKILL.md & docs verified", timestamp: "Verified", tone: "reserved" as const },
   ];
   protected readonly listItems = [
     { id: "l1", title: "Tokens & Theming", description: "161 CSS variables", meta: "Core" },
@@ -732,7 +743,7 @@ export class SiteAdvancedSectionsComponent {
       id: "pkg",
       label: "projects/fast-ui",
       children: [
-        { id: "src", label: "src/ (146 components)" },
+        { id: "src", label: "domain entries (148 components)" },
         { id: "forms", label: "forms/ (30 components)" },
         { id: "signals", label: "signals/ (29 utilities)" },
       ],
@@ -782,7 +793,7 @@ export class SiteAdvancedSectionsComponent {
       id: "s1",
       targetSelector: "#pg-tour-dialog",
       title: "Welcome to fast-ui-angular",
-      description: "All 184 components use Signals and Angular CDK with real target spotlights.",
+      description: "All 186 components use Signals and Angular CDK with real target spotlights.",
     },
     {
       id: "s2",
@@ -848,7 +859,7 @@ export class SiteAdvancedSectionsComponent {
           id: "components",
           label: "Components",
           icon: Layers,
-          badge: "184",
+          badge: "186",
           children: [
             { id: "comp-inputs", label: "Inputs & Pickers" },
             { id: "comp-overlays", label: "Overlays & Menus" },
@@ -868,7 +879,7 @@ export class SiteAdvancedSectionsComponent {
     { key: "deployments", label: "Deployments" },
   ];
   protected readonly donutData = [
-    { label: "Main", value: 146 },
+    { label: "Domain", value: 148 },
     { label: "Forms", value: 30 },
     { label: "Charts", value: 6 },
     { label: "Editor", value: 2 },
@@ -878,7 +889,7 @@ export class SiteAdvancedSectionsComponent {
   protected readonly standaloneHtml = signal(
     "<h2>Angular + TipTap</h2><p>Edit this rich text with <strong>bold</strong>, <em>italic</em>, and lists.</p>",
   );
-  protected readonly editorControl = new FormControl("<p>Shipped 184 standalone Angular components.</p>", {
+  protected readonly editorControl = new FormControl("<p>Shipped 186 standalone Angular components.</p>", {
     nonNullable: true,
     validators: [Validators.required],
   });

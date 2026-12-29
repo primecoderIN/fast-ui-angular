@@ -16,7 +16,7 @@ Format (APF, FESM2022) entries (`.`, `./forms`, `./charts`, `./editor`, `./edito
 ```bash
 npm run format:check    # Prettier (with Tailwind CSS class sorting); `npm run format` writes
 npm run typecheck       # root, library, specs, playground site, MCP server
-npm run build           # tokens, fonts, ng-packagr (all 6 entries), styles.css, foundation.css, dist docs
+npm run build           # tokens, fonts, ng-packagr (all 17 entries), styles.css, foundation.css, dist docs
 npm run mcp:build       # regenerate mcp/catalog.json from source + docs, compile mcp/dist/
 npm run docs            # regenerate mcp/catalog.json, docs/components.md, llms.txt, llms-full.txt
 npm run test:unit       # Vitest Node tests (entries, helpers, theme, tree-shaking, docs, MCP, security, parity)

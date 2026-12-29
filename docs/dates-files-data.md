@@ -81,5 +81,5 @@ export class ScheduleFieldComponent {
 `FastDataTableComponent` (`@primecoderin/fast-ui-angular/data`) supports both client-side and server-side workflows:
 
 - **Server-side / lazy mode:** Add `lazy` and listen to `(stateChange)` (`DataTableState`: `{ sorts, filterQuery, columnFilters }`) to fetch sorted/filtered pages from an API without duplicating client-side sorting or filtering.
-- **Column visibility:** Bind `[(hiddenColumns)]="hidden"` (pairable with `localStorageSignal`) to hide columns from both rendering and `exportCsv()`.
+- **Column visibility & built-in chooser:** Add `columnToggleable` (with optional `[columnsLabel]`) to render a CDK-portaled **Columns** popover in the toolbar, or bind `[(hiddenColumns)]="hidden"` directly (pairable with `localStorageSignal`) to hide columns from both rendering and `exportCsv()`.
 - **Summary footers & expansion:** Pass `[footerTemplate]` to render a `<tfoot>` summary row and `expandable` + `[expandedTemplate]` for expandable detail panels.

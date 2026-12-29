@@ -5,6 +5,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 import {
   FastButtonComponent,
   FastDialogComponent,
+  FastDrawerComponent,
   FastSelectFieldComponent,
   FastTextFieldComponent,
   type FastIconNode,
@@ -138,12 +139,49 @@ class DialogSizesHostComponent {
   }
 }
 
+@Component({
+  selector: "sb-dialog-stacked-host",
+  imports: [FastButtonComponent, FastDialogComponent, FastDrawerComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <fast-button variant="secondary" (clicked)="drawerOpen.set(true)">Open Inspector Drawer</fast-button>
+    <fast-drawer [(open)]="drawerOpen" title="Inspector Drawer" resizable>
+      <div class="flex flex-col gap-3">
+        <p class="m-0 text-body-sm text-fg-secondary">
+          Open a stacked confirmation dialog from inside this drawer. Pressing Escape closes only the dialog first via
+          <code>FastOverlayStackService</code>.
+        </p>
+        <div>
+          <fast-button variant="primary" size="small" (clicked)="dialogOpen.set(true)">Open stacked Dialog</fast-button>
+        </div>
+      </div>
+    </fast-drawer>
+    <fast-dialog [(open)]="dialogOpen" size="narrow" title="Confirm change" closeLabel="Close">
+      <p class="m-0 text-body-sm text-fg-secondary">This dialog layers automatically above the underlying drawer.</p>
+      <div slot="actions" class="flex gap-2">
+        <fast-button variant="secondary" (clicked)="dialogOpen.set(false)">Cancel</fast-button>
+        <fast-button variant="primary" (clicked)="dialogOpen.set(false)">Confirm</fast-button>
+      </div>
+    </fast-dialog>
+  `,
+})
+class DialogStackedHostComponent {
+  protected readonly drawerOpen = signal(false);
+  protected readonly dialogOpen = signal(false);
+}
+
 const meta: Meta<FastDialogComponent> = {
   title: "Patterns/Dialog",
   component: FastDialogComponent,
   decorators: [
     moduleMetadata({
-      imports: [FastDialogComponent, DialogStoryHostComponent, DialogFormHostComponent, DialogSizesHostComponent],
+      imports: [
+        FastDialogComponent,
+        DialogStoryHostComponent,
+        DialogFormHostComponent,
+        DialogSizesHostComponent,
+        DialogStackedHostComponent,
+      ],
     }),
   ],
   args: {
@@ -292,4 +330,14 @@ export const AlertInteractions: Story = {
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   },
+};
+
+/**
+ * Nested overlays coordinated by `FastOverlayStackService`: opening a Dialog over a Drawer gives the Dialog a higher
+ * `z-index` and ensures Escape dismisses only the topmost layer first.
+ */
+export const StackedOverDrawer: Story = {
+  render: () => ({
+    template: `<sb-dialog-stacked-host />`,
+  }),
 };

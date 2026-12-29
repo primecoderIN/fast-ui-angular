@@ -1,26 +1,36 @@
 # Advanced components
 
-| For                                               | Use                                                                             |
-| ------------------------------------------------- | ------------------------------------------------------------------------------- |
-| A search over commands, opened from a shortcut    | `FastCommandPaletteComponent` (open via `injectHotkeys([["mod+k", ...]])`)      |
-| Panels with draggable, keyboard-operable dividers | `FastResizablePanelsComponent`                                                  |
-| Moving items between two lists                    | `FastTransferListComponent`                                                     |
-| Choosing through levels (country, region, city)   | `FastCascaderComponent`                                                         |
-| Hierarchical dropdown picker                      | `FastTreeSelectComponent`                                                       |
-| A text area that suggests people after "@"        | `FastMentionsInputComponent`                                                    |
-| A guided spotlight walk through the page          | `FastTourComponent` (spotlight ring + positioned step card)                     |
-| The page's main action in a corner                | `FastFloatingActionButtonComponent` (with `[actions]`, opens a speed-dial menu) |
-| A QR code for a link                              | `FastQrCodeComponent` (SVG, dark on white in every theme)                       |
-| Formatted text                                    | `FastRichTextEditorComponent`, from [its own entry](#rich-text)                 |
+| For                                               | Use                                                                                                                                                                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A search over commands, opened from a shortcut    | `FastCommandPaletteComponent` (open via `injectHotkeys([["mod+k", ...]])`)                                                                                                                                      |
+| Panels with draggable, keyboard-operable dividers | `FastResizablePanelsComponent`                                                                                                                                                                                  |
+| Moving items between two lists                    | `FastTransferListComponent`                                                                                                                                                                                     |
+| Choosing through levels (country, region, city)   | `FastCascaderComponent`                                                                                                                                                                                         |
+| Hierarchical dropdown picker                      | `FastTreeSelectComponent`                                                                                                                                                                                       |
+| A text area that suggests people after "@"        | `FastMentionsInputComponent`                                                                                                                                                                                    |
+| A guided spotlight walk through the page          | `FastTourComponent` (spotlight ring + positioned step card)                                                                                                                                                     |
+| The page's main action in a corner                | `FastFloatingActionButtonComponent` (with `[actions]`, opens a speed-dial menu)                                                                                                                                 |
+| A QR code for a link                              | `FastQrCodeComponent` (SVG, dark on white in every theme)                                                                                                                                                       |
+| AI chat thread, composer & reasoning traces       | `FastMessageBubbleComponent`, `FastMessageScrollerComponent`, `FastPromptInputComponent`, `FastPromptSuggestionsComponent`, `FastCodeBlockComponent`, `FastTraceComponent` (`@primecoderin/fast-ui-angular/ai`) |
+| Formatted text                                    | `FastRichTextEditorComponent`, from [its own entry](#rich-text)                                                                                                                                                 |
 
 `FastQrCodeComponent` always draws dark modules on a white background, because inverted QR codes fail on many
 scanners. It exposes `role="img"` named by `aria-label`; place the destination URL or code in readable text beside
 it too.
 
-## Programmatic dialogs, drawers and confirmations
+## Programmatic dialogs, drawers, overlay stacking, and async toasts
 
 In addition to declarative `<fast-dialog [(open)]>` and `<fast-drawer [(open)]>`, inject `FastDialogService`,
-`FastDrawerService` or `FastConfirmService` to open standalone components or alert confirmations imperatively:
+`FastDrawerService` or `FastConfirmService` to open standalone components or alert confirmations imperatively.
+
+- **Stacked overlays (`FastOverlayStackService`):** Opening a `<fast-dialog>` or `<fast-command-palette>` from inside
+  an open `<fast-drawer>` (or stacking multiple dialogs) automatically raises `z-index` for newer layers and ensures
+  pressing `Escape` dismisses **only** the topmost active overlay.
+- **Resizable drawers:** Add `resizable` (with optional `[minSize]`, `[maxSize]`, `[resizeLabel]`, and `(resized)`) on
+  `<fast-drawer>` to enable pointer and RTL-aware keyboard edge resizing (`Arrow` keys, `Home`, `End`).
+- **Async promise toasts:** Use `toast.promise(save(), { loading: "Saving…", success: "Saved", error: "Failed" })` on
+  `FastToastService` to show a persistent loading toast that transitions in-place on resolve or reject, with hover and
+  focus pause (`data-paused`).
 
 ```ts
 import { Component, inject } from "@angular/core";

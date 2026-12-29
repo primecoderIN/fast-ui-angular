@@ -207,10 +207,21 @@ const RELEASE_ROWS: readonly ReleaseRow[] = [
             <fast-button variant="primary" size="medium" [icon]="bellIcon" (clicked)="fireToast()">
               Trigger Toast
             </fast-button>
+            <fast-button variant="subtle" size="medium" (clicked)="firePromiseToast()"> Promise Toast </fast-button>
             <fast-button variant="secondary" size="medium" (clicked)="dialogOpen.set(true)"> Open Dialog </fast-button>
             <fast-button variant="outline" size="medium" (clicked)="openConfirmService()">
               Confirm Service
             </fast-button>
+          </div>
+          <div
+            [attr.data-theme]="themeMode() === 'dark' ? 'light' : 'dark'"
+            class="flex items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 py-2 text-fg"
+          >
+            <span class="text-caption font-medium text-fg-secondary">
+              Subtree
+              <code class="font-mono text-fg">data-theme="{{ themeMode() === "dark" ? "light" : "dark" }}"</code>
+            </span>
+            <fast-status-badge tone="info" size="small" label="Scoped surface" [dot]="true" />
           </div>
         </fast-card>
 
@@ -404,6 +415,18 @@ export class SiteMiniPlaygroundComponent {
     this.toast.success(`Saved "${slug}" with ${this.brand().label} branding (${this.densityNumber()}%).`, {
       tone: "brand",
     });
+  }
+
+  protected firePromiseToast(): void {
+    void this.toast.promise(
+      new Promise<string>((resolve) => setTimeout(() => resolve(this.brand().label), 700)),
+      {
+        loading: "Syncing tenant tokens...",
+        success: (name) => `${name} tokens synced across all views.`,
+        error: "Sync failed.",
+      },
+      { tone: "brand" },
+    );
   }
 
   protected readonly themeService = inject(FastUiThemeService);

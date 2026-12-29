@@ -216,3 +216,30 @@ export const SpaciousDensity: Story = {
     await waitFor(() => expect(document.documentElement.dataset["density"]).toBe("spacious"));
   },
 };
+
+/**
+ * Subtree `data-theme="dark"` and `data-theme="light"` scoping lets dark and light surfaces nest cleanly on the
+ * same page without affecting sibling sections.
+ */
+export const SubtreeScoping: Story = {
+  render: () => ({
+    template: `
+      <div class="grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2">
+        <div data-theme="light" class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 text-fg">
+          <div class="text-caption font-semibold text-fg-secondary">Scoped data-theme="light"</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <fast-button variant="primary" size="small">Light primary</fast-button>
+            <fast-tag tone="brand">Light surface</fast-tag>
+          </div>
+        </div>
+        <div data-theme="dark" class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 text-fg">
+          <div class="text-caption font-semibold text-fg-secondary">Scoped data-theme="dark"</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <fast-button variant="primary" size="small">Dark primary</fast-button>
+            <fast-tag tone="brand">Dark surface</fast-tag>
+          </div>
+        </div>
+      </div>
+    `,
+  }),
+};

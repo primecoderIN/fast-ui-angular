@@ -361,7 +361,7 @@ const FEATURES: readonly FeaturePillar[] = [
                       helperText="Forms, tables, overlays, SVG charts & editor"
                     />
                     <fast-stat
-                      value="15"
+                      value="16"
                       label="Granular APF entries"
                       helperText="Per-domain FESM2022 + per-entry CSS"
                     />
@@ -631,8 +631,9 @@ const FEATURES: readonly FeaturePillar[] = [
                     Built for Claude Code, Cursor, Copilot &amp; Windsurf
                   </h2>
                   <p class="m-0 text-body-lg text-fg-secondary">
-                    Keep coding assistants grounded in exact Angular selectors, inputs, signals, and tokens — generated
-                    straight from source so docs never drift.
+                    Keep coding assistants grounded in exact Angular selectors, inputs, signals, and tokens — with a
+                    packaged <code class="font-mono text-body-sm text-fg">SKILL.md</code> and one-command MCP setup
+                    generated straight from source so docs never drift.
                   </p>
                 </div>
 
@@ -770,8 +771,8 @@ const FEATURES: readonly FeaturePillar[] = [
                       <li class="flex items-start gap-2">
                         <fast-icon [icon]="xCircleIcon" className="mt-0.5 size-4 shrink-0 text-fg-tertiary" />
                         <span>
-                          <strong>Copy-paste source ownership</strong> — ships as a versioned 7-entry APF package rather
-                          than scaffolding component source into your repo.
+                          <strong>Copy-paste source ownership</strong> — ships as a versioned 16-sub-entry APF package
+                          rather than scaffolding component source into your repo.
                         </span>
                       </li>
                       <li class="flex items-start gap-2">

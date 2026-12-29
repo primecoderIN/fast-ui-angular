@@ -23,6 +23,7 @@ import {
       <fast-button variant="primary" (clicked)="toast.info('Your workspace branding is active.', { tone: 'brand' })">
         Brand
       </fast-button>
+      <fast-button variant="outline" (clicked)="triggerPromise()">Promise (async)</fast-button>
       <fast-button variant="subtle" (clicked)="triggerSync()">Same id (replaces)</fast-button>
     </div>
   `,
@@ -34,6 +35,14 @@ class ToastDemoComponent {
   constructor() {
     this.toast.clearAll();
     inject(DestroyRef).onDestroy(() => this.toast.clearAll());
+  }
+
+  protected triggerPromise(): void {
+    void this.toast.promise(new Promise<string>((resolve) => setTimeout(() => resolve("42 records"), 300)), {
+      loading: "Saving records...",
+      success: (summary) => `Saved ${summary}.`,
+      error: "Save failed.",
+    });
   }
 
   protected triggerSync(): void {
@@ -77,7 +86,7 @@ const meta: Meta<FastAppToasterComponent> = {
       description: {
         component: [
           "Raise a toast from any component via `inject(FastToastService)` (or `injectAppToast()` from `/signals`):",
-          "`toast.success(message)`, `error`, `warning`, `info`.",
+          "`toast.success(message)`, `error`, `warning`, `info`, `loading`, `update`, and `toast.promise(asyncTask, { loading, success, error })`.",
           "The toaster (`<fast-app-toaster>`) is hosted once by `FastDesignSystemProviderComponent`, which accepts",
           "localised titles, region name, and dismiss label via `[toastLabels]`.",
           "Toasts remain visible for 5 seconds with life bars pausing on hover or focus; at most 4 are shown at once.",
@@ -185,6 +194,19 @@ export const LimitInteractions: Story = {
     }
     const notifications = screen.getByRole("region", { name: "Notifications" });
     await waitFor(() => expect(shownToasts(notifications)).toHaveLength(4));
+  },
+};
+
+/**
+ * `toast.promise(...)` displays a persistent loading toast and transitions it in-place to success (or error) once
+ * the promise settles.
+ */
+export const PromiseLifecycle: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Promise (async)" }));
+    const notifications = screen.getByRole("region", { name: "Notifications" });
+    await waitFor(() => expect(within(notifications).getByRole("status")).toHaveTextContent("Saved 42 records."));
   },
 };
 

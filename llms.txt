@@ -25,7 +25,7 @@ These files are plain Markdown and ship inside the npm package (`node_modules/@p
 - [Styling and customization](docs/customization.md): Styling a component: theme, CSS variables, className + cn(), CVA variants, data-* states and composing.
 - [Icons](docs/icons.md): Lucide icons, FastIconComponent (<fast-icon>), FAST_ICONS, and flipping directional icons in RTL.
 - [TypeScript](docs/typescript.md): Signal input/model types, strictTemplates, exactOptionalPropertyTypes, typed Reactive Forms and token types.
-- [Forms](docs/forms.md): Plain Signal fields in the main entry, and 28 Reactive Forms & ControlValueAccessor fields in /forms.
+- [Forms](docs/forms.md): Plain Signal fields (with Angular 22 Signal Forms [formField]) and 30 Reactive Forms & CVA fields in /forms and /pickers-forms.
 - [Dates, files and data](docs/dates-files-data.md): Calendar, date range, date and time pickers, file upload, tables, trees, timelines and carousel.
 - [Charts](docs/charts.md): The /charts entry: 6 pure SVG accessible charts with zero extra chart peer dependencies.
 - [Advanced components](docs/advanced-components.md): Command palette, resizable panels, transfer list, cascader, tree select, mentions, tour, QR code and TipTap rich text editor.
@@ -35,9 +35,9 @@ These files are plain Markdown and ship inside the npm package (`node_modules/@p
 - [Testing with Playwright and Vitest](docs/testing.md): Testing Angular apps with Playwright locators and Vitest + Angular TestBed.
 - [Accessibility](docs/accessibility.md): What is built in, how Light/Dark/RTL WCAG AA is verified, and honest limits.
 - [Browser support](docs/browser-support.md): Supported browsers (Tailwind CSS 4 floor), Angular 19–22 peer support and FESM2022 output.
-- [Architecture](docs/architecture.md): Repository structure, 6 APF entries, tree-shaking, build outputs and generated files.
+- [Architecture](docs/architecture.md): Repository structure, 16 granular APF sub-entries + root barrel, per-entry CSS, tree-shaking, build outputs and generated files.
 - [Troubleshooting and FAQ](docs/faq.md): Troubleshooting: missing styles, Tailwind tokens, SSR, zoneless, optional peer dependencies and tree-shaking.
-- [AI coding assistants](docs/ai-assistants.md): The offline MCP server (@primecoderin/fast-ui-angular-mcp), llms.txt and llms-full.txt.
+- [AI coding assistants](docs/ai-assistants.md): The offline MCP server (@primecoderin/fast-ui-angular-mcp), SKILL.md, llms.txt and llms-full.txt.
 - [Releasing](docs/releasing.md): Semantic versioning rules and publish steps for maintainers.
 
 ## Reference
