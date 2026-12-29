@@ -10,7 +10,13 @@ import {
   PLATFORM_ID,
   viewChild,
 } from "@angular/core";
-import { ɵIconBell as Bell, ɵIconCheck as Check, ɵIconShield as Shield, ɵIconX as X } from "../icons/lucide-nodes";
+import {
+  ɵIconBell as Bell,
+  ɵIconCheck as Check,
+  ɵIconLoaderCircle as LoaderCircle,
+  ɵIconShield as Shield,
+  ɵIconX as X,
+} from "../icons/lucide-nodes";
 import { FastIconComponent } from "../icons/icon.component";
 import type { FastIconNode } from "../icons/icons";
 import { cn } from "../utils/cn";
@@ -29,6 +35,7 @@ const ICONS: Record<ToastIntent, FastIconNode> = {
   warning: Shield,
   error: X,
   info: Bell,
+  loading: LoaderCircle,
 };
 
 const TONES: Record<ToastIntent, { border: string; tile: string; bar: string }> = {
@@ -36,6 +43,7 @@ const TONES: Record<ToastIntent, { border: string; tile: string; bar: string }> 
   warning: { border: "border-warning-border", tile: "bg-warning-wash text-warning-text", bar: "bg-warning-solid" },
   error: { border: "border-error-border", tile: "bg-error-wash text-destructive", bar: "bg-error-solid" },
   info: { border: "border-info-border", tile: "bg-info-tint text-info-text", bar: "bg-info-solid" },
+  loading: { border: "border-info-border", tile: "bg-info-tint text-info-text", bar: "bg-info-solid" },
 };
 
 const BRAND_TONE = {
@@ -66,6 +74,8 @@ const BRAND_TONE = {
         <div
           [attr.role]="toast.priority === 'high' ? 'alert' : 'status'"
           [attr.aria-live]="toast.priority === 'high' ? 'assertive' : 'polite'"
+          [attr.data-intent]="toast.intent"
+          [attr.data-paused]="toast.paused ? '' : null"
           [attr.class]="toastClass(toast.intent, toast.tone)"
           (mouseenter)="toastService.pause(toast.id)"
           (mouseleave)="toastService.resume(toast.id)"
@@ -75,7 +85,13 @@ const BRAND_TONE = {
           (pointerup)="onSwipeEnd(toast.id, $event)"
         >
           <span [attr.class]="tileClass(toast.intent, toast.tone)">
-            <fast-icon [icon]="iconFor(toast.intent)" [strokeWidth]="2" className="size-4.25" />
+            <fast-icon
+              [icon]="iconFor(toast.intent)"
+              [strokeWidth]="2"
+              [className]="
+                toast.intent === 'loading' ? 'size-4.25 animate-spin motion-reduce:animate-none' : 'size-4.25'
+              "
+            />
           </span>
           <div class="flex min-w-0 flex-col gap-1 pt-px">
             <div class="m-0 text-body-sm font-semibold text-fg">{{ resolvedLabels().titles[toast.intent] }}</div>

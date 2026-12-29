@@ -159,9 +159,13 @@ let navUid = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div [attr.class]="cn('flex flex-col gap-3', slotClasses().root, className())">
+    <div
+      data-slot="root"
+      [attr.class]="cn('flex flex-col gap-3', globalSlots()?.root, slotClasses().root, className())"
+    >
       <div
         #tablistEl
+        data-slot="tablist"
         role="tablist"
         [attr.aria-label]="ariaLabel() ?? null"
         [attr.class]="
@@ -169,6 +173,7 @@ let navUid = 0;
             variant() === 'pills'
               ? 'inline-flex flex-wrap gap-1 rounded-md border border-line bg-subtle p-1'
               : 'flex flex-wrap gap-1 border-b border-line',
+            globalSlots()?.tablist,
             slotClasses().tablist
           )
         "
@@ -177,6 +182,7 @@ let navUid = 0;
         @for (item of resolvedItems(); track item.id; let i = $index) {
           <button
             type="button"
+            data-slot="tab"
             role="tab"
             [attr.id]="tabId(i)"
             [attr.data-tab-id]="item.id"
@@ -188,7 +194,7 @@ let navUid = 0;
             [attr.data-active]="activeId() === item.id ? '' : null"
             [attr.data-disabled]="item.disabled ? '' : null"
             (click)="select(item)"
-            [attr.class]="cn(tabClass(), slotClasses().tab)"
+            [attr.class]="cn(tabClass(), globalSlots()?.tab, slotClasses().tab)"
           >
             @if (item.icon) {
               <fast-icon [icon]="item.icon" className="size-3.5 shrink-0" />
@@ -203,6 +209,7 @@ let navUid = 0;
         }
       </div>
       <div
+        data-slot="panel"
         role="tabpanel"
         tabindex="0"
         [attr.id]="panelId"
@@ -210,6 +217,7 @@ let navUid = 0;
         [attr.class]="
           cn(
             'text-body-sm text-fg-body outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset',
+            globalSlots()?.panel,
             slotClasses().panel,
             panelClassName()
           )
@@ -232,6 +240,7 @@ export class FastTabsComponent {
   protected readonly panelId = `fast-tabs-panel-${this.uid}`;
   private readonly tablistEl = viewChild<ElementRef<HTMLDivElement>>("tablistEl");
   private readonly projectedTabs = contentChildren(FastTabComponent);
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.tabs);
 
   readonly items = input<readonly TabItem[]>([]);
   readonly value = model<string>("");
@@ -392,15 +401,20 @@ export class FastBreadcrumbsComponent {
   template: `
     @if (showBar()) {
       <div
+        data-slot="root"
         [attr.class]="
           cn(
             'flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface px-4 py-3 text-tiny text-fg-secondary',
+            globalSlots()?.root,
             slotClasses().root,
             className()
           )
         "
       >
-        <div [attr.class]="cn('flex items-center gap-2', slotClasses().summary)">
+        <div
+          data-slot="summary"
+          [attr.class]="cn('flex items-center gap-2', globalSlots()?.summary, slotClasses().summary)"
+        >
           @if (pageSizeOptions() && pageSizeOptions()!.length > 0) {
             <button
               #pageSizeBtn
@@ -471,7 +485,11 @@ export class FastBreadcrumbsComponent {
           }
           <span aria-live="polite">{{ summaryText() }}</span>
         </div>
-        <nav [attr.aria-label]="labels().navigation" [attr.class]="cn('flex items-center gap-1', slotClasses().nav)">
+        <nav
+          data-slot="nav"
+          [attr.aria-label]="labels().navigation"
+          [attr.class]="cn('flex items-center gap-1', globalSlots()?.nav, slotClasses().nav)"
+        >
           <button
             type="button"
             [attr.aria-disabled]="isFirst() ? 'true' : null"
@@ -487,6 +505,7 @@ export class FastBreadcrumbsComponent {
             } @else {
               <button
                 type="button"
+                data-slot="page-button"
                 [attr.aria-label]="pageAriaLabel(entry.page)"
                 [attr.aria-current]="currentPage() === entry.page ? 'page' : null"
                 [attr.data-active]="currentPage() === entry.page ? '' : null"
@@ -494,6 +513,7 @@ export class FastBreadcrumbsComponent {
                 [attr.class]="
                   cn(
                     'inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-active:bg-primary data-active:text-on-primary data-active:hover:bg-primary',
+                    globalSlots()?.pageButton,
                     slotClasses().pageButton
                   )
                 "
@@ -515,8 +535,18 @@ export class FastBreadcrumbsComponent {
       </div>
     } @else {
       <nav
+        data-slot="root"
         [attr.aria-label]="labels().navigation"
-        [attr.class]="cn('inline-flex items-center gap-1', slotClasses().root, slotClasses().nav, className())"
+        [attr.class]="
+          cn(
+            'inline-flex items-center gap-1',
+            globalSlots()?.root,
+            globalSlots()?.nav,
+            slotClasses().root,
+            slotClasses().nav,
+            className()
+          )
+        "
       >
         <button
           type="button"
@@ -537,6 +567,7 @@ export class FastBreadcrumbsComponent {
           } @else {
             <button
               type="button"
+              data-slot="page-button"
               [attr.aria-label]="pageAriaLabel(entry.page)"
               [attr.aria-current]="currentPage() === entry.page ? 'page' : null"
               [attr.data-active]="currentPage() === entry.page ? '' : null"
@@ -544,6 +575,7 @@ export class FastBreadcrumbsComponent {
               [attr.class]="
                 cn(
                   'inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent px-1 text-tiny font-semibold text-fg-secondary tabular-nums transition-colors duration-150 ease-standard hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none data-active:bg-primary data-active:text-on-primary data-active:hover:bg-primary',
+                  globalSlots()?.pageButton,
                   slotClasses().pageButton
                 )
               "
@@ -566,6 +598,7 @@ export class FastBreadcrumbsComponent {
   `,
 })
 export class FastPaginationComponent {
+  private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly chevronDown = ChevronDown;
@@ -575,6 +608,7 @@ export class FastPaginationComponent {
   protected readonly pageSizePositions = placementPositions("bottom-start", 4);
   protected readonly pageSizeListboxId = `fast-pag-size-${++navUid}`;
   protected readonly pageSizeMenuOpen = signal(false);
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.pagination);
 
   private readonly pageSizeBtn = viewChild<ElementRef<HTMLButtonElement>>("pageSizeBtn");
   private readonly pageSizeListbox = viewChild<ElementRef<HTMLDivElement>>("pageSizeListbox");
@@ -1633,11 +1667,17 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
   host: { class: "contents" },
   template: `
     <nav
+      data-slot="root"
       [attr.aria-label]="ariaLabel()"
-      [attr.class]="cn('flex min-h-0 flex-col gap-4 overflow-y-auto p-3', slotClasses().root, className())"
+      [attr.class]="
+        cn('flex min-h-0 flex-col gap-4 overflow-y-auto p-3', globalSlots()?.root, slotClasses().root, className())
+      "
     >
       @for (section of sections(); track section.id; let si = $index) {
-        <div [attr.class]="cn('flex flex-col gap-1', slotClasses().section)">
+        <div
+          data-slot="section"
+          [attr.class]="cn('flex flex-col gap-1', globalSlots()?.section, slotClasses().section)"
+        >
           @if (sectionLabel(section)) {
             @if (collapsed()) {
               @if (si > 0) {
@@ -1645,8 +1685,15 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
               }
             } @else {
               <p
+                data-slot="section-label"
                 [attr.id]="headingId(section.id)"
-                [attr.class]="cn('m-0 px-3 pb-1 text-tiny font-semibold text-fg-tertiary', slotClasses().sectionLabel)"
+                [attr.class]="
+                  cn(
+                    'm-0 px-3 pb-1 text-tiny font-semibold text-fg-tertiary',
+                    globalSlots()?.sectionLabel,
+                    slotClasses().sectionLabel
+                  )
+                "
               >
                 {{ sectionLabel(section) }}
               </p>
@@ -1664,11 +1711,12 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                     <fast-tooltip [content]="item.label" placement="end">
                       <button
                         type="button"
+                        data-slot="item"
                         [disabled]="item.disabled ?? false"
                         [attr.data-current]="groupHasCurrent(item) ? '' : null"
                         [attr.aria-current]="groupHasCurrent(item) ? 'true' : null"
                         (click)="expandRequest.emit()"
-                        [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0', slotClasses().item)"
+                        [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0', globalSlots()?.item, slotClasses().item)"
                       >
                         @if (item.icon) {
                           <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1679,11 +1727,12 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                   } @else {
                     <button
                       type="button"
+                      data-slot="item"
                       [disabled]="item.disabled ?? false"
                       [attr.aria-expanded]="isGroupOpen(item.id)"
                       [attr.data-current]="groupHasCurrent(item) ? '' : null"
                       (click)="toggleGroup(item.id)"
-                      [attr.class]="cn(SIDENAV_ROW, slotClasses().item)"
+                      [attr.class]="cn(SIDENAV_ROW, globalSlots()?.item, slotClasses().item)"
                     >
                       @if (item.icon) {
                         <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1701,9 +1750,11 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                     </button>
                     @if (isGroupOpen(item.id)) {
                       <ul
+                        data-slot="group"
                         [attr.class]="
                           cn(
                             'm-0 ms-5.5 mt-0.5 flex list-none flex-col gap-0.5 border-s border-line p-0 ps-2',
+                            globalSlots()?.group,
                             slotClasses().group
                           )
                         "
@@ -1712,11 +1763,14 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                           <li>
                             @if (isLeafLink(child)) {
                               <a
+                                data-slot="item"
                                 [attr.href]="leafHref(child)"
                                 [attr.aria-current]="isLeafActive(child) ? 'page' : null"
                                 [attr.aria-disabled]="child.disabled ? 'true' : null"
                                 (click)="selectLeaf(child, $event)"
-                                [attr.class]="cn(SIDENAV_ROW, 'min-h-9 font-normal', slotClasses().item)"
+                                [attr.class]="
+                                  cn(SIDENAV_ROW, 'min-h-9 font-normal', globalSlots()?.item, slotClasses().item)
+                                "
                               >
                                 <span class="min-w-0 flex-1 truncate">{{ child.label }}</span>
                                 @if (child.badge) {
@@ -1726,10 +1780,13 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                             } @else {
                               <button
                                 type="button"
+                                data-slot="item"
                                 [disabled]="child.disabled ?? false"
                                 [attr.aria-current]="isLeafActive(child) ? 'page' : null"
                                 (click)="selectLeaf(child)"
-                                [attr.class]="cn(SIDENAV_ROW, 'min-h-9 font-normal', slotClasses().item)"
+                                [attr.class]="
+                                  cn(SIDENAV_ROW, 'min-h-9 font-normal', globalSlots()?.item, slotClasses().item)
+                                "
                               >
                                 <span class="min-w-0 flex-1 truncate">{{ child.label }}</span>
                                 @if (child.badge) {
@@ -1747,11 +1804,12 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                     <fast-tooltip [content]="item.label" placement="end">
                       @if (isLeafLink(item)) {
                         <a
+                          data-slot="item"
                           [attr.href]="leafHref(item)"
                           [attr.aria-current]="isLeafActive(item) ? 'page' : null"
                           [attr.aria-disabled]="item.disabled ? 'true' : null"
                           (click)="selectLeaf(item, $event)"
-                          [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0', slotClasses().item)"
+                          [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0', globalSlots()?.item, slotClasses().item)"
                         >
                           @if (item.icon) {
                             <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1761,10 +1819,11 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                       } @else {
                         <button
                           type="button"
+                          data-slot="item"
                           [disabled]="item.disabled ?? false"
                           [attr.aria-current]="isLeafActive(item) ? 'page' : null"
                           (click)="selectLeaf(item)"
-                          [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0', slotClasses().item)"
+                          [attr.class]="cn(SIDENAV_ROW, 'justify-center px-0', globalSlots()?.item, slotClasses().item)"
                         >
                           @if (item.icon) {
                             <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1776,11 +1835,12 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                   } @else {
                     @if (isLeafLink(item)) {
                       <a
+                        data-slot="item"
                         [attr.href]="leafHref(item)"
                         [attr.aria-current]="isLeafActive(item) ? 'page' : null"
                         [attr.aria-disabled]="item.disabled ? 'true' : null"
                         (click)="selectLeaf(item, $event)"
-                        [attr.class]="cn(SIDENAV_ROW, slotClasses().item)"
+                        [attr.class]="cn(SIDENAV_ROW, globalSlots()?.item, slotClasses().item)"
                       >
                         @if (item.icon) {
                           <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1793,10 +1853,11 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
                     } @else {
                       <button
                         type="button"
+                        data-slot="item"
                         [disabled]="item.disabled ?? false"
                         [attr.aria-current]="isLeafActive(item) ? 'page' : null"
                         (click)="selectLeaf(item)"
-                        [attr.class]="cn(SIDENAV_ROW, slotClasses().item)"
+                        [attr.class]="cn(SIDENAV_ROW, globalSlots()?.item, slotClasses().item)"
                       >
                         @if (item.icon) {
                           <fast-icon [icon]="item.icon" className="size-4.5 shrink-0" />
@@ -1818,11 +1879,13 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
   `,
 })
 export class FastSideNavComponent {
+  private readonly theme = inject(FastUiThemeService);
   private readonly routerBridge = inject(FastRouterBridgeService);
   protected readonly cn = cn;
   protected readonly chevronDown = ChevronDown;
   protected readonly SIDENAV_ROW = SIDENAV_ROW;
   private readonly uid = ++navUid;
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.sideNav);
 
   readonly sections = input<readonly SideNavSection[]>([]);
   readonly activeId = model<string>("");

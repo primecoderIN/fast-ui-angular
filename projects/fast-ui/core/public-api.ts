@@ -16,6 +16,7 @@ export {
   type FastUiComponentDefaults,
   type FastUiConfig,
   type FastUiGlobalLabels,
+  type FastUiSlotClassDefaults,
 } from "./provider/design-system.service";
 export {
   FAST_ROUTER,
@@ -38,6 +39,8 @@ export {
   type ToastLabels,
   type ToastLabelsInput,
   type ToastOptions,
+  type ToastPromiseMessages,
+  type ToastUpdatePatch,
 } from "./provider/toast.service";
 
 export {
@@ -80,7 +83,12 @@ export {
   fieldRoot,
 } from "./utils/field-styles";
 export type { FieldOrientation, FieldSize } from "./utils/field-types";
-export { toErrorText } from "./utils/error-message";
+export {
+  firstSignalFormError,
+  toErrorText,
+  type SignalFormDisabledReason,
+  type SignalFormValidationError,
+} from "./utils/error-message";
 export type { TextDirection, ThemeMode, ThemePreference, UiDensity } from "./types/direction";
 export type { ToneName } from "./types/tone";
 

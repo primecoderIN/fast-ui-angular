@@ -11,7 +11,7 @@ import { cn } from "../../utils/cn";
   host: { class: "contents" },
   template: `
     @if (message()) {
-      <div [attr.id]="id() ?? null" role="alert" [attr.class]="errorClass()">
+      <div data-slot="error" [attr.id]="id() ?? null" role="alert" [attr.class]="errorClass()">
         <fast-icon [icon]="alertIcon" className="mt-0.5 size-3.5 shrink-0 text-error-solid" />
         <span class="min-w-0">{{ message() }}</span>
         @if (retryLabel()) {

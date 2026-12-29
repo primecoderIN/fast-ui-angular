@@ -1,10 +1,11 @@
 /*
  * 161 design tokens identical to @primecoderin/fast-ui-react:
- * light mode (:root), dark mode (:root[data-theme="dark"]), RTL (:root[dir="rtl"]),
- * and runtime tenant branding derivation.
+ * light mode (:root, [data-theme="light"]), dark mode (:root[data-theme="dark"], [data-theme="dark"]),
+ * subtree light/dark nesting, RTL (:root[dir="rtl"], [dir="rtl"]), and runtime tenant branding derivation.
  */
 
-:root {
+:root,
+[data-theme="light"] {
   color-scheme: light;
 
   /* ---------- Primary: teal ---------- */
@@ -203,11 +204,13 @@
   --fast-text-figure-font-weight: 700;
 }
 
-:root[dir="rtl"] {
+:root[dir="rtl"],
+[dir="rtl"] {
   --fast-font-family: Arial, sans-serif;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+[data-theme="dark"] {
   color-scheme: dark;
 
   --fast-primary-hover: #1ad0cc;

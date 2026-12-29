@@ -57,8 +57,8 @@ const isValidBranding = (branding: TenantBranding): boolean =>
 export const brandingToCss = (branding: TenantBranding): string | null =>
   isValidBranding(branding)
     ? [
-        cssRule(":root:root", lightShades(branding)),
-        cssRule(':root:root[data-theme="dark"]', darkShades(branding)),
+        cssRule(':root:root, [data-theme="light"]', lightShades(branding)),
+        cssRule(':root:root[data-theme="dark"], [data-theme="dark"]', darkShades(branding)),
       ].join("\n")
     : null;
 

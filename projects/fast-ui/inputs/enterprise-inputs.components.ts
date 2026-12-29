@@ -19,7 +19,12 @@ import {
 } from "@primecoderin/fast-ui-angular/core";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
-import { cn } from "@primecoderin/fast-ui-angular/core";
+import {
+  cn,
+  firstSignalFormError,
+  type SignalFormDisabledReason,
+  type SignalFormValidationError,
+} from "@primecoderin/fast-ui-angular/core";
 import { fieldControl, fieldInput } from "@primecoderin/fast-ui-angular/core";
 import type { FieldOrientation, FieldSize } from "@primecoderin/fast-ui-angular/core";
 import { FastButtonComponent } from "@primecoderin/fast-ui-angular/core";
@@ -107,17 +112,21 @@ const STRENGTH_TEXT_TONE: Record<Exclude<PasswordStrengthLevel, "empty">, string
       [label]="label()"
       [hideLabel]="hideLabel()"
       [hint]="hint()"
-      [errorMessage]="errorMessage()"
+      [errorMessage]="resolvedError()"
+      [errors]="errors()"
       [successMessage]="successMessage()"
       [invalid]="isInvalid()"
       [required]="required()"
       [disabled]="disabled()"
+      [hidden]="hidden()"
+      [touched]="touched()"
+      [dirty]="dirty()"
       [size]="size()"
       [orientation]="orientation()"
       [controlId]="controlId"
       [hintId]="hint() ? hintId : undefined"
-      [errorId]="errorMessage() ? errorId : undefined"
-      [successId]="!errorMessage() && successMessage() ? successId : undefined"
+      [errorId]="resolvedError() ? errorId : undefined"
+      [successId]="!resolvedError() && successMessage() ? successId : undefined"
       [className]="className()"
     >
       <div
@@ -236,6 +245,14 @@ export class FastPasswordFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
@@ -243,20 +260,23 @@ export class FastPasswordFieldComponent {
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
   protected readonly strength = computed(() => evaluatePasswordStrength(this.value(), this.rules()));
 
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     else if (this.successMessage()) ids.push(this.successId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
 
-  focus(): void {
-    this.inputEl()?.nativeElement.focus();
+  focus(options?: FocusOptions): void {
+    this.inputEl()?.nativeElement.focus(options);
   }
 
   protected barTone(level: PasswordStrengthLevel): string {
@@ -295,17 +315,21 @@ export class FastPasswordFieldComponent {
       [label]="label()"
       [hideLabel]="hideLabel()"
       [hint]="hint()"
-      [errorMessage]="errorMessage()"
+      [errorMessage]="resolvedError()"
+      [errors]="errors()"
       [successMessage]="successMessage()"
       [invalid]="isInvalid()"
       [required]="required()"
       [disabled]="disabled()"
+      [hidden]="hidden()"
+      [touched]="touched()"
+      [dirty]="dirty()"
       [size]="size()"
       [orientation]="orientation()"
       [controlId]="controlId"
       [hintId]="hint() ? hintId : undefined"
-      [errorId]="errorMessage() ? errorId : undefined"
-      [successId]="!errorMessage() && successMessage() ? successId : undefined"
+      [errorId]="resolvedError() ? errorId : undefined"
+      [successId]="!resolvedError() && successMessage() ? successId : undefined"
       [className]="className()"
     >
       <div
@@ -376,6 +400,14 @@ export class FastCurrencyFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
@@ -384,7 +416,10 @@ export class FastCurrencyFieldComponent {
   readonly touch = output<void>();
 
   protected readonly resolvedLocale = computed(() => this.locale() ?? this.theme.intlLocale() ?? "en-US");
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
 
   protected readonly currencySymbol = computed(() => {
@@ -417,14 +452,14 @@ export class FastCurrencyFieldComponent {
 
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     else if (this.successMessage()) ids.push(this.successId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
 
-  focus(): void {
-    this.inputEl()?.nativeElement.focus();
+  focus(options?: FocusOptions): void {
+    this.inputEl()?.nativeElement.focus(options);
   }
 
   protected onFocus(): void {

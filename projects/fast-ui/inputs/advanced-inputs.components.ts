@@ -27,7 +27,7 @@ import { formatFileSize } from "./helpers/file-size";
 import { applyMention, findMention, type ActiveMention } from "./helpers/mention-text";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
-import { cn } from "@primecoderin/fast-ui-angular/core";
+import { cn, type SignalFormDisabledReason, type SignalFormValidationError } from "@primecoderin/fast-ui-angular/core";
 import {
   fieldChip,
   fieldChipRemove,
@@ -111,6 +111,7 @@ let advUid = 0;
   template: `
     <div #boxEl cdkOverlayOrigin #origin="cdkOverlayOrigin" class="contents">
       <div
+        data-slot="trigger"
         [attr.data-invalid]="invalid() ? '' : null"
         [attr.data-disabled]="disabled() ? '' : null"
         [attr.data-popup-open]="isOpen() ? '' : null"
@@ -118,6 +119,7 @@ let advUid = 0;
           cn(
             fieldControl({ size: size() }),
             'data-popup-open:border-primary-active',
+            globalSlots()?.trigger,
             slotClasses().trigger,
             className()
           )
@@ -175,10 +177,11 @@ let advUid = 0;
       >
         <div
           #popupEl
+          data-slot="popup"
           role="listbox"
           [attr.id]="listboxId"
           [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Options'"
-          [attr.class]="cn(popup.popup, 'w-full', slotClasses().popup)"
+          [attr.class]="cn(popup.popup, 'w-full', globalSlots()?.popup, slotClasses().popup)"
         >
           @if (filtered().length === 0) {
             <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ emptyText() }}</div>
@@ -186,6 +189,7 @@ let advUid = 0;
             @for (opt of filtered(); track opt.value; let i = $index) {
               <button
                 type="button"
+                data-slot="option"
                 role="option"
                 tabindex="-1"
                 [attr.id]="optId(i)"
@@ -196,7 +200,7 @@ let advUid = 0;
                 (mousedown)="$event.preventDefault()"
                 (mouseenter)="!opt.disabled && highlighted.set(i)"
                 (click)="pick(opt)"
-                [attr.class]="cn(popup.item, 'w-full text-start', slotClasses().option)"
+                [attr.class]="cn(popup.item, 'w-full text-start', globalSlots()?.option, slotClasses().option)"
               >
                 <span [attr.class]="popup.indicator">
                   @if (value() === opt.value) {
@@ -222,6 +226,7 @@ let advUid = 0;
   `,
 })
 export class FastComboboxComponent {
+  private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly fieldControl = fieldControl;
@@ -230,6 +235,7 @@ export class FastComboboxComponent {
   protected readonly checkIcon = Check;
   protected readonly positions = DROPDOWN_POSITIONS;
   protected readonly listboxId = `fast-cb-lb-${++advUid}`;
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.combobox);
 
   private readonly boxEl = viewChild<ElementRef<HTMLDivElement>>("boxEl");
   private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
@@ -260,6 +266,16 @@ export class FastComboboxComponent {
   readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
@@ -492,6 +508,16 @@ export class FastAutocompleteComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
@@ -577,9 +603,12 @@ export class FastAutocompleteComponent {
     <div cdkOverlayOrigin #origin="cdkOverlayOrigin" class="contents">
       <div
         #boxEl
+        data-slot="trigger"
         [attr.data-invalid]="invalid() ? '' : null"
         [attr.data-disabled]="disabled() ? '' : null"
-        [attr.class]="cn(fieldControl({ size: size() }), fieldChipsBox, slotClasses().trigger, className())"
+        [attr.class]="
+          cn(fieldControl({ size: size() }), fieldChipsBox, globalSlots()?.trigger, slotClasses().trigger, className())
+        "
         (click)="focusInput()"
       >
         @for (val of value(); track val) {
@@ -634,11 +663,12 @@ export class FastAutocompleteComponent {
       >
         <div
           #popupEl
+          data-slot="popup"
           role="listbox"
           aria-multiselectable="true"
           [attr.id]="listboxId"
           [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Options'"
-          [attr.class]="cn(popup.popup, 'w-full', slotClasses().popup)"
+          [attr.class]="cn(popup.popup, 'w-full', globalSlots()?.popup, slotClasses().popup)"
         >
           @if (filtered().length === 0) {
             <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ labels().empty }}</div>
@@ -646,6 +676,7 @@ export class FastAutocompleteComponent {
             @for (opt of filtered(); track opt.value; let i = $index) {
               <button
                 type="button"
+                data-slot="option"
                 role="option"
                 tabindex="-1"
                 [attr.id]="optId(i)"
@@ -656,7 +687,7 @@ export class FastAutocompleteComponent {
                 (mousedown)="$event.preventDefault()"
                 (mouseenter)="!opt.disabled && highlighted.set(i)"
                 (click)="toggle(opt)"
-                [attr.class]="cn(popup.item, 'w-full text-start', slotClasses().option)"
+                [attr.class]="cn(popup.item, 'w-full text-start', globalSlots()?.option, slotClasses().option)"
               >
                 <span [attr.class]="popup.indicator">
                   @if (value().includes(opt.value)) {
@@ -682,6 +713,7 @@ export class FastAutocompleteComponent {
   `,
 })
 export class FastMultiSelectComponent {
+  private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly fieldControl = fieldControl;
@@ -693,6 +725,7 @@ export class FastMultiSelectComponent {
   protected readonly checkIcon = Check;
   protected readonly positions = DROPDOWN_POSITIONS;
   protected readonly listboxId = `fast-ms-lb-${++advUid}`;
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.multiSelect);
 
   private readonly boxEl = viewChild<ElementRef<HTMLDivElement>>("boxEl");
   private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
@@ -722,6 +755,16 @@ export class FastMultiSelectComponent {
   readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
@@ -914,6 +957,16 @@ export class FastTagsInputComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
@@ -1144,6 +1197,16 @@ export class FastTreeSelectComponent {
   readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
@@ -1408,6 +1471,16 @@ export class FastCascaderComponent {
   readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
@@ -1681,6 +1754,16 @@ export class FastFileUploadComponent {
 
   readonly rejected = output<FileUploadRejection[]>();
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms touch signal emitted on file change. */
   readonly touch = output<void>();
 
@@ -1859,6 +1942,16 @@ export class FastMentionsInputComponent {
 
   readonly mentioned = output<MentionSuggestion>();
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 

@@ -43,10 +43,31 @@ export interface FastUiGlobalLabels {
   [componentKey: string]: unknown;
 }
 
-/** Optional default visual sizing across controls. */
+/** Global per-slot Tailwind class defaults merged before each component's local `[slotClasses]` input. */
+export interface FastUiSlotClassDefaults {
+  dialog?: Partial<Record<"backdrop" | "panel" | "header" | "body" | "footer", string>> | undefined;
+  drawer?: Partial<Record<"backdrop" | "panel" | "header" | "body" | "footer", string>> | undefined;
+  dataTable?: Partial<Record<"container" | "table" | "header" | "row" | "cell" | "footer", string>> | undefined;
+  fieldFrame?: Partial<Record<"root" | "label" | "hint" | "error" | "success", string>> | undefined;
+  accordion?: Partial<Record<"root" | "item" | "trigger" | "content", string>> | undefined;
+  appShell?: Partial<Record<"root" | "header" | "sidenav" | "main", string>> | undefined;
+  sideNav?: Partial<Record<"root" | "section" | "sectionLabel" | "item" | "group", string>> | undefined;
+  pagination?: Partial<Record<"root" | "summary" | "nav" | "pageButton", string>> | undefined;
+  messageBubble?: Partial<Record<"root" | "avatar" | "bubble" | "header" | "actions", string>> | undefined;
+  promptInput?: Partial<Record<"root" | "textarea" | "footer" | "submitButton", string>> | undefined;
+  select?: Partial<Record<"trigger" | "popup" | "option", string>> | undefined;
+  combobox?: Partial<Record<"trigger" | "popup" | "option", string>> | undefined;
+  multiSelect?: Partial<Record<"trigger" | "popup" | "option", string>> | undefined;
+  list?: Partial<Record<"root" | "item", string>> | undefined;
+  tabs?: Partial<Record<"root" | "tablist" | "tab" | "panel", string>> | undefined;
+}
+
+/** Optional default visual sizing and per-slot classes across controls. */
 export interface FastUiComponentDefaults {
   fieldSize?: FieldSize | undefined;
   buttonSize?: "small" | "medium" | "large" | undefined;
+  /** Global per-slot Tailwind class defaults merged before local `[slotClasses]` overrides. */
+  slotClasses?: FastUiSlotClassDefaults | undefined;
 }
 
 /** Initial configuration accepted by `provideFastUi(...)`. */
@@ -82,6 +103,22 @@ export const FAST_UI_CONFIG_OVERRIDES = /* @__PURE__ */ new InjectionToken<reado
   "FAST_UI_CONFIG_OVERRIDES",
 );
 
+const mergeSlotClasses = (
+  a: FastUiSlotClassDefaults | undefined,
+  b: FastUiSlotClassDefaults | undefined,
+): FastUiSlotClassDefaults => {
+  if (!a) return { ...b };
+  if (!b) return { ...a };
+  const result: Record<string, Record<string, string | undefined>> = {};
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const key of keys) {
+    const prev = (a as Record<string, Record<string, string | undefined> | undefined>)[key];
+    const next = (b as Record<string, Record<string, string | undefined> | undefined>)[key];
+    result[key] = { ...prev, ...next };
+  }
+  return result as FastUiSlotClassDefaults;
+};
+
 const mergeGlobalConfigs = (base: FastUiConfig | null, overrides: readonly FastUiConfig[] | null): FastUiConfig => {
   const list: FastUiConfig[] = [];
   if (base) list.push(base);
@@ -114,7 +151,17 @@ const mergeGlobalConfigs = (base: FastUiConfig | null, overrides: readonly FastU
                   : undefined,
             }
           : undefined,
-      defaults: merged.defaults || cfg.defaults ? { ...merged.defaults, ...cfg.defaults } : undefined,
+      defaults:
+        merged.defaults || cfg.defaults
+          ? {
+              ...merged.defaults,
+              ...cfg.defaults,
+              slotClasses:
+                merged.defaults?.slotClasses || cfg.defaults?.slotClasses
+                  ? mergeSlotClasses(merged.defaults?.slotClasses, cfg.defaults?.slotClasses)
+                  : undefined,
+            }
+          : undefined,
     };
   }
   return merged;

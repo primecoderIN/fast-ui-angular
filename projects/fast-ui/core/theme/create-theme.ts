@@ -22,8 +22,8 @@ type TokenGroup = "tokens" | "light" | "dark";
 
 const SELECTORS: Readonly<Record<TokenGroup, string>> = {
   tokens: ":root:root:root",
-  light: ':root:root:not([data-theme="dark"])',
-  dark: ':root:root[data-theme="dark"]',
+  light: ':root:root:not([data-theme="dark"]), [data-theme="light"]',
+  dark: ':root:root[data-theme="dark"], [data-theme="dark"]',
 };
 
 const toDeclarations = (

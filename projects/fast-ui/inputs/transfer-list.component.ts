@@ -15,6 +15,8 @@ import {
   FastIconComponent,
   ɵIconChevronRight as ChevronRight,
   ɵIconChevronsRight as ChevronsRight,
+  type SignalFormDisabledReason,
+  type SignalFormValidationError,
 } from "@primecoderin/fast-ui-angular/core";
 
 export interface TransferListItem {
@@ -233,6 +235,16 @@ export class FastTransferListComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 

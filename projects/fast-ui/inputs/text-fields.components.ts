@@ -23,7 +23,12 @@ import {
 import { applyMask, caretAfterSlots, countSlotsBefore, maskPlaceholder } from "./helpers/mask-engine";
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
-import { cn } from "@primecoderin/fast-ui-angular/core";
+import {
+  cn,
+  firstSignalFormError,
+  type SignalFormDisabledReason,
+  type SignalFormValidationError,
+} from "@primecoderin/fast-ui-angular/core";
 import { fieldControl, fieldInput } from "@primecoderin/fast-ui-angular/core";
 import type { FieldOrientation, FieldSize } from "@primecoderin/fast-ui-angular/core";
 import { focusSoon, restoreFocus } from "@primecoderin/fast-ui-angular/core";
@@ -43,19 +48,21 @@ let nextFieldUid = 0;
       [label]="label()"
       [hideLabel]="hideLabel()"
       [hint]="hint()"
-      [errorMessage]="errorMessage()"
+      [errorMessage]="resolvedError()"
+      [errors]="errors()"
       [successMessage]="successMessage()"
       [invalid]="isInvalid()"
       [required]="required()"
       [disabled]="disabled()"
+      [hidden]="hidden()"
       [touched]="touched()"
       [dirty]="dirty()"
       [size]="size()"
       [orientation]="orientation()"
       [controlId]="controlId"
       [hintId]="hint() ? hintId : undefined"
-      [errorId]="errorMessage() ? errorId : undefined"
-      [successId]="!errorMessage() && successMessage() ? successId : undefined"
+      [errorId]="resolvedError() ? errorId : undefined"
+      [successId]="!resolvedError() && successMessage() ? successId : undefined"
       [className]="className()"
     >
       <div
@@ -151,8 +158,14 @@ export class FastTextFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
   readonly touched = input(false, { transform: booleanAttribute });
   readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly leadingIcon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly trailingIcon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly prefix = input<string | undefined>(undefined);
@@ -165,21 +178,24 @@ export class FastTextFieldComponent {
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly effectiveType = computed(() =>
     this.type() === "password" && this.passwordReveal() && this.revealed() ? "text" : this.type(),
   );
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     else if (this.successMessage()) ids.push(this.successId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
 
-  focus(): void {
-    this.inputEl()?.nativeElement.focus();
+  focus(options?: FocusOptions): void {
+    this.inputEl()?.nativeElement.focus(options);
   }
 
   protected onBlur(event: FocusEvent): void {
@@ -216,19 +232,21 @@ const RESIZE_CLS: Record<"none" | "vertical" | "horizontal" | "both", string> = 
       [label]="label()"
       [hideLabel]="hideLabel()"
       [hint]="hint()"
-      [errorMessage]="errorMessage()"
+      [errorMessage]="resolvedError()"
+      [errors]="errors()"
       [successMessage]="successMessage()"
       [invalid]="isInvalid()"
       [required]="required()"
       [disabled]="disabled()"
+      [hidden]="hidden()"
       [touched]="touched()"
       [dirty]="dirty()"
       [size]="size()"
       [orientation]="orientation()"
       [controlId]="controlId"
       [hintId]="hint() ? hintId : undefined"
-      [errorId]="errorMessage() ? errorId : undefined"
-      [successId]="!errorMessage() && successMessage() ? successId : undefined"
+      [errorId]="resolvedError() ? errorId : undefined"
+      [successId]="!resolvedError() && successMessage() ? successId : undefined"
       [className]="className()"
     >
       <div
@@ -295,8 +313,14 @@ export class FastTextAreaFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
   readonly touched = input(false, { transform: booleanAttribute });
   readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
@@ -304,19 +328,22 @@ export class FastTextAreaFieldComponent {
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
   protected readonly resizeClass = computed(() => RESIZE_CLS[this.resize()]);
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     else if (this.successMessage()) ids.push(this.successId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
 
-  focus(): void {
-    this.textareaEl()?.nativeElement.focus();
+  focus(options?: FocusOptions): void {
+    this.textareaEl()?.nativeElement.focus(options);
   }
 
   protected onBlur(event: FocusEvent): void {
@@ -343,19 +370,21 @@ export class FastTextAreaFieldComponent {
       [label]="label()"
       [hideLabel]="hideLabel()"
       [hint]="hint()"
-      [errorMessage]="errorMessage()"
+      [errorMessage]="resolvedError()"
+      [errors]="errors()"
       [successMessage]="successMessage()"
       [invalid]="isInvalid()"
       [required]="required()"
       [disabled]="disabled()"
+      [hidden]="hidden()"
       [touched]="touched()"
       [dirty]="dirty()"
       [size]="size()"
       [orientation]="orientation()"
       [controlId]="controlId"
       [hintId]="hint() ? hintId : undefined"
-      [errorId]="errorMessage() ? errorId : undefined"
-      [successId]="!errorMessage() && successMessage() ? successId : undefined"
+      [errorId]="resolvedError() ? errorId : undefined"
+      [successId]="!resolvedError() && successMessage() ? successId : undefined"
       [className]="className()"
     >
       <div
@@ -419,8 +448,14 @@ export class FastMaskedTextFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
   readonly touched = input(false, { transform: booleanAttribute });
   readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
 
@@ -429,20 +464,23 @@ export class FastMaskedTextFieldComponent {
   readonly touch = output<void>();
   readonly completed = output<string>();
 
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
   protected readonly computedPlaceholder = computed(() => maskPlaceholder(this.mask(), this.placeholderChar()));
   protected readonly displayValue = computed(() => applyMask(this.value(), this.mask()).masked);
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     else if (this.successMessage()) ids.push(this.successId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
 
-  focus(): void {
-    this.inputEl()?.nativeElement.focus();
+  focus(options?: FocusOptions): void {
+    this.inputEl()?.nativeElement.focus(options);
   }
 
   protected onBlur(event: FocusEvent): void {
@@ -536,6 +574,16 @@ export class FastSearchInputComponent {
 
   readonly submitted = output<string>();
   readonly blurred = output<FocusEvent>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 

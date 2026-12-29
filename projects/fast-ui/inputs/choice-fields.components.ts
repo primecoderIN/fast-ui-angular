@@ -24,7 +24,12 @@ import { joinPhone, readInternationalPhone, splitPhone } from "./helpers/phone-v
 import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
-import { cn } from "@primecoderin/fast-ui-angular/core";
+import {
+  cn,
+  firstSignalFormError,
+  type SignalFormDisabledReason,
+  type SignalFormValidationError,
+} from "@primecoderin/fast-ui-angular/core";
 import { fieldChoice, fieldControl, fieldInput } from "@primecoderin/fast-ui-angular/core";
 import type { FieldOrientation, FieldSize } from "@primecoderin/fast-ui-angular/core";
 import { focusSoon, moveFocusInList, restoreFocus } from "@primecoderin/fast-ui-angular/core";
@@ -93,17 +98,19 @@ let choiceUid = 0;
       [triggerLabel]="true"
       [hint]="hint()"
       [successMessage]="successMessage()"
-      [errorMessage]="errorMessage()"
+      [errorMessage]="resolvedError()"
+      [errors]="errors()"
       [invalid]="isInvalid()"
       [required]="required()"
       [disabled]="disabled()"
+      [hidden]="hidden()"
       [touched]="touched()"
       [dirty]="dirty()"
       [size]="size()"
       [orientation]="orientation()"
       [labelId]="label() ? labelId : undefined"
       [hintId]="hint() ? hintId : undefined"
-      [errorId]="errorMessage() ? errorId : undefined"
+      [errorId]="resolvedError() ? errorId : undefined"
       [className]="className()"
     >
       <div class="contents">
@@ -112,6 +119,7 @@ let choiceUid = 0;
           cdkOverlayOrigin
           #origin="cdkOverlayOrigin"
           type="button"
+          data-slot="trigger"
           role="combobox"
           [attr.id]="controlId"
           [disabled]="disabled()"
@@ -134,6 +142,7 @@ let choiceUid = 0;
             cn(
               controlClass(),
               'cursor-pointer justify-between data-popup-open:border-primary-active',
+              globalSlots()?.trigger,
               slotClasses().trigger
             )
           "
@@ -173,16 +182,18 @@ let choiceUid = 0;
         >
           <div
             #listboxEl
+            data-slot="popup"
             role="listbox"
             [attr.id]="listboxId"
             [attr.aria-labelledby]="label() ? labelId : null"
             [attr.aria-label]="!label() ? (ariaLabel() ?? 'Options') : null"
-            [attr.class]="cn(popup.popup, 'w-full', slotClasses().popup)"
+            [attr.class]="cn(popup.popup, 'w-full', globalSlots()?.popup, slotClasses().popup)"
             (keydown)="onKeydown($event)"
           >
             @for (opt of options(); track opt.value; let i = $index) {
               <button
                 type="button"
+                data-slot="option"
                 role="option"
                 [attr.id]="optionId(i)"
                 [attr.aria-selected]="value() === opt.value"
@@ -191,7 +202,7 @@ let choiceUid = 0;
                 [attr.data-disabled]="opt.disabled ? '' : null"
                 (mouseenter)="!opt.disabled && highlighted.set(i)"
                 (click)="choose(opt)"
-                [attr.class]="cn(popup.item, 'w-full text-start', slotClasses().option)"
+                [attr.class]="cn(popup.item, 'w-full text-start', globalSlots()?.option, slotClasses().option)"
               >
                 <span [attr.class]="popup.indicator">
                   @if (value() === opt.value) {
@@ -217,12 +228,14 @@ let choiceUid = 0;
   `,
 })
 export class FastSelectFieldComponent {
+  private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly chevronDown = ChevronDown;
   protected readonly checkIcon = Check;
   protected readonly closeIcon = X;
   protected readonly positions = DROPDOWN_POSITIONS;
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.select);
 
   private readonly uid = ++choiceUid;
   protected readonly controlId = `fast-sel-${this.uid}`;
@@ -253,8 +266,14 @@ export class FastSelectFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
   readonly touched = input(false, { transform: booleanAttribute });
   readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   /** Optional custom template for rendering each dropdown option (`let-opt let-selected="selected"`). */
   readonly optionTemplate = input<TemplateRef<{ $implicit: SelectOption; selected: boolean }> | undefined>(undefined);
@@ -266,12 +285,15 @@ export class FastSelectFieldComponent {
   readonly touch = output<void>();
 
   protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
   protected readonly selectedOption = computed(() => this.options().find((o) => o.value === this.value()));
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
@@ -421,11 +443,15 @@ export class FastSelectFieldComponent {
     <fast-field-frame
       [hint]="hint()"
       [successMessage]="successMessage()"
-      [errorMessage]="errorMessage()"
+      [errorMessage]="resolvedError()"
+      [errors]="errors()"
       [invalid]="isInvalid()"
       [disabled]="disabled()"
+      [hidden]="hidden()"
+      [touched]="touched()"
+      [dirty]="dirty()"
       [hintId]="hint() ? hintId : undefined"
-      [errorId]="errorMessage() ? errorId : undefined"
+      [errorId]="resolvedError() ? errorId : undefined"
       [className]="className()"
     >
       <label [attr.data-disabled]="disabled() ? '' : null" [attr.class]="cn(fieldChoice, 'items-start')">
@@ -485,15 +511,26 @@ export class FastCheckboxFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly className = input<string>("");
   readonly blurred = output<void>();
   /** Angular 22 Signal Forms `FormCheckboxControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
@@ -519,67 +556,69 @@ export class FastCheckboxFieldComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <fieldset
-      #groupEl
-      [disabled]="disabled()"
-      [attr.aria-invalid]="isInvalid() ? 'true' : null"
-      [attr.aria-describedby]="describedBy()"
-      (focusout)="onFocusOut($event)"
-      [attr.class]="cn('m-0 min-w-0 border-0 p-0', className())"
-    >
-      @if (label()) {
-        <legend [attr.class]="cn('mb-2 text-body-sm font-medium text-fg', isInvalid() && 'text-error-text')">
-          {{ label() }}
-          @if (required()) {
-            <span aria-hidden="true" class="ms-0.5 text-error-text">*</span>
-          }
-        </legend>
-      }
-      <div
-        role="group"
-        [attr.aria-label]="label() ? null : (ariaLabel() ?? null)"
-        [attr.class]="effectiveLayout() === 'horizontal' ? 'flex flex-wrap gap-2.5 gap-x-5' : 'flex flex-col gap-2.5'"
+    @if (!hidden()) {
+      <fieldset
+        #groupEl
+        [disabled]="disabled()"
+        [attr.aria-invalid]="isInvalid() ? 'true' : null"
+        [attr.aria-describedby]="describedBy()"
+        (focusout)="onFocusOut($event)"
+        [attr.class]="cn('m-0 min-w-0 border-0 p-0', className())"
       >
-        @for (opt of options(); track opt.value) {
-          <label
-            [attr.data-disabled]="disabled() || opt.disabled ? '' : null"
-            [attr.class]="cn(fieldChoice, 'items-start')"
-          >
-            <input
-              type="checkbox"
-              class="peer sr-only"
-              [attr.name]="name() ?? null"
-              [attr.value]="opt.value"
-              [checked]="isChecked(opt.value)"
-              [disabled]="disabled() || (opt.disabled ?? false)"
-              [attr.aria-invalid]="isInvalid() ? 'true' : null"
-              (change)="toggleOption(opt)"
-            />
-            <fast-checkbox-box
-              className="mt-0.5 peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-page"
-              [size]="size()"
-              [checked]="isChecked(opt.value)"
-              [disabled]="disabled() || (opt.disabled ?? false)"
-              [invalid]="isInvalid()"
-            />
-            <span class="flex flex-col">
-              <span class="text-body-sm text-fg-body">{{ opt.label }}</span>
-              @if (opt.description) {
-                <span class="text-caption text-fg-secondary">{{ opt.description }}</span>
-              }
-            </span>
-          </label>
+        @if (label()) {
+          <legend [attr.class]="cn('mb-2 text-body-sm font-medium text-fg', isInvalid() && 'text-error-text')">
+            {{ label() }}
+            @if (required()) {
+              <span aria-hidden="true" class="ms-0.5 text-error-text">*</span>
+            }
+          </legend>
         }
-      </div>
-      @if (errorMessage()) {
-        <p [attr.id]="errorId" role="alert" class="mt-1 text-caption font-normal text-error-text">
-          {{ errorMessage() }}
-        </p>
-      }
-      @if (hint()) {
-        <p [attr.id]="hintId" class="mt-1 text-caption font-normal text-fg-secondary">{{ hint() }}</p>
-      }
-    </fieldset>
+        <div
+          role="group"
+          [attr.aria-label]="label() ? null : (ariaLabel() ?? null)"
+          [attr.class]="effectiveLayout() === 'horizontal' ? 'flex flex-wrap gap-2.5 gap-x-5' : 'flex flex-col gap-2.5'"
+        >
+          @for (opt of options(); track opt.value) {
+            <label
+              [attr.data-disabled]="disabled() || opt.disabled ? '' : null"
+              [attr.class]="cn(fieldChoice, 'items-start')"
+            >
+              <input
+                type="checkbox"
+                class="peer sr-only"
+                [attr.name]="name() ?? null"
+                [attr.value]="opt.value"
+                [checked]="isChecked(opt.value)"
+                [disabled]="disabled() || (opt.disabled ?? false)"
+                [attr.aria-invalid]="isInvalid() ? 'true' : null"
+                (change)="toggleOption(opt)"
+              />
+              <fast-checkbox-box
+                className="mt-0.5 peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-page"
+                [size]="size()"
+                [checked]="isChecked(opt.value)"
+                [disabled]="disabled() || (opt.disabled ?? false)"
+                [invalid]="isInvalid()"
+              />
+              <span class="flex flex-col">
+                <span class="text-body-sm text-fg-body">{{ opt.label }}</span>
+                @if (opt.description) {
+                  <span class="text-caption text-fg-secondary">{{ opt.description }}</span>
+                }
+              </span>
+            </label>
+          }
+        </div>
+        @if (resolvedError()) {
+          <p [attr.id]="errorId" role="alert" class="mt-1 text-caption font-normal text-error-text">
+            {{ resolvedError() }}
+          </p>
+        }
+        @if (hint()) {
+          <p [attr.id]="hintId" class="mt-1 text-caption font-normal text-fg-secondary">{{ hint() }}</p>
+        }
+      </fieldset>
+    }
   `,
 })
 export class FastCheckboxGroupFieldComponent {
@@ -604,6 +643,14 @@ export class FastCheckboxGroupFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
@@ -611,10 +658,13 @@ export class FastCheckboxGroupFieldComponent {
   readonly touch = output<void>();
 
   protected readonly effectiveLayout = computed(() => this.layout() ?? this.orientation());
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
@@ -647,11 +697,15 @@ export class FastCheckboxGroupFieldComponent {
     <fast-field-frame
       [hint]="hint()"
       [successMessage]="successMessage()"
-      [errorMessage]="errorMessage()"
+      [errorMessage]="resolvedError()"
+      [errors]="errors()"
       [invalid]="isInvalid()"
       [disabled]="disabled()"
+      [hidden]="hidden()"
+      [touched]="touched()"
+      [dirty]="dirty()"
       [hintId]="hint() ? hintId : undefined"
-      [errorId]="errorMessage() ? errorId : undefined"
+      [errorId]="resolvedError() ? errorId : undefined"
       [className]="className()"
     >
       <div class="flex w-full items-center justify-between gap-3">
@@ -723,16 +777,27 @@ export class FastSwitchFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
   /** Angular 22 Signal Forms `FormCheckboxControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
@@ -753,73 +818,77 @@ export class FastSwitchFieldComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <fieldset
-      #groupEl
-      [disabled]="disabled()"
-      (focusout)="onFocusOut($event)"
-      [attr.class]="cn('m-0 min-w-0 border-0 p-0', className())"
-    >
-      @if (label()) {
-        <legend [attr.class]="cn('mb-2 text-body-sm font-medium text-fg', isInvalid() && 'text-error-text')">
-          {{ label() }}
-          @if (required()) {
-            <span aria-hidden="true" class="ms-0.5 text-error-text">*</span>
-          }
-        </legend>
-      }
-      <div
-        role="radiogroup"
-        [attr.aria-label]="label() ? null : (ariaLabel() ?? null)"
-        [attr.aria-invalid]="isInvalid() ? 'true' : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        [attr.aria-describedby]="describedBy()"
-        [attr.class]="effectiveLayout() === 'horizontal' ? 'flex flex-wrap gap-2.5 gap-x-5' : 'flex flex-col gap-2.5'"
+    @if (!hidden()) {
+      <fieldset
+        #groupEl
+        [disabled]="disabled()"
+        (focusout)="onFocusOut($event)"
+        [attr.class]="cn('m-0 min-w-0 border-0 p-0', className())"
       >
-        @for (opt of options(); track opt.value) {
-          <label
-            [attr.data-disabled]="disabled() || opt.disabled ? '' : null"
-            [attr.class]="cn(fieldChoice, 'items-start')"
-          >
-            <input
-              type="radio"
-              class="peer sr-only"
-              [attr.name]="name() ?? groupName"
-              [attr.value]="opt.value"
-              [checked]="value() === opt.value"
-              [disabled]="disabled() || (opt.disabled ?? false)"
-              (change)="select(opt)"
-            />
-            <span
-              aria-hidden="true"
-              [attr.data-checked]="value() === opt.value ? '' : null"
-              [attr.data-invalid]="isInvalid() ? '' : null"
-              [attr.data-disabled]="disabled() || opt.disabled ? '' : null"
-              class="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-surface transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-page hover:border-primary data-checked:border-primary data-disabled:border-line data-disabled:bg-subtle data-invalid:border-error-solid"
-            >
-              @if (value() === opt.value) {
-                <span
-                  [attr.class]="cn('size-2 rounded-full', disabled() || opt.disabled ? 'bg-fg-disabled' : 'bg-primary')"
-                ></span>
-              }
-            </span>
-            <span class="flex flex-col">
-              <span class="text-body-sm text-fg-body">{{ opt.label }}</span>
-              @if (opt.description) {
-                <span class="text-caption text-fg-secondary">{{ opt.description }}</span>
-              }
-            </span>
-          </label>
+        @if (label()) {
+          <legend [attr.class]="cn('mb-2 text-body-sm font-medium text-fg', isInvalid() && 'text-error-text')">
+            {{ label() }}
+            @if (required()) {
+              <span aria-hidden="true" class="ms-0.5 text-error-text">*</span>
+            }
+          </legend>
         }
-      </div>
-      @if (errorMessage()) {
-        <p [attr.id]="errorId" role="alert" class="mt-1 text-caption font-normal text-error-text">
-          {{ errorMessage() }}
-        </p>
-      }
-      @if (hint()) {
-        <p [attr.id]="hintId" class="mt-1 text-caption font-normal text-fg-secondary">{{ hint() }}</p>
-      }
-    </fieldset>
+        <div
+          role="radiogroup"
+          [attr.aria-label]="label() ? null : (ariaLabel() ?? null)"
+          [attr.aria-invalid]="isInvalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-describedby]="describedBy()"
+          [attr.class]="effectiveLayout() === 'horizontal' ? 'flex flex-wrap gap-2.5 gap-x-5' : 'flex flex-col gap-2.5'"
+        >
+          @for (opt of options(); track opt.value) {
+            <label
+              [attr.data-disabled]="disabled() || opt.disabled ? '' : null"
+              [attr.class]="cn(fieldChoice, 'items-start')"
+            >
+              <input
+                type="radio"
+                class="peer sr-only"
+                [attr.name]="name() ?? groupName"
+                [attr.value]="opt.value"
+                [checked]="value() === opt.value"
+                [disabled]="disabled() || (opt.disabled ?? false)"
+                (change)="select(opt)"
+              />
+              <span
+                aria-hidden="true"
+                [attr.data-checked]="value() === opt.value ? '' : null"
+                [attr.data-invalid]="isInvalid() ? '' : null"
+                [attr.data-disabled]="disabled() || opt.disabled ? '' : null"
+                class="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-surface transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-page hover:border-primary data-checked:border-primary data-disabled:border-line data-disabled:bg-subtle data-invalid:border-error-solid"
+              >
+                @if (value() === opt.value) {
+                  <span
+                    [attr.class]="
+                      cn('size-2 rounded-full', disabled() || opt.disabled ? 'bg-fg-disabled' : 'bg-primary')
+                    "
+                  ></span>
+                }
+              </span>
+              <span class="flex flex-col">
+                <span class="text-body-sm text-fg-body">{{ opt.label }}</span>
+                @if (opt.description) {
+                  <span class="text-caption text-fg-secondary">{{ opt.description }}</span>
+                }
+              </span>
+            </label>
+          }
+        </div>
+        @if (resolvedError()) {
+          <p [attr.id]="errorId" role="alert" class="mt-1 text-caption font-normal text-error-text">
+            {{ resolvedError() }}
+          </p>
+        }
+        @if (hint()) {
+          <p [attr.id]="hintId" class="mt-1 text-caption font-normal text-fg-secondary">{{ hint() }}</p>
+        }
+      </fieldset>
+    }
   `,
 })
 export class FastRadioGroupFieldComponent {
@@ -844,6 +913,14 @@ export class FastRadioGroupFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
@@ -851,10 +928,13 @@ export class FastRadioGroupFieldComponent {
   readonly touch = output<void>();
 
   protected readonly effectiveLayout = computed(() => this.layout() ?? this.orientation());
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
@@ -963,6 +1043,16 @@ export class FastCardChoiceComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
@@ -1044,15 +1134,19 @@ export class FastCardChoiceComponent {
       [hideLabel]="hideLabel()"
       [hint]="hint()"
       [successMessage]="successMessage()"
-      [errorMessage]="errorMessage()"
+      [errorMessage]="resolvedError()"
+      [errors]="errors()"
       [invalid]="isInvalid()"
       [required]="required()"
       [disabled]="disabled()"
+      [hidden]="hidden()"
+      [touched]="touched()"
+      [dirty]="dirty()"
       [size]="size()"
       [orientation]="orientation()"
       [controlId]="controlId"
       [hintId]="hint() ? hintId : undefined"
-      [errorId]="errorMessage() ? errorId : undefined"
+      [errorId]="resolvedError() ? errorId : undefined"
       [className]="className()"
     >
       <div
@@ -1208,6 +1302,14 @@ export class FastPhoneFieldComponent {
   readonly required = input(false, { transform: booleanAttribute });
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  readonly touched = input(false, { transform: booleanAttribute });
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   readonly labels = input<PhoneFieldLabels>({
     countryCode: "Country calling code",
     phoneNumber: "Phone number",
@@ -1218,7 +1320,10 @@ export class FastPhoneFieldComponent {
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
-  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.errorMessage()));
+  protected readonly resolvedError = computed(
+    () => this.errorMessage() ?? (this.invalid() || this.touched() ? firstSignalFormError(this.errors()) : undefined),
+  );
+  protected readonly isInvalid = computed(() => this.invalid() || Boolean(this.resolvedError()));
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
   protected readonly dialCodes = computed(() => this.countries().map((c) => c.dialCode));
   protected readonly parts = computed(() => splitPhone(this.value(), this.dialCodes()));
@@ -1252,7 +1357,7 @@ export class FastPhoneFieldComponent {
 
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
-    if (this.errorMessage()) ids.push(this.errorId);
+    if (this.resolvedError()) ids.push(this.errorId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });

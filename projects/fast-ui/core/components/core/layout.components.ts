@@ -387,11 +387,13 @@ export class FastAccordionItemComponent {
   template: `
     <div
       #rootEl
+      data-slot="root"
       [attr.class]="
         cn(
           variant() === 'bordered'
             ? 'divide-y divide-line rounded-lg border border-line bg-surface'
             : 'divide-y divide-line border-b border-line',
+          globalSlots()?.root,
           slotClasses().root,
           className()
         )
@@ -399,10 +401,11 @@ export class FastAccordionItemComponent {
       (keydown)="onKeydown($event)"
     >
       @for (item of resolvedItems(); track item.id; let i = $index) {
-        <div [attr.class]="slotClasses().item ?? null">
+        <div data-slot="item" [attr.class]="cn(globalSlots()?.item, slotClasses().item) || null">
           <div role="heading" [attr.aria-level]="headingLevel()" class="m-0">
             <button
               type="button"
+              data-slot="trigger"
               [disabled]="disabled() || (item.disabled ?? false)"
               [attr.aria-expanded]="isOpen(item.id)"
               [attr.aria-controls]="panelId(i)"
@@ -415,6 +418,7 @@ export class FastAccordionItemComponent {
                   variant() === 'bordered'
                     ? 'px-4 not-disabled:hover:bg-subtle'
                     : 'px-0 not-disabled:hover:text-primary-text',
+                  globalSlots()?.trigger,
                   slotClasses().trigger
                 )
               "
@@ -443,12 +447,14 @@ export class FastAccordionItemComponent {
               @if (isOpen(item.id)) {
                 <div
                   role="region"
+                  data-slot="content"
                   [attr.id]="panelId(i)"
                   [attr.aria-labelledby]="triggerId(i)"
                   [attr.class]="
                     cn(
                       'pb-4 text-body-sm text-fg-secondary',
                       variant() === 'bordered' ? 'px-4' : 'px-0',
+                      globalSlots()?.content,
                       slotClasses().content
                     )
                   "
@@ -468,11 +474,13 @@ export class FastAccordionItemComponent {
   `,
 })
 export class FastAccordionComponent {
+  private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly chevronDown = ChevronDown;
   private readonly uid = ++nextLayoutUid;
   private readonly rootEl = viewChild<ElementRef<HTMLDivElement>>("rootEl");
   private readonly projectedItems = contentChildren(FastAccordionItemComponent);
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.accordion);
 
   readonly items = input<readonly AccordionItem[]>([]);
   readonly value = model<string[]>([]);
@@ -617,7 +625,12 @@ export class FastCollapsibleComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div [attr.class]="cn('flex min-h-dvh flex-col bg-canvas text-fg', slotClasses().root, className())">
+    <div
+      data-slot="root"
+      [attr.class]="
+        cn('flex min-h-dvh flex-col bg-canvas text-fg', globalSlots()?.root, slotClasses().root, className())
+      "
+    >
       @if (labels().skipToContent) {
         <a
           [attr.href]="'#' + mainId"
@@ -627,9 +640,11 @@ export class FastCollapsibleComponent {
         </a>
       }
       <header
+        data-slot="header"
         [attr.class]="
           cn(
             'sticky top-0 z-(--fast-z-sticky) flex h-(--fast-size-header) items-center gap-3 border-b border-line bg-surface px-4',
+            globalSlots()?.header,
             slotClasses().header
           )
         "
@@ -652,10 +667,12 @@ export class FastCollapsibleComponent {
       <div class="flex min-h-0 flex-1">
         <!-- Desktop sticky sidebar -->
         <aside
+          data-slot="sidenav"
           [attr.class]="
             cn(
               'sticky top-(--fast-size-header) hidden h-[calc(100dvh-var(--fast-size-header))] shrink-0 overflow-y-auto border-e border-line bg-surface transition-[width] duration-200 ease-standard motion-reduce:transition-none md:block',
               navCollapsed() ? 'w-(--fast-size-sidenav-collapsed)' : 'w-(--fast-size-sidenav)',
+              globalSlots()?.sidenav,
               slotClasses().sidenav
             )
           "
@@ -693,7 +710,12 @@ export class FastCollapsibleComponent {
           </div>
         }
 
-        <main [attr.id]="mainId" tabindex="-1" [attr.class]="cn('min-w-0 flex-1 outline-none', slotClasses().main)">
+        <main
+          data-slot="main"
+          [attr.id]="mainId"
+          tabindex="-1"
+          [attr.class]="cn('min-w-0 flex-1 outline-none', globalSlots()?.main, slotClasses().main)"
+        >
           <ng-content />
         </main>
       </div>
@@ -704,11 +726,13 @@ export class FastAppShellComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly theme = inject(FastUiThemeService);
 
   protected readonly cn = cn;
   protected readonly menuIcon = Menu;
   protected readonly closeIcon = X;
   protected readonly mainId = `fast-shell-main-${++nextLayoutUid}`;
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.appShell);
 
   private readonly menuToggleBtn = viewChild<ElementRef<HTMLButtonElement>>("menuToggleBtn");
 

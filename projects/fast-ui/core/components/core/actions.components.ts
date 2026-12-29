@@ -28,6 +28,7 @@ import {
   type FastRouterLinkActiveOptions,
 } from "../../provider/router-bridge";
 import { cn } from "../../utils/cn";
+import type { SignalFormDisabledReason, SignalFormValidationError } from "../../utils/error-message";
 import { focusSoon, moveFocusInList, restoreFocus } from "../../utils/first-field";
 import { placementPositions, POPOVER_END_POSITIONS } from "../../utils/overlay-positions";
 import * as popup from "../../utils/popup";
@@ -497,6 +498,16 @@ export class FastSegmentedControlComponent {
   readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
@@ -669,6 +680,16 @@ export class FastChipGroupComponent {
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   readonly className = input<string>("");
   readonly blurred = output<void>();
+  /** Angular 22 Signal Forms `hidden` state. */
+  readonly hidden = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `touched` state. */
+  readonly touched = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms `dirty` state. */
+  readonly dirty = input(false, { transform: booleanAttribute });
+  /** Angular 22 Signal Forms validation errors. */
+  readonly errors = input<readonly SignalFormValidationError[]>([]);
+  /** Angular 22 Signal Forms disabled reasons. */
+  readonly disabledReasons = input<readonly SignalFormDisabledReason[]>([]);
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
