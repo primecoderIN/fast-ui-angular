@@ -2,11 +2,162 @@
 // Offline MCP documentation server for @primecoderin/fast-ui-angular over stdio.
 // Serves all exports (selectors, Signal inputs/models/outputs), 161 --fast-* tokens, and 22 guides
 // generated from source into mcp/catalog.json. stdout is reserved for MCP protocol traffic.
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import type { Catalog, ExportDoc, GuideDoc } from "./catalog.js";
+
+type InitClient = "vscode" | "cursor" | "claude" | "codex";
+
+const ALL_INIT_CLIENTS: readonly InitClient[] = ["vscode", "cursor", "claude", "codex"];
+const MCP_PACKAGE = "@primecoderin/fast-ui-angular-mcp";
+
+function writeJsonServerConfig(
+  filePath: string,
+  rootKey: "servers" | "mcpServers",
+  entry: Record<string, unknown>,
+  dryRun: boolean,
+): "created" | "updated" | "unchanged" {
+  let existing: Record<string, unknown> = {};
+  const existed = existsSync(filePath);
+  if (existed) {
+    const raw = readFileSync(filePath, "utf8").trim();
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown;
+      if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        throw new Error(`Expected JSON object in ${filePath}`);
+      }
+      existing = parsed as Record<string, unknown>;
+    }
+  }
+  const bucket =
+    typeof existing[rootKey] === "object" && existing[rootKey] !== null && !Array.isArray(existing[rootKey])
+      ? { ...(existing[rootKey] as Record<string, unknown>) }
+      : {};
+  const prevSerialized = JSON.stringify(bucket["fast-ui-angular"] ?? null);
+  const nextSerialized = JSON.stringify(entry);
+  if (existed && prevSerialized === nextSerialized) return "unchanged";
+
+  bucket["fast-ui-angular"] = entry;
+  const nextDoc = { ...existing, [rootKey]: bucket };
+  if (!dryRun) {
+    mkdirSync(path.dirname(filePath), { recursive: true });
+    writeFileSync(filePath, `${JSON.stringify(nextDoc, null, 2)}\n`, "utf8");
+  }
+  return existed ? "updated" : "created";
+}
+
+function writeCodexTomlConfig(filePath: string, dryRun: boolean): "created" | "updated" | "unchanged" {
+  const block = ["[mcp_servers.fast-ui-angular]", 'command = "npx"', `args = ["-y", "${MCP_PACKAGE}"]`].join("\n");
+  const existed = existsSync(filePath);
+  const current = existed ? readFileSync(filePath, "utf8") : "";
+  if (/^\[mcp_servers\.["']?fast-ui-angular["']?\]/m.test(current)) return "unchanged";
+  const sep = current.length === 0 ? "" : current.endsWith("\n\n") ? "" : current.endsWith("\n") ? "\n" : "\n\n";
+  if (!dryRun) {
+    mkdirSync(path.dirname(filePath), { recursive: true });
+    writeFileSync(filePath, `${current}${sep}${block}\n`, "utf8");
+  }
+  return existed ? "updated" : "created";
+}
+
+function runInitCli(args: readonly string[]): number {
+  let clientArg = "";
+  let targetDir = process.cwd();
+  let dryRun = false;
+
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i] ?? "";
+    if (token === "--help" || token === "-h") {
+      console.log(
+        [
+          `Usage: npx ${MCP_PACKAGE} init --client <vscode|cursor|claude|codex|all> [--dir <path>] [--dry-run]`,
+          "",
+          "Writes idempotent MCP client configuration for @primecoderin/fast-ui-angular-mcp:",
+          "  vscode  -> .vscode/mcp.json",
+          "  cursor  -> .cursor/mcp.json",
+          "  claude  -> .mcp.json",
+          "  codex   -> .codex/config.toml",
+          "  all     -> all four clients",
+        ].join("\n"),
+      );
+      return 0;
+    }
+    if (token === "--client" || token === "-c") {
+      clientArg = (args[++i] ?? "").trim().toLowerCase();
+    } else if (token.startsWith("--client=")) {
+      clientArg = token.slice("--client=".length).trim().toLowerCase();
+    } else if (token === "--dir" || token === "-d") {
+      targetDir = path.resolve(args[++i] ?? process.cwd());
+    } else if (token.startsWith("--dir=")) {
+      targetDir = path.resolve(token.slice("--dir=".length));
+    } else if (token === "--dry-run") {
+      dryRun = true;
+    }
+  }
+
+  const selected: InitClient[] =
+    clientArg === "all"
+      ? [...ALL_INIT_CLIENTS]
+      : ALL_INIT_CLIENTS.includes(clientArg as InitClient)
+        ? [clientArg as InitClient]
+        : [];
+
+  if (selected.length === 0) {
+    console.error(
+      `Missing or unsupported --client "${clientArg}". Use: vscode, cursor, claude, codex, or all.\nExample: npx ${MCP_PACKAGE} init --client vscode`,
+    );
+    return 1;
+  }
+
+  for (const client of selected) {
+    let targetPath: string;
+    let status: "created" | "updated" | "unchanged";
+    if (client === "vscode") {
+      targetPath = path.join(targetDir, ".vscode", "mcp.json");
+      status = writeJsonServerConfig(
+        targetPath,
+        "servers",
+        { type: "stdio", command: "npx", args: ["-y", MCP_PACKAGE] },
+        dryRun,
+      );
+    } else if (client === "cursor") {
+      targetPath = path.join(targetDir, ".cursor", "mcp.json");
+      status = writeJsonServerConfig(targetPath, "mcpServers", { command: "npx", args: ["-y", MCP_PACKAGE] }, dryRun);
+    } else if (client === "claude") {
+      targetPath = path.join(targetDir, ".mcp.json");
+      status = writeJsonServerConfig(
+        targetPath,
+        "mcpServers",
+        { type: "stdio", command: "npx", args: ["-y", MCP_PACKAGE] },
+        dryRun,
+      );
+    } else {
+      targetPath = path.join(targetDir, ".codex", "config.toml");
+      status = writeCodexTomlConfig(targetPath, dryRun);
+    }
+    const rel = path.relative(targetDir, targetPath) || targetPath;
+    console.log(`[${dryRun ? "dry-run:" : ""}${status}] ${client} -> ${rel}`);
+  }
+  return 0;
+}
+
+if (process.argv[2] === "init") {
+  process.exit(runInitCli(process.argv.slice(3)));
+}
+if (process.argv[2] === "--help" || process.argv[2] === "-h") {
+  console.log(
+    [
+      `${MCP_PACKAGE} — Offline MCP docs & template validation server for @primecoderin/fast-ui-angular`,
+      "",
+      "Commands:",
+      `  npx ${MCP_PACKAGE}                               Start stdio MCP server (default)`,
+      `  npx ${MCP_PACKAGE} init --client <client>        Write MCP config for vscode | cursor | claude | codex | all`,
+    ].join("\n"),
+  );
+  process.exit(0);
+}
 
 const catalog = JSON.parse(readFileSync(new URL("../catalog.json", import.meta.url), "utf8")) as Catalog;
 

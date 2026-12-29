@@ -91,6 +91,11 @@ const CONVENTIONAL_MEMBER_DOCS = {
   clicked: "Emitted when activated (does not collide with native DOM click bubbling).",
   blurred: "Emitted when the control loses focus.",
   touch: "Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur.",
+  hidden: "Angular 22 Signal Forms `hidden` state; hides the control when `true`.",
+  touched: "Angular 22 Signal Forms `touched` state.",
+  dirty: "Angular 22 Signal Forms `dirty` state.",
+  errors: "Angular 22 Signal Forms validation errors displayed automatically when `errorMessage` is unset.",
+  disabledReasons: "Angular 22 Signal Forms disabled reasons.",
   routerLink: "Angular Router link commands (`'/path'` or `['/users', id]`) powered by `provideFastUiRouter(Router)`.",
   queryParams: "Optional URL query parameters appended when `[routerLink]` is used.",
   fragment: "Optional URL fragment (`#section`) appended when `[routerLink]` is used.",
@@ -101,6 +106,7 @@ const SLOT_DESCRIPTIONS = {
   trigger: 'Interactive element that toggles or anchors the overlay (`slot="trigger"`).',
   actions: 'Footer or trailing action controls (`slot="actions"`).',
   header: 'Top application header bar content (`slot="header"`).',
+  footer: 'Bottom toolbar or footer content (`slot="footer"`).',
   sidenav: 'Primary sidebar navigation content (`slot="sidenav"`, alias `slot="sidebar"`).',
   sidebar: 'Primary sidebar navigation content (`slot="sidenav"`, alias `slot="sidebar"`).',
   "sidenav-mobile": 'Optional mobile drawer navigation override (`slot="sidenav-mobile"`).',
@@ -373,9 +379,9 @@ let group = "";
 let pendingNote = "";
 for (const raw of tokensCss.split("\n")) {
   const line = raw.trim();
-  if (/^:root\s*\{$/.test(line)) block = "light";
-  else if (/^:root\[data-theme="dark"\]\s*\{$/.test(line)) block = "dark";
-  else if (/^:root\[dir="rtl"\]\s*\{$/.test(line)) block = "rtl";
+  if (/^(?::root|\[data-theme="light"\])\s*\{$/.test(line)) block = "light";
+  else if (/^(?::root)?\[data-theme="dark"\]\s*\{$/.test(line)) block = "dark";
+  else if (/^(?::root)?\[dir="rtl"\]\s*\{$/.test(line)) block = "rtl";
   else if (line === "}") block = null;
 
   const heading = line.match(/^\/\* -+ (.+?) -+ \*\/$/);

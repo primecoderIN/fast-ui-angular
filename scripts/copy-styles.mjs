@@ -29,6 +29,11 @@ for (const metaFile of ["README.md", "LICENSE", "CHANGELOG.md", "llms.txt", "llm
   if (existsSync(source)) copyFileSync(source, path.join(OUTPUT_DIRECTORY, metaFile));
 }
 
+const skillSource = path.join(ROOT, "projects", "fast-ui", "SKILL.md");
+if (existsSync(skillSource)) {
+  copyFileSync(skillSource, path.join(OUTPUT_DIRECTORY, "SKILL.md"));
+}
+
 if (existsSync(path.join(ROOT, "docs"))) {
   cpSync(path.join(ROOT, "docs"), path.join(OUTPUT_DIRECTORY, "docs"), { recursive: true });
 }
@@ -63,6 +68,7 @@ const styleExports = {
   "./styles.css": { default: "./styles.css" },
   "./foundation.css": { default: "./foundation.css" },
   "./foundation-additive.css": { default: "./foundation-additive.css" },
+  "./SKILL.md": { default: "./SKILL.md" },
 };
 
 for (const entry of PER_ENTRY_STYLES) {
