@@ -17,14 +17,23 @@ import {
   viewChild,
   booleanAttribute,
 } from "@angular/core";
-import { ɵIconSearch as Search, ɵIconX as X } from "@primecoderin/fast-ui-angular/core";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
-import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
-import { cn } from "@primecoderin/fast-ui-angular/core";
-import { acquireScrollLock, findFirstField, focusSoon, restoreFocus } from "@primecoderin/fast-ui-angular/core";
-import { FastButtonComponent } from "@primecoderin/fast-ui-angular/core";
-import { FastIconTileComponent } from "@primecoderin/fast-ui-angular/core";
-import { FastKbdComponent } from "@primecoderin/fast-ui-angular/core";
+import {
+  ɵIconSearch as Search,
+  ɵIconX as X,
+  FastButtonComponent,
+  FastIconComponent,
+  FastIconTileComponent,
+  FastKbdComponent,
+  FastUiThemeService,
+  acquireScrollLock,
+  cn,
+  findFirstField,
+  focusSoon,
+  restoreFocus,
+  type FastIconName,
+  type FastIconNode,
+} from "@primecoderin/fast-ui-angular/core";
+import { FastOverlayStackService } from "./overlay-stack.service";
 
 export type DrawerSide = "end" | "start" | "top" | "bottom";
 export type DrawerPadding = "none" | "medium" | "default" | "large";
@@ -82,9 +91,12 @@ let modalUid = 0;
   template: `
     @if (open()) {
       <div
+        data-slot="backdrop"
+        [style.z-index]="stackZIndex()"
         [attr.class]="
           cn(
             'fixed inset-0 z-1100 flex items-center justify-center bg-overlay px-4.5 py-8 backdrop-blur-[5px]',
+            globalSlots()?.backdrop,
             slotClasses().backdrop
           )
         "
@@ -94,6 +106,7 @@ let modalUid = 0;
           #dialogEl
           cdkTrapFocus
           tabindex="-1"
+          data-slot="panel"
           [attr.role]="modalType() === 'alert' ? 'alertdialog' : 'dialog'"
           aria-modal="true"
           [attr.aria-labelledby]="titleId"
@@ -102,9 +115,11 @@ let modalUid = 0;
           (click)="$event.stopPropagation()"
         >
           <div
+            data-slot="header"
             [attr.class]="
               cn(
                 'flex min-h-20 items-center justify-between gap-3.5 border-b border-line px-6.5 py-5',
+                globalSlots()?.header,
                 slotClasses().header
               )
             "
@@ -136,13 +151,20 @@ let modalUid = 0;
               </button>
             }
           </div>
-          <div [attr.class]="cn('min-h-0 flex-1 overflow-y-auto px-7 pt-6 pb-7 text-body', slotClasses().body)">
+          <div
+            data-slot="body"
+            [attr.class]="
+              cn('min-h-0 flex-1 overflow-y-auto px-7 pt-6 pb-7 text-body', globalSlots()?.body, slotClasses().body)
+            "
+          >
             <ng-content />
           </div>
           <div
+            data-slot="footer"
             [attr.class]="
               cn(
                 'flex items-center justify-end gap-2 border-t border-line bg-faint px-6.5 py-4 empty:hidden',
+                globalSlots()?.footer,
                 slotClasses().footer
               )
             "
@@ -157,9 +179,12 @@ let modalUid = 0;
 export class FastDialogComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly theme = inject(FastUiThemeService);
+  private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly closeIcon = X;
   private readonly uid = ++modalUid;
+  private readonly overlayId = `fast-dlg-${this.uid}`;
   protected readonly titleId = `fast-dlg-t-${this.uid}`;
   protected readonly descId = `fast-dlg-d-${this.uid}`;
 
@@ -178,10 +203,14 @@ export class FastDialogComponent {
   readonly slotClasses = input<Partial<Record<"backdrop" | "panel" | "header" | "body" | "footer", string>>>({});
   readonly className = input<string>("");
 
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.dialog);
+  protected readonly stackZIndex = computed(() => this.overlayStack.zIndexOf(this.overlayId, 1100));
+
   protected readonly dialogClass = computed(() =>
     cn(
       "fast-popup-enter box-border flex max-h-[min(940px,calc(100dvh-40px))] w-full flex-col overflow-hidden rounded-xl border border-line-strong bg-surface text-fg shadow-modal outline-none",
       this.size() === "narrow" ? "max-w-120" : this.size() === "wide" ? "max-w-235" : "max-w-200",
+      this.globalSlots()?.panel,
       this.slotClasses().panel,
       this.className(),
     ),
@@ -190,6 +219,7 @@ export class FastDialogComponent {
   constructor() {
     effect((onCleanup) => {
       if (!this.open() || !isPlatformBrowser(this.platformId)) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
       this.openerEl = this.doc.activeElement as HTMLElement | null;
       const release = acquireScrollLock(this.doc);
 
@@ -204,7 +234,7 @@ export class FastDialogComponent {
       });
 
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape" && this.modalType() !== "alert") {
+        if (event.key === "Escape" && this.modalType() !== "alert" && this.overlayStack.isTop(this.overlayId)) {
           event.preventDefault();
           this.close();
         }
@@ -214,6 +244,7 @@ export class FastDialogComponent {
       onCleanup(() => {
         this.doc.removeEventListener("keydown", onKeyDown);
         release();
+        untracked(() => this.overlayStack.remove(this.overlayId));
       });
     });
   }
@@ -231,7 +262,8 @@ export class FastDialogComponent {
 
 /**
  * Sliding side/edge sheet drawer with CDK focus trap, first-field initial focus, body scroll lock,
- * opener focus restoration, `hideTitle` navigation mode, and correct inner-edge borders for all 4 sides.
+ * opener focus restoration, `hideTitle` navigation mode, optional pointer/keyboard edge resizing,
+ * stacked overlay Escape handling, and correct inner-edge borders for all 4 sides.
  */
 @Component({
   selector: "fast-drawer",
@@ -240,25 +272,51 @@ export class FastDialogComponent {
   host: { class: "contents" },
   template: `
     @if (open()) {
-      <div [attr.class]="backdropClass()" (click)="onBackdropClick($event)">
+      <div
+        data-slot="backdrop"
+        [style.z-index]="stackZIndex()"
+        [attr.class]="backdropClass()"
+        (click)="onBackdropClick($event)"
+      >
         <div
           #panelEl
           cdkTrapFocus
           tabindex="-1"
+          data-slot="panel"
           role="dialog"
           aria-modal="true"
           [attr.aria-labelledby]="titleId"
           [attr.aria-describedby]="description() ? descId : null"
+          [attr.data-resizing]="resizing() ? '' : null"
+          [style.width.px]="isHorizontal() ? customSize() : null"
+          [style.height.px]="!isHorizontal() ? customSize() : null"
           [attr.class]="panelClass()"
           (click)="$event.stopPropagation()"
         >
+          @if (resizable()) {
+            <div
+              role="separator"
+              tabindex="0"
+              data-slot="resize-handle"
+              [attr.aria-label]="resizeLabel()"
+              [attr.aria-orientation]="isHorizontal() ? 'vertical' : 'horizontal'"
+              [attr.aria-valuemin]="minSize()"
+              [attr.aria-valuemax]="maxSize()"
+              [attr.aria-valuenow]="currentSizeValue()"
+              (pointerdown)="onResizeStart($event)"
+              (keydown)="onResizeKeydown($event)"
+              [attr.class]="resizeHandleClass()"
+            ></div>
+          }
           @if (hideTitle()) {
             <h2 [attr.id]="titleId" class="sr-only">{{ title() }}</h2>
           } @else {
             <div
+              data-slot="header"
               [attr.class]="
                 cn(
                   'flex min-h-14.5 items-center justify-between gap-3 border-b border-line px-4.5 py-3.5',
+                  globalSlots()?.header,
                   slotClasses().header
                 )
               "
@@ -286,13 +344,15 @@ export class FastDialogComponent {
               }
             </div>
           }
-          <div [attr.class]="bodyClass()">
+          <div data-slot="body" [attr.class]="bodyClass()">
             <ng-content />
           </div>
           <div
+            data-slot="footer"
             [attr.class]="
               cn(
                 'flex items-center justify-end gap-2 border-t border-line bg-faint px-5 py-3.5 empty:hidden',
+                globalSlots()?.footer,
                 slotClasses().footer
               )
             "
@@ -307,14 +367,22 @@ export class FastDialogComponent {
 export class FastDrawerComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly theme = inject(FastUiThemeService);
+  private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly closeIcon = X;
   private readonly uid = ++modalUid;
+  private readonly overlayId = `fast-drw-${this.uid}`;
   protected readonly titleId = `fast-drw-t-${this.uid}`;
   protected readonly descId = `fast-drw-d-${this.uid}`;
 
   private readonly panelEl = viewChild<ElementRef<HTMLDivElement>>("panelEl");
   private openerEl: HTMLElement | null = null;
+  private stopDrag: (() => void) | null = null;
+
+  protected readonly customSize = signal<number | null>(null);
+  protected readonly resizing = signal(false);
 
   readonly open = model<boolean>(false);
   readonly title = input.required<string>();
@@ -325,9 +393,31 @@ export class FastDrawerComponent {
   readonly size = input<"narrow" | "default" | "wide">("default");
   readonly padding = input<DrawerPadding>("default");
   readonly closeLabel = input<string | undefined>("Close drawer");
+  /** Enables pointer & keyboard edge resizing along the drawer's inner border. */
+  readonly resizable = input(false, { transform: booleanAttribute });
+  /** Minimum drawer width/height in pixels when `resizable` is enabled. */
+  readonly minSize = input<number>(240);
+  /** Maximum drawer width/height in pixels when `resizable` is enabled. */
+  readonly maxSize = input<number>(960);
+  /** Accessible label for the edge resize separator handle. */
+  readonly resizeLabel = input<string>("Resize drawer");
   /** Optional slot-level Tailwind class overrides (`backdrop`, `panel`, `header`, `body`, `footer`). */
   readonly slotClasses = input<Partial<Record<"backdrop" | "panel" | "header" | "body" | "footer", string>>>({});
   readonly className = input<string>("");
+
+  /** Emits the new clamped pixel dimension whenever the user resizes the drawer. */
+  readonly resized = output<number>();
+
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.drawer);
+  protected readonly stackZIndex = computed(() => this.overlayStack.zIndexOf(this.overlayId, 1100));
+  protected readonly isHorizontal = computed(() => this.side() === "start" || this.side() === "end");
+
+  protected readonly currentSizeValue = computed(() => {
+    const manual = this.customSize();
+    if (manual !== null) return Math.round(manual);
+    const defaultPx = this.size() === "narrow" ? 320 : this.size() === "wide" ? 640 : 448;
+    return Math.min(this.maxSize(), Math.max(this.minSize(), defaultPx));
+  });
 
   protected readonly backdropClass = computed(() =>
     cn(
@@ -339,6 +429,7 @@ export class FastDrawerComponent {
           : this.side() === "top"
             ? "items-start"
             : "items-end",
+      this.globalSlots()?.backdrop,
       this.slotClasses().backdrop,
     ),
   );
@@ -347,13 +438,41 @@ export class FastDrawerComponent {
     const s = this.side();
     const horizontal = s === "start" || s === "end";
     const borderEdge = s === "start" ? "border-e" : s === "end" ? "border-s" : s === "top" ? "border-b" : "border-t";
-    const width = this.size() === "narrow" ? "max-w-80" : this.size() === "wide" ? "max-w-160" : "max-w-md";
+    const width =
+      this.customSize() !== null
+        ? "max-w-[95vw]"
+        : this.size() === "narrow"
+          ? "max-w-80"
+          : this.size() === "wide"
+            ? "max-w-160"
+            : "max-w-md";
     return cn(
-      "fast-popup-enter flex flex-col border-line bg-surface text-fg shadow-lg outline-none",
+      "fast-popup-enter relative flex flex-col border-line bg-surface text-fg shadow-lg outline-none",
       borderEdge,
-      horizontal ? cn("h-full w-[min(100%,85vw)]", width) : "max-h-[80dvh] w-full",
+      horizontal
+        ? cn("h-full w-[min(100%,85vw)]", width)
+        : this.customSize() !== null
+          ? "max-h-[95dvh] w-full"
+          : "max-h-[80dvh] w-full",
+      this.globalSlots()?.panel,
       this.slotClasses().panel,
       this.className(),
+    );
+  });
+
+  protected readonly resizeHandleClass = computed(() => {
+    const s = this.side();
+    const pos =
+      s === "end"
+        ? "inset-y-0 inset-s-0 w-2 cursor-ew-resize"
+        : s === "start"
+          ? "inset-y-0 inset-e-0 w-2 cursor-ew-resize"
+          : s === "top"
+            ? "inset-x-0 bottom-0 h-2 cursor-ns-resize"
+            : "inset-x-0 top-0 h-2 cursor-ns-resize";
+    return cn(
+      "absolute z-10 touch-none transition-colors select-none hover:bg-primary/25 focus-visible:bg-primary/40 focus-visible:outline-none",
+      pos,
     );
   });
 
@@ -361,13 +480,17 @@ export class FastDrawerComponent {
     cn(
       "min-h-0 flex-1 overflow-y-auto",
       this.padding() === "none" ? "p-0" : this.padding() === "large" ? "p-6" : "p-5",
+      this.globalSlots()?.body,
       this.slotClasses().body,
     ),
   );
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.stopDrag?.());
+
     effect((onCleanup) => {
       if (!this.open() || !isPlatformBrowser(this.platformId)) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
       this.openerEl = this.doc.activeElement as HTMLElement | null;
       const release = acquireScrollLock(this.doc);
 
@@ -382,7 +505,7 @@ export class FastDrawerComponent {
       });
 
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && this.overlayStack.isTop(this.overlayId)) {
           event.preventDefault();
           this.close();
         }
@@ -390,10 +513,82 @@ export class FastDrawerComponent {
       this.doc.addEventListener("keydown", onKeyDown);
 
       onCleanup(() => {
+        this.stopDrag?.();
         this.doc.removeEventListener("keydown", onKeyDown);
         release();
+        untracked(() => this.overlayStack.remove(this.overlayId));
       });
     });
+  }
+
+  private clampSize(px: number): number {
+    return Math.round(Math.min(this.maxSize(), Math.max(this.minSize(), px)));
+  }
+
+  protected onResizeStart(event: PointerEvent): void {
+    if (!this.resizable() || !isPlatformBrowser(this.platformId)) return;
+    const panel = this.panelEl()?.nativeElement;
+    if (!panel) return;
+    event.preventDefault();
+    const rect = panel.getBoundingClientRect();
+    const startDim = this.isHorizontal()
+      ? rect.width || this.currentSizeValue()
+      : rect.height || this.currentSizeValue();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const side = this.side();
+    const isRtl = this.doc.documentElement.dir === "rtl";
+
+    this.resizing.set(true);
+    const onMove = (e: PointerEvent) => {
+      let delta = 0;
+      if (side === "end") delta = isRtl ? e.clientX - startX : startX - e.clientX;
+      else if (side === "start") delta = isRtl ? startX - e.clientX : e.clientX - startX;
+      else if (side === "bottom") delta = startY - e.clientY;
+      else delta = e.clientY - startY;
+      const next = this.clampSize(startDim + delta);
+      this.customSize.set(next);
+      this.resized.emit(next);
+    };
+    const cleanup = () => {
+      this.resizing.set(false);
+      this.doc.removeEventListener("pointermove", onMove);
+      this.doc.removeEventListener("pointerup", cleanup);
+      this.doc.removeEventListener("pointercancel", cleanup);
+      this.stopDrag = null;
+    };
+    this.stopDrag?.();
+    this.stopDrag = cleanup;
+    this.doc.addEventListener("pointermove", onMove);
+    this.doc.addEventListener("pointerup", cleanup);
+    this.doc.addEventListener("pointercancel", cleanup);
+  }
+
+  protected onResizeKeydown(event: KeyboardEvent): void {
+    if (!this.resizable()) return;
+    const step = event.shiftKey ? 48 : 16;
+    const current = this.currentSizeValue();
+    const side = this.side();
+    const isRtl = isPlatformBrowser(this.platformId) && this.doc.documentElement.dir === "rtl";
+    let next: number | null = null;
+
+    if (event.key === "Home") next = this.minSize();
+    else if (event.key === "End") next = this.maxSize();
+    else if (side === "end" && event.key === "ArrowLeft") next = current + (isRtl ? -step : step);
+    else if (side === "end" && event.key === "ArrowRight") next = current + (isRtl ? step : -step);
+    else if (side === "start" && event.key === "ArrowRight") next = current + (isRtl ? -step : step);
+    else if (side === "start" && event.key === "ArrowLeft") next = current + (isRtl ? step : -step);
+    else if (side === "bottom" && event.key === "ArrowUp") next = current + step;
+    else if (side === "bottom" && event.key === "ArrowDown") next = current - step;
+    else if (side === "top" && event.key === "ArrowDown") next = current + step;
+    else if (side === "top" && event.key === "ArrowUp") next = current - step;
+
+    if (next !== null) {
+      event.preventDefault();
+      const clamped = this.clampSize(next);
+      this.customSize.set(clamped);
+      this.resized.emit(clamped);
+    }
   }
 
   protected onBackdropClick(event: MouseEvent): void {
@@ -419,6 +614,8 @@ export class FastDrawerComponent {
   template: `
     @if (open()) {
       <div
+        data-slot="backdrop"
+        [style.z-index]="stackZIndex()"
         class="fixed inset-0 z-1100 flex items-start justify-center bg-scrim p-4 pt-[12vh] backdrop-blur-[2px]"
         (click)="close()"
       >
@@ -517,10 +714,13 @@ export class FastDrawerComponent {
 export class FastCommandPaletteComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly searchIcon = Search;
   private readonly uid = ++modalUid;
+  private readonly overlayId = `fast-cmd-${this.uid}`;
   protected readonly listboxId = `fast-cmd-lb-${this.uid}`;
+  protected readonly stackZIndex = computed(() => this.overlayStack.zIndexOf(this.overlayId, 1100));
 
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>("searchInput");
   private openerEl: HTMLElement | null = null;
@@ -569,6 +769,7 @@ export class FastCommandPaletteComponent {
   constructor() {
     effect((onCleanup) => {
       if (!this.open() || !isPlatformBrowser(this.platformId)) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
       this.openerEl = this.doc.activeElement as HTMLElement | null;
       untracked(() => {
         this.query.set("");
@@ -579,7 +780,7 @@ export class FastCommandPaletteComponent {
       focusSoon(() => this.searchInput()?.nativeElement);
 
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && this.overlayStack.isTop(this.overlayId)) {
           event.preventDefault();
           this.close();
         }
@@ -589,6 +790,7 @@ export class FastCommandPaletteComponent {
       onCleanup(() => {
         this.doc.removeEventListener("keydown", onKeyDown);
         release();
+        untracked(() => this.overlayStack.remove(this.overlayId));
       });
     });
   }

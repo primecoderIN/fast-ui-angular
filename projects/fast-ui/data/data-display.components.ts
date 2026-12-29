@@ -89,6 +89,7 @@ let dataDisplayUid = 0;
     @if (effectiveSelection() === "single") {
       <div
         #radioGroupEl
+        data-slot="root"
         role="radiogroup"
         [attr.aria-label]="ariaLabel() ?? null"
         (keydown)="onRadioKeydown($event)"
@@ -96,6 +97,7 @@ let dataDisplayUid = 0;
           cn(
             'm-0 flex flex-col overflow-hidden rounded-lg border border-line bg-surface p-0',
             divided() && 'divide-y divide-line-subtle',
+            globalSlots()?.root,
             slotClasses().root,
             className()
           )
@@ -106,6 +108,7 @@ let dataDisplayUid = 0;
             <button
               type="button"
               role="radio"
+              data-slot="item"
               [attr.data-list-radio]="item.id"
               [disabled]="item.disabled ?? false"
               [attr.aria-checked]="isSelected(item.id)"
@@ -117,6 +120,7 @@ let dataDisplayUid = 0;
                 cn(
                   'flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent text-start outline-none transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset data-checked:bg-primary-light disabled:cursor-not-allowed disabled:opacity-48',
                   dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5',
+                  globalSlots()?.item,
                   slotClasses().item
                 )
               "
@@ -151,11 +155,13 @@ let dataDisplayUid = 0;
       </div>
     } @else {
       <ul
+        data-slot="root"
         [attr.aria-label]="ariaLabel() ?? null"
         [attr.class]="
           cn(
             'm-0 flex list-none flex-col overflow-hidden rounded-lg border border-line bg-surface p-0',
             divided() && 'divide-y divide-line-subtle',
+            globalSlots()?.root,
             slotClasses().root,
             className()
           )
@@ -165,11 +171,13 @@ let dataDisplayUid = 0;
           <li class="flex items-center">
             @if (effectiveSelection() === "multiple") {
               <label
+                data-slot="item"
                 [attr.class]="
                   cn(
                     'flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-start transition-colors hover:bg-subtle',
                     dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5',
                     item.disabled && 'cursor-not-allowed opacity-48',
+                    globalSlots()?.item,
                     slotClasses().item
                   )
                 "
@@ -209,12 +217,14 @@ let dataDisplayUid = 0;
               </label>
             } @else if (item.href) {
               <a
+                data-slot="item"
                 [attr.href]="item.href"
                 (click)="itemClick.emit(item)"
                 [attr.class]="
                   cn(
                     'flex min-w-0 flex-1 items-center gap-3 text-start font-normal no-underline transition-colors hover:bg-subtle hover:no-underline focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset focus-visible:outline-none',
                     dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5',
+                    globalSlots()?.item,
                     slotClasses().item
                   )
                 "
@@ -243,10 +253,12 @@ let dataDisplayUid = 0;
               </a>
             } @else {
               <div
+                data-slot="item"
                 [attr.class]="
                   cn(
                     'flex min-w-0 flex-1 items-center gap-3 text-start',
                     dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5',
+                    globalSlots()?.item,
                     slotClasses().item
                   )
                 "
@@ -281,9 +293,11 @@ let dataDisplayUid = 0;
   `,
 })
 export class FastListComponent {
+  private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly checkIcon = Check;
   private readonly radioGroupEl = viewChild<ElementRef<HTMLDivElement>>("radioGroupEl");
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.list);
 
   readonly items = input<readonly ListItem[]>([]);
   readonly divided = input(true, { transform: booleanAttribute });

@@ -4,16 +4,19 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   input,
   model,
+  output,
   PLATFORM_ID,
   signal,
   viewChild,
 } from "@angular/core";
 import {
   ɵIconArrowDown as ArrowDown,
+  ɵIconArrowUp as ArrowUp,
   ɵIconBot as Bot,
   ɵIconCheck as Check,
   ɵIconChevronDown as ChevronDown,
@@ -22,10 +25,14 @@ import {
   ɵIconClock as Clock,
   ɵIconCopy as Copy,
   ɵIconLoaderCircle as LoaderCircle,
+  ɵIconSparkles as Sparkles,
+  ɵIconSquare as Square,
   ɵIconUser as User,
   ɵIconWrapText as WrapText,
+  type FastIconName,
+  type FastIconNode,
 } from "@primecoderin/fast-ui-angular/core";
-import { cn, FastAvatarComponent, FastIconComponent } from "@primecoderin/fast-ui-angular/core";
+import { cn, FastAvatarComponent, FastIconComponent, FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 
 export type MessageRole = "user" | "assistant" | "system";
 
@@ -41,6 +48,7 @@ export type MessageRole = "user" | "assistant" | "system";
   host: { class: "contents", "[attr.role]": "null" },
   template: `
     <article
+      data-slot="root"
       [attr.data-role]="role()"
       [attr.data-align]="effectiveAlign()"
       [attr.aria-busy]="streaming() ? 'true' : null"
@@ -49,6 +57,7 @@ export type MessageRole = "user" | "assistant" | "system";
           'flex w-full gap-3',
           effectiveAlign() === 'end' ? 'flex-row-reverse' : 'flex-row',
           effectiveAlign() === 'center' && 'justify-center',
+          globalSlots()?.root,
           slotClasses().root,
           className()
         )
@@ -62,10 +71,11 @@ export type MessageRole = "user" | "assistant" | "system";
             [alt]="avatarAlt() ?? author() ?? ''"
             size="small"
             [tone]="effectiveAlign() === 'end' ? 'solid' : 'soft'"
-            [className]="cn('mt-0.5 size-8', slotClasses().avatar)"
+            [className]="cn('mt-0.5 size-8', globalSlots()?.avatar, slotClasses().avatar)"
           />
         } @else {
           <span
+            data-slot="avatar"
             aria-hidden="true"
             [attr.class]="
               cn(
@@ -73,6 +83,7 @@ export type MessageRole = "user" | "assistant" | "system";
                 effectiveAlign() === 'end'
                   ? 'border-primary/30 bg-primary text-on-primary'
                   : 'border-line bg-subtle text-primary-text',
+                globalSlots()?.avatar,
                 slotClasses().avatar
               )
             "
@@ -99,7 +110,16 @@ export type MessageRole = "user" | "assistant" | "system";
         "
       >
         @if (author() || timestamp()) {
-          <div [attr.class]="cn('flex items-center gap-2 px-1 text-micro text-fg-tertiary', slotClasses().header)">
+          <div
+            data-slot="header"
+            [attr.class]="
+              cn(
+                'flex items-center gap-2 px-1 text-micro text-fg-tertiary',
+                globalSlots()?.header,
+                slotClasses().header
+              )
+            "
+          >
             @if (author()) {
               <span class="font-semibold text-fg-secondary">{{ author() }}</span>
             }
@@ -109,7 +129,7 @@ export type MessageRole = "user" | "assistant" | "system";
           </div>
         }
 
-        <div [attr.class]="bubbleClass()">
+        <div data-slot="bubble" [attr.class]="bubbleClass()">
           <div class="min-w-0 text-body-sm leading-[1.625] wrap-break-word">
             <ng-content />
           </div>
@@ -121,7 +141,10 @@ export type MessageRole = "user" | "assistant" | "system";
           }
         </div>
 
-        <div [attr.class]="cn('flex items-center gap-1 empty:hidden', slotClasses().actions)">
+        <div
+          data-slot="actions"
+          [attr.class]="cn('flex items-center gap-1 empty:hidden', globalSlots()?.actions, slotClasses().actions)"
+        >
           <ng-content select="[slot=actions]" />
         </div>
       </div>
@@ -129,6 +152,7 @@ export type MessageRole = "user" | "assistant" | "system";
   `,
 })
 export class FastMessageBubbleComponent {
+  private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly userIcon = User;
   protected readonly botIcon = Bot;
@@ -161,6 +185,8 @@ export class FastMessageBubbleComponent {
     return "start";
   });
 
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.messageBubble);
+
   protected readonly bubbleClass = computed(() => {
     const a = this.effectiveAlign();
     const base =
@@ -169,7 +195,7 @@ export class FastMessageBubbleComponent {
         : a === "center"
           ? "rounded-pill border border-line bg-subtle px-3 py-1 text-caption text-fg-secondary"
           : "rounded-xl rounded-es-sm border border-line bg-surface px-4 py-2.5 text-fg shadow-sm";
-    return cn(base, this.slotClasses().bubble);
+    return cn(base, this.globalSlots()?.bubble, this.slotClasses().bubble);
   });
 }
 
@@ -455,5 +481,292 @@ export class FastTraceComponent {
     if (status === "error") return CircleAlert;
     if (status === "running") return LoaderCircle;
     return Clock;
+  }
+}
+
+export interface PromptInputLabels {
+  inputLabel: string;
+  send: string;
+  stop: string;
+}
+
+export const ENGLISH_PROMPT_INPUT_LABELS: PromptInputLabels = {
+  inputLabel: "Message prompt",
+  send: "Send prompt",
+  stop: "Stop generating",
+};
+
+/**
+ * Composable AI prompt composer with auto-growing textarea, `Enter`-to-submit / `Shift+Enter` newline (IME-safe),
+ * `streaming` Stop button state, and `slot="header"` / `slot="footer"` / `slot="actions"` projection slots
+ * for attachment chips, model selectors, and tool toggles.
+ */
+@Component({
+  selector: "fast-prompt-input",
+  imports: [FastIconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <div
+      data-slot="root"
+      [attr.data-disabled]="disabled() ? '' : null"
+      [attr.data-streaming]="streaming() ? '' : null"
+      [attr.class]="rootClass()"
+    >
+      <div
+        data-slot="header"
+        class="flex flex-wrap items-center gap-1.5 border-b border-line-subtle px-3 py-2 empty:hidden"
+      >
+        <ng-content select="[slot=header]" />
+      </div>
+
+      <textarea
+        #textareaEl
+        rows="1"
+        data-slot="textarea"
+        [attr.aria-label]="ariaLabel() ?? labels().inputLabel"
+        [attr.placeholder]="placeholder()"
+        [attr.maxlength]="maxLength() ?? null"
+        [disabled]="disabled()"
+        [readOnly]="readonly()"
+        [value]="value()"
+        (input)="onInput($event)"
+        (keydown)="onKeydown($event)"
+        [attr.class]="textareaClass()"
+      ></textarea>
+
+      <div data-slot="footer" [attr.class]="footerClass()">
+        <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+          <ng-content select="[slot=footer]" />
+        </div>
+
+        <div class="ms-auto flex shrink-0 items-center gap-1.5">
+          <ng-content select="[slot=actions]" />
+          @if (streaming()) {
+            <button
+              type="button"
+              data-slot="submit-button"
+              [attr.aria-label]="labels().stop"
+              (click)="stopped.emit()"
+              [attr.class]="submitClass()"
+            >
+              <fast-icon [icon]="stopIcon" className="size-3.5" />
+            </button>
+          } @else {
+            <button
+              type="button"
+              data-slot="submit-button"
+              [attr.aria-label]="labels().send"
+              [disabled]="!canSubmit()"
+              (click)="submit()"
+              [attr.class]="submitClass()"
+            >
+              <fast-icon [icon]="sendIcon" className="size-4" />
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  `,
+})
+export class FastPromptInputComponent {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly theme = inject(FastUiThemeService);
+  protected readonly cn = cn;
+  protected readonly sendIcon = ArrowUp;
+  protected readonly stopIcon = Square;
+  private readonly textareaEl = viewChild<ElementRef<HTMLTextAreaElement>>("textareaEl");
+
+  /** Current prompt text (`[(value)]`). */
+  readonly value = model<string>("");
+  /** Placeholder text displayed when the prompt is empty. */
+  readonly placeholder = input<string>("Ask anything...");
+  /** Disables the textarea and submit button. */
+  readonly disabled = input(false, { transform: booleanAttribute });
+  /** Makes the prompt input read-only. */
+  readonly readonly = input(false, { transform: booleanAttribute });
+  /** Displays a Stop button that emits `(stopped)` instead of Send while an AI response streams. */
+  readonly streaming = input(false, { transform: booleanAttribute });
+  /** Submits when pressing `Enter` without `Shift` (guards IME composition). */
+  readonly submitOnEnter = input(true, { transform: booleanAttribute });
+  /** Automatically clears `value` after emitting `(submitted)`. */
+  readonly autoClear = input(true, { transform: booleanAttribute });
+  /** Maximum visible rows before the textarea scrolls vertically. */
+  readonly maxRows = input<number>(6);
+  /** Optional maximum character length. */
+  readonly maxLength = input<number | undefined>(undefined);
+  /** Accessible button and textarea labels. */
+  readonly labels = input<PromptInputLabels>(ENGLISH_PROMPT_INPUT_LABELS);
+  /** Accessible label overriding `labels().inputLabel`. */
+  readonly ariaLabel = input<string | undefined>(undefined, { alias: "aria-label" });
+  /** Optional slot-level Tailwind class overrides (`root`, `textarea`, `footer`, `submitButton`). */
+  readonly slotClasses = input<Partial<Record<"root" | "textarea" | "footer" | "submitButton", string>>>({});
+  readonly className = input<string>("");
+
+  /** Emits the trimmed non-empty prompt text when the user submits. */
+  readonly submitted = output<string>();
+  /** Emits when the user clicks Stop while `streaming` is active. */
+  readonly stopped = output<void>();
+
+  protected readonly canSubmit = computed(
+    () => !this.disabled() && !this.readonly() && !this.streaming() && this.value().trim().length > 0,
+  );
+
+  protected readonly rootClass = computed(() =>
+    cn(
+      "flex w-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-card transition-[border-color,box-shadow] duration-150 focus-within:border-primary-active focus-within:ring-2 focus-within:ring-focus/20 data-disabled:bg-subtle data-disabled:opacity-75",
+      this.theme.defaults().slotClasses?.promptInput?.root,
+      this.slotClasses().root,
+      this.className(),
+    ),
+  );
+
+  protected readonly textareaClass = computed(() =>
+    cn(
+      "w-full resize-none border-0 bg-transparent px-3.5 pt-3 pb-2 text-body text-fg outline-none placeholder:text-fg-tertiary disabled:cursor-not-allowed disabled:text-fg-disabled",
+      this.theme.defaults().slotClasses?.promptInput?.textarea,
+      this.slotClasses().textarea,
+    ),
+  );
+
+  protected readonly footerClass = computed(() =>
+    cn(
+      "flex items-center justify-between gap-2 px-2.5 pt-1 pb-2.5",
+      this.theme.defaults().slotClasses?.promptInput?.footer,
+      this.slotClasses().footer,
+    ),
+  );
+
+  protected readonly submitClass = computed(() =>
+    cn(
+      "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-pill border-0 transition-colors focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-subtle disabled:text-fg-disabled",
+      this.streaming()
+        ? "bg-destructive text-on-destructive hover:bg-destructive-hover"
+        : "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-active",
+      this.theme.defaults().slotClasses?.promptInput?.submitButton,
+      this.slotClasses().submitButton,
+    ),
+  );
+
+  constructor() {
+    effect(() => {
+      // Re-run whenever value or maxRows changes to keep height synchronized.
+      this.value();
+      const maxPx = Math.max(1, this.maxRows()) * 24 + 20;
+      if (!isPlatformBrowser(this.platformId)) return;
+      const el = this.textareaEl()?.nativeElement;
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = `${Math.min(el.scrollHeight, maxPx)}px`;
+    });
+  }
+
+  /** Programmatically focuses the prompt textarea. */
+  focus(options?: FocusOptions): void {
+    this.textareaEl()?.nativeElement.focus(options);
+  }
+
+  protected onInput(event: Event): void {
+    this.value.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing && this.submitOnEnter()) {
+      event.preventDefault();
+      this.submit();
+    }
+  }
+
+  protected submit(): void {
+    if (!this.canSubmit()) return;
+    const text = this.value().trim();
+    if (!text) return;
+    this.submitted.emit(text);
+    if (this.autoClear()) this.value.set("");
+  }
+}
+
+export interface PromptSuggestion {
+  id: string;
+  label: string;
+  description?: string | undefined;
+  /** Optional full prompt payload (falls back to `label` when omitted). */
+  prompt?: string | undefined;
+  icon?: FastIconNode | FastIconName | undefined;
+  disabled?: boolean | undefined;
+}
+
+/**
+ * Clickable starter prompt pills or cards for AI chat empty states and follow-up suggestions.
+ */
+@Component({
+  selector: "fast-prompt-suggestions",
+  imports: [FastIconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: "contents" },
+  template: `
+    <div role="list" data-slot="root" [attr.aria-label]="ariaLabel() ?? null" [attr.class]="rootClass()">
+      @for (item of items(); track item.id) {
+        <div role="listitem" class="contents">
+          <button
+            type="button"
+            data-slot="item"
+            [disabled]="item.disabled ?? false"
+            (click)="select(item)"
+            [attr.class]="itemClass()"
+          >
+            <fast-icon
+              [icon]="item.icon ?? sparkleIcon"
+              [className]="cn('size-4 shrink-0 text-primary-text', variant() === 'cards' && 'mt-0.5')"
+            />
+            <span class="flex min-w-0 flex-col text-start">
+              <span class="truncate text-caption font-medium text-fg">{{ item.label }}</span>
+              @if (variant() === "cards" && item.description) {
+                <span class="mt-0.5 text-micro text-fg-secondary">{{ item.description }}</span>
+              }
+            </span>
+          </button>
+        </div>
+      }
+    </div>
+  `,
+})
+export class FastPromptSuggestionsComponent {
+  protected readonly cn = cn;
+  protected readonly sparkleIcon = Sparkles;
+
+  /** Prompt suggestion items to render. */
+  readonly items = input<readonly PromptSuggestion[]>([]);
+  /** Layout variant: compact `"pills"` strip or two-column `"cards"` grid. */
+  readonly variant = input<"pills" | "cards">("pills");
+  /** Accessible label describing the suggestion list. */
+  readonly ariaLabel = input<string | undefined>("Prompt suggestions", { alias: "aria-label" });
+  /** Optional slot-level Tailwind class overrides (`root`, `item`). */
+  readonly slotClasses = input<Partial<Record<"root" | "item", string>>>({});
+  readonly className = input<string>("");
+
+  /** Emits the chosen suggestion when clicked. */
+  readonly selected = output<PromptSuggestion>();
+
+  protected readonly rootClass = computed(() =>
+    cn(
+      this.variant() === "cards" ? "grid grid-cols-1 gap-2 sm:grid-cols-2" : "flex flex-wrap items-center gap-2",
+      this.slotClasses().root,
+      this.className(),
+    ),
+  );
+
+  protected readonly itemClass = computed(() =>
+    cn(
+      "inline-flex cursor-pointer border border-line bg-surface text-fg transition-colors hover:border-primary hover:bg-primary-pale focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+      this.variant() === "cards"
+        ? "w-full items-start gap-2.5 rounded-lg p-3 shadow-card"
+        : "items-center gap-1.5 rounded-pill px-3 py-1.5",
+      this.slotClasses().item,
+    ),
+  );
+
+  protected select(item: PromptSuggestion): void {
+    if (!item.disabled) this.selected.emit(item);
   }
 }

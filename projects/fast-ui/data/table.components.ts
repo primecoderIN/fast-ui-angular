@@ -1,3 +1,4 @@
+import { OverlayModule } from "@angular/cdk/overlay";
 import { NgTemplateOutlet } from "@angular/common";
 import {
   booleanAttribute,
@@ -6,6 +7,7 @@ import {
   computed,
   contentChild,
   contentChildren,
+  inject,
   input,
   model,
   output,
@@ -17,13 +19,16 @@ import {
   ɵIconArrowUp as ArrowUp,
   ɵIconChevronRight as ChevronRight,
   ɵIconChevronsUpDown as ChevronsUpDown,
+  ɵIconColumns3 as Columns3,
   ɵIconDownload as Download,
   ɵIconSearch as Search,
+  cn,
+  FastCheckboxBoxComponent,
+  FastIconComponent,
+  FastSkeletonItemComponent,
+  FastUiThemeService,
+  POPOVER_END_POSITIONS,
 } from "@primecoderin/fast-ui-angular/core";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
-import { cn } from "@primecoderin/fast-ui-angular/core";
-import { FastSkeletonItemComponent } from "@primecoderin/fast-ui-angular/core";
-import { FastCheckboxBoxComponent } from "@primecoderin/fast-ui-angular/core";
 
 export interface DataTableSort {
   key: string;
@@ -269,17 +274,26 @@ export class FastTableCaptionComponent {
  */
 @Component({
   selector: "fast-data-table",
-  imports: [NgTemplateOutlet, FastCheckboxBoxComponent, FastIconComponent, FastSkeletonItemComponent],
+  imports: [NgTemplateOutlet, OverlayModule, FastCheckboxBoxComponent, FastIconComponent, FastSkeletonItemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
     <div
+      data-slot="container"
       [attr.class]="
-        cn('w-full overflow-hidden rounded-md border border-line bg-surface', slotClasses().container, className())
+        cn(
+          'w-full overflow-hidden rounded-md border border-line bg-surface',
+          globalSlots()?.container,
+          slotClasses().container,
+          className()
+        )
       "
     >
-      @if (filterable() || exportable()) {
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-subtle/50 px-3 py-2">
+      @if (filterable() || columnToggleable() || exportable()) {
+        <div
+          data-slot="toolbar"
+          class="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-subtle/50 px-3 py-2"
+        >
           @if (filterable()) {
             <div class="relative flex min-w-48 flex-1 items-center sm:max-w-72">
               <fast-icon
@@ -296,16 +310,60 @@ export class FastTableCaptionComponent {
               />
             </div>
           }
-          @if (exportable()) {
-            <button
-              type="button"
-              (click)="exportCsv()"
-              class="ms-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 text-caption font-medium text-fg-body transition-colors hover:border-primary hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
-            >
-              <fast-icon [icon]="downloadIcon" className="size-3.5" />
-              <span>{{ exportLabel() }}</span>
-            </button>
-          }
+          <div class="ms-auto flex items-center gap-2">
+            @if (columnToggleable()) {
+              <button
+                type="button"
+                cdkOverlayOrigin
+                #columnsOrigin="cdkOverlayOrigin"
+                aria-haspopup="menu"
+                [attr.aria-expanded]="columnMenuOpen()"
+                (click)="columnMenuOpen.set(!columnMenuOpen())"
+                class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 text-caption font-medium text-fg-body transition-colors hover:border-primary hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+              >
+                <fast-icon [icon]="columnsIcon" className="size-3.5" />
+                <span>{{ columnsLabel() }}</span>
+              </button>
+              <ng-template
+                cdkConnectedOverlay
+                [cdkConnectedOverlayOrigin]="columnsOrigin"
+                [cdkConnectedOverlayOpen]="columnMenuOpen()"
+                [cdkConnectedOverlayPositions]="columnMenuPositions"
+                (overlayOutsideClick)="columnMenuOpen.set(false)"
+                (detach)="columnMenuOpen.set(false)"
+              >
+                <div
+                  role="menu"
+                  [attr.aria-label]="columnsLabel()"
+                  (keydown.escape)="columnMenuOpen.set(false)"
+                  class="fast-popup-enter z-1200 mt-1 max-w-64 min-w-48 rounded-md border border-line bg-surface p-1.5 text-fg shadow-md"
+                >
+                  @for (col of resolvedColumns(); track col.key) {
+                    <button
+                      type="button"
+                      role="menuitemcheckbox"
+                      [attr.aria-checked]="!isColumnHidden(col.key)"
+                      (click)="toggleColumnVisibility(col.key)"
+                      class="flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-start text-caption text-fg-body transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                    >
+                      <fast-checkbox-box [checked]="!isColumnHidden(col.key)" />
+                      <span class="truncate">{{ col.header }}</span>
+                    </button>
+                  }
+                </div>
+              </ng-template>
+            }
+            @if (exportable()) {
+              <button
+                type="button"
+                (click)="exportCsv()"
+                class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 text-caption font-medium text-fg-body transition-colors hover:border-primary hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+              >
+                <fast-icon [icon]="downloadIcon" className="size-3.5" />
+                <span>{{ exportLabel() }}</span>
+              </button>
+            }
+          </div>
         </div>
       }
       <div
@@ -315,9 +373,12 @@ export class FastTableCaptionComponent {
         (scroll)="onScroll($event)"
       >
         <table
+          data-slot="table"
           [attr.aria-label]="ariaLabel() ?? null"
           [attr.aria-busy]="loading() ? 'true' : null"
-          [attr.class]="cn('w-full border-collapse text-start text-body-sm text-fg-body', slotClasses().table)"
+          [attr.class]="
+            cn('w-full border-collapse text-start text-body-sm text-fg-body', globalSlots()?.table, slotClasses().table)
+          "
         >
           <thead>
             <tr>
@@ -338,6 +399,7 @@ export class FastTableCaptionComponent {
               @for (col of visibleColumns(); track col.key) {
                 <th
                   scope="col"
+                  data-slot="header"
                   [style.width]="col.width ?? null"
                   [attr.aria-sort]="ariaSortFor(col)"
                   [attr.class]="
@@ -345,6 +407,7 @@ export class FastTableCaptionComponent {
                       headerCellClass(),
                       col.align === 'end' ? 'text-end' : col.align === 'center' ? 'text-center' : 'text-start',
                       pinnedHeaderClass(col),
+                      globalSlots()?.header,
                       slotClasses().header
                     )
                   "
@@ -428,6 +491,7 @@ export class FastTableCaptionComponent {
               }
               @for (entry of virtualSlice().items; track keyOf(entry.row, entry.index)) {
                 <tr
+                  data-slot="row"
                   [attr.aria-selected]="selectable() ? isSelected(keyOf(entry.row, entry.index)) : null"
                   [attr.data-selected]="isSelected(keyOf(entry.row, entry.index)) ? '' : null"
                   [attr.data-expanded]="expandable() && isExpanded(keyOf(entry.row, entry.index)) ? '' : null"
@@ -439,6 +503,7 @@ export class FastTableCaptionComponent {
                       'border-b border-line-subtle transition-colors duration-150 last:border-0 not-data-selected:hover:bg-surface-hover data-expanded:bg-primary-pale data-selected:bg-selected focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus',
                       (rowClickable() || expandable()) && 'cursor-pointer',
                       striped() && entry.index % 2 === 1 && 'bg-faint',
+                      globalSlots()?.row,
                       slotClasses().row,
                       rowClassName()?.(entry.row)
                     )
@@ -460,6 +525,7 @@ export class FastTableCaptionComponent {
                   }
                   @for (col of visibleColumns(); track col.key; let at = $index) {
                     <td
+                      data-slot="cell"
                       [attr.class]="
                         cn(
                           dense() ? 'h-12 px-4 py-2' : 'h-15.5 px-5 py-2.5',
@@ -470,6 +536,7 @@ export class FastTableCaptionComponent {
                               ? 'text-center'
                               : 'text-start',
                           pinnedCellClass(col),
+                          globalSlots()?.cell,
                           slotClasses().cell,
                           col.cellClassName
                         )
@@ -531,7 +598,12 @@ export class FastTableCaptionComponent {
             }
           </tbody>
           @if (footerTemplate()) {
-            <tfoot [attr.class]="cn('border-t border-line bg-faint font-semibold text-fg', slotClasses().footer)">
+            <tfoot
+              data-slot="footer"
+              [attr.class]="
+                cn('border-t border-line bg-faint font-semibold text-fg', globalSlots()?.footer, slotClasses().footer)
+              "
+            >
               <ng-container
                 [ngTemplateOutlet]="footerTemplate()!"
                 [ngTemplateOutletContext]="{ $implicit: sortedRows(), rows: sortedRows(), columns: visibleColumns() }"
@@ -544,16 +616,20 @@ export class FastTableCaptionComponent {
   `,
 })
 export class FastDataTableComponent<T extends Record<string, unknown> = Record<string, unknown>> {
+  private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly arrowUp = ArrowUp;
   protected readonly arrowDown = ArrowDown;
   protected readonly arrowUpDown = ChevronsUpDown;
   protected readonly chevronRight = ChevronRight;
+  protected readonly columnsIcon = Columns3;
   protected readonly searchIcon = Search;
   protected readonly downloadIcon = Download;
+  protected readonly columnMenuPositions = POPOVER_END_POSITIONS;
   private readonly uid = ++tableUid;
   private readonly projectedColumns = contentChildren(FastColumnComponent);
   private readonly scrollTop = signal(0);
+  protected readonly columnMenuOpen = signal(false);
 
   readonly rows = input<readonly T[]>([]);
   readonly columns = input<readonly DataTableColumn<T>[]>([]);
@@ -570,6 +646,10 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
   /** Per-column filter values keyed by column `key` (`[(columnFilters)]`). */
   readonly columnFilters = model<Readonly<Record<string, string>>>({});
   readonly filterPlaceholder = input<string>("Filter rows...");
+  /** Shows a built-in column visibility toggle popover in the toolbar backed by `[(hiddenColumns)]`. */
+  readonly columnToggleable = input(false, { transform: booleanAttribute });
+  /** Label for the toolbar column visibility chooser button. */
+  readonly columnsLabel = input<string>("Columns");
   /** Shows a built-in CSV download button in the toolbar. */
   readonly exportable = input(false, { transform: booleanAttribute });
   readonly exportFilename = input<string>("export.csv");
@@ -616,6 +696,8 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
   readonly rowClick = output<T>();
   /** Emits the updated sort & filter snapshot on sort or filter interaction (ideal for `lazy` server-side tables). */
   readonly stateChange = output<DataTableState>();
+
+  protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.dataTable);
 
   protected readonly resolvedColumns = computed<readonly DataTableColumn<T>[]>(() => {
     const projected = this.projectedColumns().map<DataTableColumn<T>>((col) => ({
@@ -840,6 +922,15 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
   protected cellText(row: T, col: DataTableColumn<T>): string {
     const raw = col.accessor ? col.accessor(row) : row[col.key];
     return raw === null || raw === undefined ? "" : String(raw);
+  }
+
+  protected isColumnHidden(key: string): boolean {
+    return this.hiddenColumns().includes(key);
+  }
+
+  protected toggleColumnVisibility(key: string): void {
+    const cur = this.hiddenColumns();
+    this.hiddenColumns.set(cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]);
   }
 
   protected isSelected(key: string): boolean {

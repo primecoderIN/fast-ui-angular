@@ -41,6 +41,8 @@ export {
   type FastMenuController,
 } from "./menus.components";
 
+export { FastOverlayStackService } from "./overlay-stack.service";
+
 export {
   FAST_DIALOG_DATA,
   FAST_DIALOG_REF,
