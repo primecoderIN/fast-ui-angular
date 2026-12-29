@@ -2,22 +2,23 @@
 
 [![npm version](https://img.shields.io/npm/v/@primecoderin/fast-ui-angular.svg)](https://www.npmjs.com/package/@primecoderin/fast-ui-angular)
 [![Website](https://img.shields.io/badge/Website-fast--ui--angular-00c5c1.svg)](https://primecoderin.github.io/fast-ui-angular/)
-[![Playground](https://img.shields.io/badge/Playground-184_components-4f46e5.svg)](https://primecoderin.github.io/fast-ui-angular/#playground/all)
+[![Playground](https://img.shields.io/badge/Playground-186_components-4f46e5.svg)](https://primecoderin.github.io/fast-ui-angular/#playground/all)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Angular 19-22](https://img.shields.io/badge/Angular-19--22-dd0031.svg)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-38bdf8.svg)
 ![TypeScript](https://img.shields.io/badge/types-included-3178c6.svg)
 
-An Angular 19–22 design system: 161 design tokens (colour, type, radius, shadows, dark theme, right to left, tenant
-branding), 184 standalone components and patterns, 10 directives, 29 SSR-safe signal primitives, 30 form fields for
-Angular Reactive Forms, and 26 Angular CDK test harnesses — the 1:1 Angular equivalent of
+An Angular 19–22 design system: 161 design tokens (colour, type, radius, shadows, light/dark subtree themes, right to left, tenant
+branding), 186 standalone components and patterns, 10 directives, 29 SSR-safe signal primitives, 30 form fields for
+Angular Reactive Forms, native Angular 22 Signal Forms `[formField]` support across all 36 interactive controls, and 26
+Angular CDK test harnesses — the 1:1 Angular equivalent of
 [`@primecoderin/fast-ui-react`](https://github.com/primecoderIN/fast-ui-react). **Angular CDK** provides accessible
 overlay, focus-trap and directionality behaviour, **Angular Signals** (`OnPush`, zoneless-ready) drive reactive
 state, **Tailwind CSS 4** handles styling, **CVA** defines variants and inlined **Lucide** SVG tuples power the icons
 with zero runtime `lucide` barrel dependency.
 
 - **Accessible by construction.** Every component is tested in Light, Dark and Right-to-Left, keyboard navigation is
-  tested with real key presses, and the live docs and 184-component Playground pass Chromium Playwright `axe-core`
+  tested with real key presses, and the live docs and 186-component Playground pass Chromium Playwright `axe-core`
   WCAG 2.0/2.1 AA audits with zero violations.
 - **Brandable at runtime.** One call, `createTheme`, sets the primary colour, the font and any of the 161 `--fast-*`
   tokens, per app or per tenant, with CSP `nonce` support and no rebuild.
@@ -39,8 +40,10 @@ with zero runtime `lucide` barrel dependency.
   live in isolated secondary entries so optional peers are only installed when imported.
 - **Zoneless and SSR-ready.** Standalone `OnPush` components built with `input()`, `model()` and `output()`, guarded
   with `isPlatformBrowser` and verified under `@angular/platform-server`.
-- **Made for AI coding assistants too.** An offline [MCP server](mcp/README.md) and [`llms.txt`](llms.txt) /
-  [`llms-full.txt`](llms-full.txt) let coding assistants use every selector, input, signal and token accurately.
+- **Made for AI coding assistants too.** An offline [MCP server](mcp/README.md) with one-command setup
+  (`npx @primecoderin/fast-ui-angular-mcp init --client vscode|cursor|claude|codex`), a packaged `SKILL.md`, and
+  [`llms.txt`](llms.txt) / [`llms-full.txt`](llms-full.txt) let coding assistants use every selector, input, signal and
+  token accurately.
 
 ## Install
 
@@ -114,7 +117,7 @@ More in [Getting started](docs/getting-started.md): the font, the granular entri
 | `@primecoderin/fast-ui-angular/overlays`                | Dialog, Drawer, Popover, Tooltip, `[fastTooltip]`, Menus, CommandPalette, Tour & overlay services                                                     | `@angular/cdk`                                |
 | `@primecoderin/fast-ui-angular/data`                    | DataTable, TreeTable, VirtualList, ImageLightbox, Table, List, TreeView & admin tools                                                                 | `@angular/cdk`                                |
 | `@primecoderin/fast-ui-angular/navigation`              | Tabs, Breadcrumbs, Pagination (CDK dropdown), Stepper, Toolbar, Menubar, SideNav & NavigationMenu                                                     | `@angular/cdk`                                |
-| `@primecoderin/fast-ui-angular/ai`                      | AI & chat UI (`MessageBubble` with `avatarSrc`/`align`/`slot="actions"`, `MessageScroller`, `CodeBlock`, `Trace`)                                     | nothing                                       |
+| `@primecoderin/fast-ui-angular/ai`                      | AI & chat UI (`MessageBubble` with `avatarSrc`/`align`/`slot="actions"`, `MessageScroller`, `PromptInput`, `PromptSuggestions`, `CodeBlock`, `Trace`) | nothing                                       |
 | `@primecoderin/fast-ui-angular/directives`              | 4 zero-dependency utility directives (`fastAutoFocus`, `fastSensitive`, `fastHighlight`, `fastKeyFilter`)                                             | nothing                                       |
 | `@primecoderin/fast-ui-angular/qr-code`                 | Isolated SVG QR code (`FastQrCodeComponent`, `qrPath`) keeping `uqr` out of `/core` and `/data`                                                       | nothing                                       |
 | `@primecoderin/fast-ui-angular/forms`                   | 26 form fields bound to Angular Reactive Forms & `ControlValueAccessor` (zero `/pickers`, `date-fns`, or `/data`)                                     | `@angular/forms`                              |
@@ -138,8 +141,8 @@ More in [Getting started](docs/getting-started.md): the font, the granular entri
 | Overlays               | `FastDialogComponent`, `FastDrawerComponent`, `FastPopoverComponent`, `FastHoverPopoverComponent`, `FastPopconfirmComponent`, `FastTooltipComponent`, `FastMenuComponent`, `FastContextMenuComponent`, `FastCommandPaletteComponent`, `FastTourComponent`, toasts (`FastToastService` / `injectAppToast`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Layout                 | `FastStackComponent`, `FastGridComponent`, `FastContainerComponent`, `FastAspectRatioComponent`, `FastAppShellComponent`, `FastResizablePanelsComponent`, `FastScrollAreaComponent`, `FastSeparatorComponent`, `FastAccordionComponent`, `FastCollapsibleComponent`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Navigation             | `FastTabsComponent`, `FastSideNavComponent`, `FastNavigationMenuComponent`, `FastMenubarComponent`, `FastToolbarComponent`, `FastBreadcrumbsComponent`, `FastPaginationComponent`, `FastStepperComponent`, `FastLinkComponent`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| Data display           | `FastDataTableComponent` (+ `<fast-column>`, filtering, multi-sort, lazy server mode, column visibility, footer summaries, pinning, CSV, virtual windowing), `FastTreeTableComponent`, `FastVirtualListComponent`, `FastImageLightboxComponent`, `FastTableComponent`, `FastListComponent`, `FastCardComponent`, `FastStatComponent`, `FastStatGroupComponent`, `FastTimelineComponent`, `FastTreeViewComponent`, `FastDescriptionListComponent`, `FastAvatarComponent`, `FastAvatarGroupComponent`, `FastImageComponent`, `FastIndicatorComponent`, `FastStatusBadgeComponent`, `FastSkeletonTextComponent` and skeleton variants, `FastCarouselComponent`, `FastQrCodeComponent`                                                                                                                     |
-| AI, Admin & Directives | `FastMessageBubbleComponent`, `FastMessageScrollerComponent`, `FastCodeBlockComponent`, `FastTraceComponent`, `FastReorderListComponent`, `FastWatermarkComponent`, `FastAffixComponent`, `FastBackToTopComponent`, `FastAutoFocusDirective`, `FastSensitiveDirective`, `FastHighlightDirective`, `FastKeyFilterDirective`, `FastTooltipDirective`, `FastInputDirective`, `FastButtonDirective`, `FastLinkDirective`                                                                                                                                                                                                                                                                                                                                                                                   |
+| Data display           | `FastDataTableComponent` (+ `<fast-column>`, filtering, multi-sort, lazy server mode, built-in `columnToggleable` popover, footer summaries, pinning, CSV, virtual windowing), `FastTreeTableComponent`, `FastVirtualListComponent`, `FastImageLightboxComponent`, `FastTableComponent`, `FastListComponent`, `FastCardComponent`, `FastStatComponent`, `FastStatGroupComponent`, `FastTimelineComponent`, `FastTreeViewComponent`, `FastDescriptionListComponent`, `FastAvatarComponent`, `FastAvatarGroupComponent`, `FastImageComponent`, `FastIndicatorComponent`, `FastStatusBadgeComponent`, `FastSkeletonTextComponent` and skeleton variants, `FastCarouselComponent`, `FastQrCodeComponent`                                                                                                   |
+| AI, Admin & Directives | `FastMessageBubbleComponent`, `FastMessageScrollerComponent`, `FastPromptInputComponent`, `FastPromptSuggestionsComponent`, `FastCodeBlockComponent`, `FastTraceComponent`, `FastReorderListComponent`, `FastWatermarkComponent`, `FastAffixComponent`, `FastBackToTopComponent`, `FastAutoFocusDirective`, `FastSensitiveDirective`, `FastHighlightDirective`, `FastKeyFilterDirective`, `FastTooltipDirective`, `FastInputDirective`, `FastButtonDirective`, `FastLinkDirective`                                                                                                                                                                                                                                                                                                                     |
 | Feedback & Actions     | `FastButtonComponent`, `FastButtonGroupComponent`, `FastSplitButtonComponent`, `FastToggleButtonComponent`, `FastToggleGroupComponent`, `FastSegmentedControlComponent`, `FastFloatingActionButtonComponent`, `FastAlertComponent`, `FastEmptyStateComponent`, `FastResultComponent`, `FastNotificationListComponent`, `FastLoadingOverlayComponent`, `FastSpinnerComponent`, `FastProgressBarComponent`, `FastProgressCircleComponent`, `FastTagComponent`, `FastAppToasterComponent`                                                                                                                                                                                                                                                                                                                 |
 | Charts (`/charts`)     | `FastLineChartComponent`, `FastAreaChartComponent`, `FastBarChartComponent`, `FastDonutChartComponent`, `FastGaugeChartComponent`, `FastSparklineComponent`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Rich content           | `FastRichTextEditorComponent` (`/editor`), `FastFormRichTextFieldComponent` (`/editor-forms`), `FastCodeSnippetComponent`, `FastKbdComponent`, `FastTransferListComponent`, `FastCascaderComponent`, `FastTreeSelectComponent`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -147,7 +150,7 @@ More in [Getting started](docs/getting-started.md): the font, the granular entri
 
 The complete list, with every selector, import path and input/model/output table, is in the
 [component reference](docs/components.md). The
-[live Docs & 184-Component Playground](https://primecoderin.github.io/fast-ui-angular/#playground/all) (or locally via
+[live Docs & 186-Component Playground](https://primecoderin.github.io/fast-ui-angular/#playground/all) (or locally via
 [Develop](#develop)) runs every component and signal interactively in Light, Dark, RTL and multi-tenant themes.
 
 ## Who is it for
@@ -171,12 +174,12 @@ virtualized spreadsheet data grid today (see the [roadmap](ROADMAP.md)).
 
 ## Compared to
 
-| Library                        | How `fast-ui-angular` differs                                                                                                                                                                                                       |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Angular Material**           | Follows Material Design 3 with SCSS theming and a smaller core widget set. `fast-ui-angular` ships 184 business components (pickers, pure SVG charts, TipTap editor, command palette, tour) on Tailwind CSS 4 with runtime theming. |
-| **PrimeNG**                    | Large enterprise suite with its own theme engine and Chart.js peer for charts. `fast-ui-angular` is Signal-first and zoneless-native, renders pure SVG charts with zero extra peers, and maintains 1:1 parity with `fast-ui-react`. |
-| **Spartan UI / ng-primitives** | Copy-paste source ownership similar to shadcn/ui. `fast-ui-angular` ships as a versioned 16-sub-entry APF npm package with unified design tokens, 30 built-in Reactive Forms twins, 26 CDK harnesses and an offline MCP server.     |
-| **Taiga UI**                   | Feature-rich Angular library with custom DI and proprietary styling primitives. `fast-ui-angular` stays close to Angular CDK + Tailwind CSS 4 logical utilities with zero hard-coded strings.                                       |
+| Library                        | How `fast-ui-angular` differs                                                                                                                                                                                                                |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Angular Material**           | Follows Material Design 3 with SCSS theming and a smaller core widget set. `fast-ui-angular` ships 186 business components (pickers, pure SVG charts, TipTap editor, AI chat, command palette, tour) on Tailwind CSS 4 with runtime theming. |
+| **PrimeNG**                    | Large enterprise suite with its own theme engine and Chart.js peer for charts. `fast-ui-angular` is Signal-first and zoneless-native, renders pure SVG charts with zero extra peers, and maintains 1:1 parity with `fast-ui-react`.          |
+| **Spartan UI / ng-primitives** | Copy-paste source ownership similar to shadcn/ui. `fast-ui-angular` ships as a versioned 16-sub-entry APF npm package with unified design tokens, 30 built-in Reactive Forms twins, 26 CDK harnesses and an offline MCP server.              |
+| **Taiga UI**                   | Feature-rich Angular library with custom DI and proprietary styling primitives. `fast-ui-angular` stays close to Angular CDK + Tailwind CSS 4 logical utilities with zero hard-coded strings.                                                |
 
 Where `fast-ui-angular` is behind today: it is new, has a smaller community than mature Angular suites, and does not
 yet include a virtual spreadsheet grid or calendar scheduler. The [roadmap](ROADMAP.md) tracks what is planned.
@@ -232,7 +235,7 @@ package.
 ```bash
 npm install
 npm run build       # compile all 17 APF bundles, styles.css, per-entry styles/*.css, foundation-additive.css & fonts
-npm run dev:site    # interactive landing page & 184-component Playground at http://localhost:4200
+npm run dev:site    # interactive landing page & 186-component Playground at http://localhost:4200
 npm run test:all    # MCP build, unit, tree-shaking, component, SSR, site build & Chromium Playwright WCAG AA
 ```
 

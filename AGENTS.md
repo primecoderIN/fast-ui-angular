@@ -20,7 +20,7 @@ npm run build           # tokens, fonts, ng-packagr (all 6 entries), styles.css,
 npm run mcp:build       # regenerate mcp/catalog.json from source + docs, compile mcp/dist/
 npm run docs            # regenerate mcp/catalog.json, docs/components.md, llms.txt, llms-full.txt
 npm run test:unit       # Vitest Node tests (entries, helpers, theme, tree-shaking, docs, MCP, security, parity)
-npm run test:components # Vitest + Angular TestBed tests (all 184 components, 10 directives, 29 signals & behaviors)
+npm run test:components # Vitest + Angular TestBed tests (all 186 components, 10 directives, 29 signals & behaviors)
 npm run test:ssr        # Node @angular/platform-server SSR test
 npm run test:security   # URL sanitizer, CSS injection, and DOM/XSS security tests
 npm run test:coverage   # Vitest V8 sourcemap-mapped line/branch/function coverage across all suites

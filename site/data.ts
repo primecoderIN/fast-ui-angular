@@ -624,6 +624,8 @@ export const PLAYGROUND_SECTIONS: readonly PlaygroundSectionMeta[] = [
     items: [
       "FastMessageBubbleComponent",
       "FastMessageScrollerComponent",
+      "FastPromptInputComponent",
+      "FastPromptSuggestionsComponent",
       "FastCodeBlockComponent",
       "FastTraceComponent",
       "FastReorderListComponent",
@@ -817,7 +819,7 @@ export const COMPARISONS: readonly ComparisonRow[] = [
   {
     library: "Angular Material",
     difference:
-      "Follows Material Design 3 with SCSS theming and a smaller core widget set. fast-ui-angular ships 184 business components (pickers, charts, TipTap editor, command palette, tour) on Tailwind CSS 4 with runtime multi-tenant branding.",
+      "Follows Material Design 3 with SCSS theming and a smaller core widget set. fast-ui-angular ships 186 business components (pickers, charts, TipTap editor, AI chat, command palette, tour) on Tailwind CSS 4 with runtime multi-tenant branding.",
   },
   {
     library: "PrimeNG",
@@ -838,9 +840,9 @@ export const COMPARISONS: readonly ComparisonRow[] = [
 
 export const MCP_TOOLS = [
   { name: "get_overview", desc: "Install, setup, and 16 granular APF sub-entry guide" },
-  { name: "list_exports", desc: "All 184 components, 29 signals, 8 directives, 26 harnesses & types" },
+  { name: "list_exports", desc: "All 186 components, 29 signals, 10 directives, 26 harnesses & types" },
   { name: "get_export", desc: "Sub-entry import, selector, Signal inputs/models/outputs & slots" },
-  { name: "get_example", desc: "Real Storybook-backed usage examples for all 184 components" },
+  { name: "get_example", desc: "Real Storybook-backed usage examples for all 186 components" },
   { name: "validate_usage", desc: "Static Angular <fast-*> template audit for selectors & bindings" },
   { name: "list_tokens", desc: "All 161 --fast-* tokens with groups, Tailwind utilities & values" },
   { name: "list_guides / get_guide", desc: "All 22 guides + 4 workflow prompts & 200+ resources" },

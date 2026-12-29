@@ -240,6 +240,19 @@ export const Navigation: Story = {
   }),
 };
 
+/** Resizable edge drawer (`resizable`) supporting both pointer drag and keyboard `ArrowLeft`/`ArrowRight`/`Home`/`End` resizing. */
+export const Resizable: Story = {
+  render: () => ({
+    template: `
+      <fast-drawer [open]="true" title="Resizable Inspector" resizable [minSize]="280" [maxSize]="720">
+        <p class="m-0 text-body-sm text-fg-secondary">
+          Drag the inner border or focus the separator handle and press Arrow keys to resize this drawer.
+        </p>
+      </fast-drawer>
+    `,
+  }),
+};
+
 /** Focus moves directly into the first editable field on open, stays trapped while open, and returns to the trigger on Escape. */
 export const Keyboard: Story = {
   ...keyboardFocus("button"),

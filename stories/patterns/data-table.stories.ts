@@ -180,6 +180,7 @@ class DataTableStatesHostComponent {
         [rows]="rows"
         filterable
         multiSort
+        columnToggleable
         exportable
         exportFilename="projects.csv"
         aria-label="Enterprise projects"

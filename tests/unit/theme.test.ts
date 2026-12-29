@@ -57,6 +57,20 @@ describe("createTheme and tenant branding", () => {
     expect(heatmapGradient(light, "rtl")).toContain("to left");
   });
 
+  it('supports subtree [data-theme="dark"] and [data-theme="light"] scoping in tokens.css and createTheme()', () => {
+    const tokensCss = readFileSync(path.join(ROOT, "projects", "fast-ui", "src", "styles", "tokens.css"), "utf8");
+    expect(tokensCss).toContain('[data-theme="light"]');
+    expect(tokensCss).toContain('[data-theme="dark"]');
+
+    const theme = createTheme({
+      branding: { primary: "#4f46e5", onPrimary: "#ffffff" },
+      light: { surface: "#ffffff" },
+      dark: { surface: "#111827" },
+    });
+    expect(theme.css).toContain('[data-theme="light"]');
+    expect(theme.css).toContain('[data-theme="dark"]');
+  });
+
   it("foundation-additive.css keeps default Tailwind CSS 4 scales alongside --fast-* design tokens", () => {
     const tmp = mkdtempSync(path.join(os.tmpdir(), "fast-ui-additive-"));
     try {

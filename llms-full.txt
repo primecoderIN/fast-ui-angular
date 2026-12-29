@@ -1,6 +1,6 @@
 # @primecoderin/fast-ui-angular 1.2.1: full documentation
 
-> Accessible Angular 19–22 design system on Angular CDK, Signals and Tailwind CSS 4. This file holds all 22 guides, all 161 design tokens and the complete 184-component / 29-signal reference in one document.
+> Accessible Angular 19–22 design system on Angular CDK, Signals and Tailwind CSS 4. This file holds all 22 guides, all 161 design tokens and the complete 186-component / 29-signal reference in one document.
 
 - Install with `ng add @primecoderin/fast-ui-angular` (or `npm install @primecoderin/fast-ui-angular @angular/cdk`). Prefer granular APF sub-entries (`@primecoderin/fast-ui-angular/core`, `/inputs`, `/pickers`, `/overlays`, `/data`, `/navigation`, `/ai`, `/directives`, `/qr-code`, `/forms`, `/pickers-forms`, `/charts`, `/editor`, `/editor-forms`, `/signals`, `/testing`) for fastest production builds and minimal bundle sizes, or use the convenience root barrel `@primecoderin/fast-ui-angular`.
 - Import `@primecoderin/fast-ui-angular/styles.css` once in global `styles.css` (or `@primecoderin/fast-ui-angular/foundation.css` when running strict Tailwind CSS 4, or `@primecoderin/fast-ui-angular/foundation-additive.css` to preserve default Tailwind scales during gradual migration). Configure defaults with `provideFastUi({ themeMode: "light", direction: "ltr", density: "comfortable" })` (plus optional `provideFastUiRouter(Router)`, `provideFastUiIcons(FAST_ICONS)`, `provideFastUiLocale(...)`, `provideFastUiLabels(...)`, `provideFastUiDensity(...)`) and wrap the root template in `<fast-design-system-provider>`.
@@ -306,8 +306,11 @@ You can also read or update theme state anywhere in the DI tree by injecting `Fa
   fetched after sign-in. `FastUiThemeService` rewrites its `<style>` element in place. The variables live on
   `<html>`, so every component — CDK overlays and popups in `<body>` included — picks up the new values at once. The
   helper compares CSS text, so rebuilding a theme with identical values costs nothing.
-- **Light and dark.** Change `themeMode`; the switch cross-fades where the browser supports view transitions and the
-  visitor has not asked for reduced motion.
+- **Light and dark (page-wide or per-subtree).** Change `themeMode` on the provider for page-wide switching (with
+  view-transition cross-fade when supported and reduced motion is off), or set `data-theme="dark"` /
+  `data-theme="light"` on any container element to nest dark sidebars, preview cards, or marketing hero sections inside
+  a light page (or vice versa). Both `tokens.css` and runtime `createTheme(...)` / `brandingToCss(...)` respect
+  subtree theme attributes.
 - **Direction.** Change `direction`; see Internationalization (the "Internationalization" section).
 
 ## Several tenants
@@ -533,11 +536,15 @@ defaults:
   token names. If you are migrating an existing Tailwind CSS 4 app gradually, import
   `@primecoderin/fast-ui-angular/foundation-additive.css` instead to keep Tailwind's default scales alongside
   `--fast-*` tokens.
-- **Target inner parts with `[slotClasses]`.** Multi-part composites (`FastDialogComponent`, `FastDrawerComponent`,
-  `FastDataTableComponent`, `FastSideNavComponent`, `FastMessageBubbleComponent`, `FastFieldFrameComponent`,
-  `FastAccordionComponent`, `FastAppShellComponent`, `FastPaginationComponent`, `FastSelectFieldComponent`,
-  `FastComboboxComponent`, `FastMultiSelectComponent`, `FastListComponent`, `FastTabsComponent`) accept a typed
-  `[slotClasses]` object merged via `cn()` for surgical per-slot Tailwind overrides without `::ng-deep`.
+- **Target inner parts with `[slotClasses]`, `data-slot`, and global `provideFastUiDefaults`.** All 15 multi-part
+  composites (`FastDialogComponent`, `FastDrawerComponent`, `FastDataTableComponent`, `FastSideNavComponent`,
+  `FastMessageBubbleComponent`, `FastPromptInputComponent`, `FastFieldFrameComponent`, `FastAccordionComponent`,
+  `FastAppShellComponent`, `FastPaginationComponent`, `FastSelectFieldComponent`, `FastComboboxComponent`,
+  `FastMultiSelectComponent`, `FastListComponent`, `FastTabsComponent`) expose semantic `data-slot="..."` attributes
+  (`panel`, `header`, `body`, `footer`, `trigger`, `popup`, `option`, `row`, `cell`, etc.) and accept a typed
+  `[slotClasses]` input merged via `cn()` without `::ng-deep`. To style slots globally across an entire app, pass
+  `slotClasses` once to `provideFastUiDefaults({ slotClasses: { dialog: { panel: "rounded-xl" } } })` — per-instance
+  `[slotClasses]` merge cleanly on top.
 - **Customize option & item markup with `TemplateRef`.** `FastSelectFieldComponent`, `FastComboboxComponent`, and
   `FastMultiSelectComponent` accept `[optionTemplate]`; `FastListComponent` accepts `[itemTemplate]`; and
   `FastDataTableComponent` accepts `<fast-column>` cell templates, `[expandedTemplate]`, `[emptyTemplate]`, and
@@ -922,11 +929,32 @@ into translated user copy.
 The pieces to build a field of your own (`FastFieldFrameComponent`, `fieldControl`, `fieldInput`, `toErrorText` in
 the main entry, and `bindFormControl` / `buildDescribedBy` in `/forms`) are all exported.
 
-## Angular Signal Forms compatibility & `FastInputDirective`
+## Angular 22 Signal Forms (`[formField]`) & `FastInputDirective`
 
-Plain inputs in the main entry expose writable `model()` signals (`value` or `checked`) alongside standard state
-inputs (`disabled`, `readonly`, `invalid`, `required`), aligning directly with Angular 21–22 Signal Forms'
-`FormValueControl` / `FormCheckboxControl` contracts as well as plain Signal bindings.
+All 36 interactive controls in `/core`, `/inputs`, `/pickers`, and `/editor` implement Angular 22's `FormValueControl` /
+`FormCheckboxControl` contracts (`value`/`checked` model, `errors`, `hidden`, `disabled`, `disabledReasons`, `readonly`,
+`invalid`, `required`, `touched`, `dirty`, `(touch)` output, and `focus()`), with **zero** `@angular/forms` dependency
+bundled into non-form entries:
+
+```ts
+import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
+import { email, form, FormField, required } from "@angular/forms/signals";
+import { FastTextFieldComponent } from "@primecoderin/fast-ui-angular/inputs";
+
+@Component({
+  selector: "app-invite-form",
+  imports: [FormField, FastTextFieldComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<fast-text-field label="Work email" [formField]="inviteForm.email" />`,
+})
+export class InviteFormComponent {
+  readonly model = signal({ email: "" });
+  readonly inviteForm = form(this.model, (s) => {
+    required(s.email, { message: "Email is required" });
+    email(s.email, { message: "Enter a valid email" });
+  });
+}
+```
 
 When you prefer a native `<input>` or `<textarea>` with zero wrapper DOM (for `[formField]`, `formControlName`, or
 custom field layouts), apply `FastInputDirective` (`@primecoderin/fast-ui-angular/inputs`):
@@ -1760,12 +1788,12 @@ promise so your team can plan application-level audits accurately.
 
 ## How it is checked
 
-- **Component & behavioral suites (`npm run test:components`):** renders all 184 components across Light LTR, Dark
+- **Component & behavioral suites (`npm run test:components`):** renders all 186 components across Light LTR, Dark
   LTR and Light RTL in Vitest + Angular `TestBed`, verifies all 29 `/signals` primitives + 2 directives, and asserts
   real keyboard/interaction flows (dialogs, drawers, menus, tabs, pickers, sliders, color picker, tour, rich text
   editor, Reactive Forms CVA sync).
 - **Real Chromium Playwright + `axe-core` (`npm run test:a11y`):** runs WCAG 2.0/2.1 A and AA `axe-core` audits
-  across the Docs Home and Full 184-component Playground in Light LTR, Dark LTR and Light RTL with zero violations,
+  across the Docs Home and Full 186-component Playground in Light LTR, Dark LTR and Light RTL with zero violations,
   zero console errors and 0px horizontal overflow, plus end-to-end interaction checks.
 - **Server rendering (`npm run test:ssr`):** renders components and entries under `@angular/platform-server` in Node.
 
@@ -1859,7 +1887,7 @@ root convenience barrel) and per-entry CSS bundles are built, and what a consumi
 | `projects/fast-ui/overlays/`                 | `@primecoderin/fast-ui-angular/overlays`: dialogs, drawers, popovers, tooltips, menus, command palette, tour & overlay services                          |
 | `projects/fast-ui/data/`                     | `@primecoderin/fast-ui-angular/data`: DataTable, TreeTable, VirtualList, ImageLightbox, Table, List, TreeView, Timeline & admin tools                    |
 | `projects/fast-ui/navigation/`               | `@primecoderin/fast-ui-angular/navigation`: Tabs, Breadcrumbs, Pagination, Stepper, Toolbar, Menubar, NavigationMenu & SideNav                           |
-| `projects/fast-ui/ai/`                       | `@primecoderin/fast-ui-angular/ai`: AI chat primitives (`MessageBubble`, `MessageScroller`, `CodeBlock`, `Trace`)                                        |
+| `projects/fast-ui/ai/`                       | `@primecoderin/fast-ui-angular/ai`: AI chat primitives (`MessageBubble`, `MessageScroller`, `PromptInput`, `PromptSuggestions`, `CodeBlock`, `Trace`)    |
 | `projects/fast-ui/directives/`               | `@primecoderin/fast-ui-angular/directives`: 4 zero-dependency utility directives (`fastAutoFocus`, `fastSensitive`, `fastHighlight`, `fastKeyFilter`)    |
 | `projects/fast-ui/qr-code/`                  | `@primecoderin/fast-ui-angular/qr-code`: isolated SVG QR code component (`FastQrCodeComponent` + `qrPath`), keeping `uqr` out of `/core` and `/data`     |
 | `projects/fast-ui/forms/`                    | Secondary entry `@primecoderin/fast-ui-angular/forms`: `bindFormControl` + 26 Reactive Forms & CVA fields (zero `/pickers`, `date-fns`, or `/data`)      |
@@ -1869,7 +1897,7 @@ root convenience barrel) and per-entry CSS bundles are built, and what a consumi
 | `projects/fast-ui/signals/`                  | Secondary entry `@primecoderin/fast-ui-angular/signals`: 29 SSR-safe Angular Signal primitives + 2 directives                                            |
 | `projects/fast-ui/testing/`                  | Secondary entry `@primecoderin/fast-ui-angular/testing`: 26 Angular CDK `ComponentHarness` classes                                                       |
 | `projects/fast-ui/schematics/`               | Angular CLI `ng add @primecoderin/fast-ui-angular` schematic (CommonJS-safe for ESM packages)                                                            |
-| `site/`                                      | Interactive landing page and 184-component Playground app (Angular CLI)                                                                                  |
+| `site/`                                      | Interactive landing page and 186-component Playground app (Angular CLI)                                                                                  |
 | `tests/`                                     | Vitest unit (`unit/`), Angular TestBed component (`components/`), Node SSR (`ssr/`) and Chromium Playwright WCAG AA (`e2e/`) suites                      |
 | `mcp/`                                       | Offline MCP documentation server (`@primecoderin/fast-ui-angular-mcp`)                                                                                   |
 | `scripts/`                                   | Generators and build scripts: tokens, fonts, icons, CSS packaging, MCP catalogue, docs & `llms.txt`, GitHub Pages prep                                   |
@@ -2036,13 +2064,16 @@ The npm package ships two plain Markdown files following the [llms.txt](https://
 They ship directly inside `node_modules` (no network required) and are also published on the docs site:
 
 ```text
+node_modules/@primecoderin/fast-ui-angular/SKILL.md
 node_modules/@primecoderin/fast-ui-angular/llms.txt
 node_modules/@primecoderin/fast-ui-angular/llms-full.txt
 ```
 
+`SKILL.md` is a concise, self-contained agent skill file (also exported at `@primecoderin/fast-ui-angular/SKILL.md`)
+covering installation, all 16 sub-entries, Angular 22 Signal Forms, Router integration, tokens, and MCP verification.
 For example, add to your project's `CLAUDE.md` or `AGENTS.md`: "UI components come from
-`@primecoderin/fast-ui-angular`; read `node_modules/@primecoderin/fast-ui-angular/llms.txt` before creating or
-editing UI." In this repository, `npm run docs` regenerates them.
+`@primecoderin/fast-ui-angular`; read `node_modules/@primecoderin/fast-ui-angular/SKILL.md` before creating or
+editing UI." In this repository, `npm run docs` regenerates `llms.txt` and `llms-full.txt`.
 
 ## The MCP server
 
@@ -2050,12 +2081,12 @@ editing UI." In this repository, `npm run docs` regenerates them.
 API across 9 tools (`get_overview`, `list_exports`, `get_export`, `get_example`, `validate_usage`, `list_tokens`,
 `list_guides`, `get_guide`, `search_docs`), 4 built-in prompts (`use_component`, `build_form`, `theme_app`,
 `audit_usage`), and 200+ resources (`fast-ui://index.json`, `fast-ui://components/<selector>`,
-`fast-ui://guides/<topic>`): all 184 components across all 16 granular APF sub-entries (with content-projection slots
-and Storybook examples), 29 `/signals` utilities, 8 directives, 26 CDK harnesses, 161 tokens (light, dark, RTL and
-Tailwind utilities), and 22 guides. Add it once:
+`fast-ui://guides/<topic>`): all 186 components across all 16 granular APF sub-entries (with content-projection slots
+and Storybook examples), 29 `/signals` utilities, 10 directives, 26 CDK harnesses, 161 tokens (light, dark, RTL and
+Tailwind utilities), and 22 guides. Configure it in one command for VS Code, Cursor, Claude Code, or Codex:
 
 ```bash
-claude mcp add fast-ui-angular -- npx -y @primecoderin/fast-ui-angular-mcp
+npx @primecoderin/fast-ui-angular-mcp init --client vscode   # or cursor | claude | codex | all
 ```
 
 Configuration for Cursor, Windsurf, VS Code and the full list of tools and `fast-ui://guides/<topic>` resources are
@@ -2638,6 +2669,11 @@ import { FastChipGroupComponent } from "@primecoderin/fast-ui-angular/core";
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -2785,12 +2821,14 @@ import { FastFieldFrameComponent } from "@primecoderin/fast-ui-angular/core";
 | `[triggerLabel]` | input | `boolean` | `false` |  |
 | `[hint]` | input | `string` |  | Helper text shown below the field. |
 | `[errorMessage]` | input | `string` |  | Validation error text shown and announced via `role="alert"`. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors; displays first message automatically when `errorMessage` is unset. |
 | `[successMessage]` | input | `string` |  | Success helper text shown when no error is active. |
 | `[invalid]` | input | `boolean` | `false` | Marks the control invalid (`aria-invalid`). |
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
-| `[touched]` | input | `boolean` | `false` |  |
-| `[dirty]` | input | `boolean` | `false` |  |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state; hides the field frame when `true`. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
 | `[size]` | input | `FieldSize` | `"medium"` | Visual size variant. |
 | `[orientation]` | input | `FieldOrientation` | `"vertical"` | Field layout orientation (`vertical` or `horizontal`). |
 | `[controlId]` | input | `string` |  |  |
@@ -2939,7 +2977,7 @@ import { FastIndicatorComponent } from "@primecoderin/fast-ui-angular/core";
 | `[tone]` | input | `IndicatorTone` | `"error"` | Semantic colour tone. |
 | `[position]` | input | `IndicatorPosition` | `"top-end"` |  |
 | `[pulse]` | input | `boolean` | `false` |  |
-| `[hidden]` | input | `boolean` | `false` |  |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state; hides the control when `true`. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 
@@ -3222,6 +3260,11 @@ import { FastSegmentedControlComponent } from "@primecoderin/fast-ui-angular/cor
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -3628,6 +3671,11 @@ import { FastAutocompleteComponent } from "@primecoderin/fast-ui-angular/inputs"
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -3656,6 +3704,11 @@ import { FastCardChoiceComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -3689,6 +3742,11 @@ import { FastCascaderComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[optionTemplate]` | input | `TemplateRef<{ $implicit: ComboboxOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
 | `[slotClasses]` | input | `Partial<Record<"trigger" \| "popup" \| "option", string>>` | `{}` | Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -3718,6 +3776,11 @@ import { FastCheckboxFieldComponent } from "@primecoderin/fast-ui-angular/inputs
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormCheckboxControl` touch signal emitted on blur. |
@@ -3749,6 +3812,11 @@ import { FastCheckboxGroupFieldComponent } from "@primecoderin/fast-ui-angular/i
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
@@ -3781,6 +3849,11 @@ import { FastColorPickerComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[labels]` | input | `ColorPickerLabels` | `{ hue: "Hue", hex: "Hex colour", swatches: "Colour swatches", choose: "Choose colour", area: "Saturation and brightness", }` | Localised labels for every user-facing string in this control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -3814,6 +3887,11 @@ import { FastComboboxComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[optionTemplate]` | input | `TemplateRef<{ $implicit: ComboboxOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
 | `[slotClasses]` | input | `Partial<Record<"trigger" \| "popup" \| "option", string>>` | `{}` | Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -3850,6 +3928,11 @@ import { FastCurrencyFieldComponent } from "@primecoderin/fast-ui-angular/inputs
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
@@ -3911,6 +3994,11 @@ import { FastFileUploadComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[labels]` | input | `FileUploadLabels` | `{ dropzone: "Drop files here or click to upload", browse: "Browse files", remove: "Remove", }` | Localised labels for every user-facing string in this control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(rejected)` | output | `FileUploadRejection[]` |  |  |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms touch signal emitted on file change. |
@@ -3945,8 +4033,11 @@ import { FastMaskedTextFieldComponent } from "@primecoderin/fast-ui-angular/inpu
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
-| `[touched]` | input | `boolean` | `false` |  |
-| `[dirty]` | input | `boolean` | `false` |  |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `(blurred)` | output | `FocusEvent` |  | Emitted when the control loses focus. |
@@ -3982,6 +4073,11 @@ import { FastMentionsInputComponent } from "@primecoderin/fast-ui-angular/inputs
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(mentioned)` | output | `MentionSuggestion` |  |  |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
@@ -4015,6 +4111,11 @@ import { FastMultiSelectComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[optionTemplate]` | input | `TemplateRef<{ $implicit: ComboboxOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
 | `[slotClasses]` | input | `Partial<Record<"trigger" \| "popup" \| "option", string>>` | `{}` | Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4053,6 +4154,11 @@ import { FastNumberFieldComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[labels]` | input | `NumberFieldLabels` | `{ increment: "Increase", decrement: "Decrease" }` | Localised labels for every user-facing string in this control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4083,6 +4189,11 @@ import { FastOtpInputComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(completed)` | output | `string` |  |  |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
@@ -4119,6 +4230,11 @@ import { FastPasswordFieldComponent } from "@primecoderin/fast-ui-angular/inputs
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `(blurred)` | output | `FocusEvent` |  | Emitted when the control loses focus. |
@@ -4154,6 +4270,11 @@ import { FastPhoneFieldComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[labels]` | input | `PhoneFieldLabels` | `{ countryCode: "Country calling code", phoneNumber: "Phone number", noMatches: "No matches", }` | Localised labels for every user-facing string in this control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
@@ -4185,6 +4306,11 @@ import { FastRadioGroupFieldComponent } from "@primecoderin/fast-ui-angular/inpu
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
@@ -4216,6 +4342,11 @@ import { FastRatingComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4242,6 +4373,11 @@ import { FastSearchInputComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(submitted)` | output | `string` |  |  |
 | `(blurred)` | output | `FocusEvent` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
@@ -4274,8 +4410,11 @@ import { FastSelectFieldComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
-| `[touched]` | input | `boolean` | `false` |  |
-| `[dirty]` | input | `boolean` | `false` |  |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[optionTemplate]` | input | `TemplateRef<{ $implicit: SelectOption; selected: boolean; }>` |  | Optional custom template for rendering each dropdown option (`let-opt let-selected="selected"`). |
 | `[slotClasses]` | input | `Partial<Record<"trigger" \| "popup" \| "option", string>>` | `{}` | Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). |
@@ -4315,6 +4454,11 @@ import { FastSliderComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(valueCommitted)` | output | `number \| readonly number[]` |  |  |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
@@ -4343,6 +4487,11 @@ import { FastSwitchFieldComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
@@ -4378,6 +4527,11 @@ import { FastTagsInputComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4413,8 +4567,11 @@ import { FastTextAreaFieldComponent } from "@primecoderin/fast-ui-angular/inputs
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
-| `[touched]` | input | `boolean` | `false` |  |
-| `[dirty]` | input | `boolean` | `false` |  |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `(blurred)` | output | `FocusEvent` |  | Emitted when the control loses focus. |
@@ -4454,8 +4611,11 @@ import { FastTextFieldComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
 | `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
-| `[touched]` | input | `boolean` | `false` |  |
-| `[dirty]` | input | `boolean` | `false` |  |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors (displayed automatically when `errorMessage` is unset). |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `[leadingIcon]` | input | `FastIconNode \| "dashboard" \| "home" \| "activity" \| "analytics" \| "billing" \| "invoices" \| "plans" \| "tags" \| "messages" \| "customers" \| "users" \| "groups" \| "settings" \| "search" \| "filter" \| "add" \| "edit" \| "delete" \| "download" \| "calendar" \| "arrow" \| "bolt" \| "check" \| "close" \| "warning" \| "error" \| "info" \| null` | `null` |  |
 | `[trailingIcon]` | input | `FastIconNode \| "dashboard" \| "home" \| "activity" \| "analytics" \| "billing" \| "invoices" \| "plans" \| "tags" \| "messages" \| "customers" \| "users" \| "groups" \| "settings" \| "search" \| "filter" \| "add" \| "edit" \| "delete" \| "download" \| "calendar" \| "arrow" \| "bolt" \| "check" \| "close" \| "warning" \| "error" \| "info" \| null` | `null` |  |
 | `[prefix]` | input | `string` |  |  |
@@ -4492,6 +4652,11 @@ import { FastTransferListComponent } from "@primecoderin/fast-ui-angular/inputs"
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4524,6 +4689,11 @@ import { FastTreeSelectComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[optionTemplate]` | input | `TemplateRef<{ $implicit: ComboboxOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
 | `[slotClasses]` | input | `Partial<Record<"trigger" \| "popup" \| "option", string>>` | `{}` | Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4584,6 +4754,11 @@ import { FastDateInputComponent } from "@primecoderin/fast-ui-angular/pickers";
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4618,6 +4793,11 @@ import { FastDateRangePickerComponent } from "@primecoderin/fast-ui-angular/pick
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4657,6 +4837,11 @@ import { FastDateTimePickerComponent } from "@primecoderin/fast-ui-angular/picke
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4685,6 +4870,11 @@ import { FastMonthPickerComponent } from "@primecoderin/fast-ui-angular/pickers"
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4719,6 +4909,11 @@ import { FastTimeInputComponent } from "@primecoderin/fast-ui-angular/pickers";
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4746,6 +4941,11 @@ import { FastYearPickerComponent } from "@primecoderin/fast-ui-angular/pickers";
 | `[required]` | input | `boolean` | `false` | Marks the field required. |
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -4829,7 +5029,7 @@ import { FastDialogComponent } from "@primecoderin/fast-ui-angular/overlays";
 
 Selector: `<fast-drawer>`
 
-Sliding side/edge sheet drawer with CDK focus trap, first-field initial focus, body scroll lock, opener focus restoration, `hideTitle` navigation mode, and correct inner-edge borders for all 4 sides.
+Sliding side/edge sheet drawer with CDK focus trap, first-field initial focus, body scroll lock, opener focus restoration, `hideTitle` navigation mode, optional pointer/keyboard edge resizing, stacked overlay Escape handling, and correct inner-edge borders for all 4 sides.
 
 ```ts
 import { FastDrawerComponent } from "@primecoderin/fast-ui-angular/overlays";
@@ -4846,8 +5046,13 @@ import { FastDrawerComponent } from "@primecoderin/fast-ui-angular/overlays";
 | `[size]` | input | `"default" \| "narrow" \| "wide"` | `"default"` | Visual size variant. |
 | `[padding]` | input | `DrawerPadding` | `"default"` |  |
 | `[closeLabel]` | input | `string` | `"Close drawer"` |  |
+| `[resizable]` | input | `boolean` | `false` | Enables pointer & keyboard edge resizing along the drawer's inner border. |
+| `[minSize]` | input | `number` | `240` | Minimum drawer width/height in pixels when `resizable` is enabled. |
+| `[maxSize]` | input | `number` | `960` | Maximum drawer width/height in pixels when `resizable` is enabled. |
+| `[resizeLabel]` | input | `string` | `"Resize drawer"` | Accessible label for the edge resize separator handle. |
 | `[slotClasses]` | input | `Partial<Record<"header" \| "footer" \| "body" \| "backdrop" \| "panel", string>>` | `{}` | Optional slot-level Tailwind class overrides (`backdrop`, `panel`, `header`, `body`, `footer`). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `(resized)` | output | `number` |  | Emits the new clamped pixel dimension whenever the user resizes the drawer. |
 
 
 **Content projection slots**
@@ -5328,6 +5533,8 @@ import { FastDataTableComponent } from "@primecoderin/fast-ui-angular/data";
 | `[multiSort]` | input | `boolean` | `false` | Enables Shift+Click multi-column sorting with visible priority badges. |
 | `[filterable]` | input | `boolean` | `false` | Shows the built-in global search bar and activates column filter inputs. |
 | `[filterPlaceholder]` | input | `string` | `"Filter rows..."` |  |
+| `[columnToggleable]` | input | `boolean` | `false` | Shows a built-in column visibility toggle popover in the toolbar backed by `[(hiddenColumns)]`. |
+| `[columnsLabel]` | input | `string` | `"Columns"` | Label for the toolbar column visibility chooser button. |
 | `[exportable]` | input | `boolean` | `false` | Shows a built-in CSV download button in the toolbar. |
 | `[exportFilename]` | input | `string` | `"export.csv"` |  |
 | `[exportLabel]` | input | `string` | `"Export CSV"` |  |
@@ -6088,6 +6295,63 @@ import { FastMessageScrollerComponent } from "@primecoderin/fast-ui-angular/ai";
 | Slot / Usage | Selector | Description |
 | --- | --- | --- |
 | `default` | `default` | Default projected content. |
+
+### FastPromptInputComponent
+
+Selector: `<fast-prompt-input>`
+
+Composable AI prompt composer with auto-growing textarea, `Enter`-to-submit / `Shift+Enter` newline (IME-safe), `streaming` Stop button state, and `slot="header"` / `slot="footer"` / `slot="actions"` projection slots for attachment chips, model selectors, and tool toggles.
+
+```ts
+import { FastPromptInputComponent } from "@primecoderin/fast-ui-angular/ai";
+```
+
+| Binding | Kind | Type | Default | Description |
+| --- | --- | --- | --- | --- |
+| `[(value)]` | model | `string` | `""` | Current prompt text (`[(value)]`). |
+| `[placeholder]` | input | `string` | `"Ask anything..."` | Placeholder text displayed when the prompt is empty. |
+| `[disabled]` | input | `boolean` | `false` | Disables the textarea and submit button. |
+| `[readonly]` | input | `boolean` | `false` | Makes the prompt input read-only. |
+| `[streaming]` | input | `boolean` | `false` | Displays a Stop button that emits `(stopped)` instead of Send while an AI response streams. |
+| `[submitOnEnter]` | input | `boolean` | `true` | Submits when pressing `Enter` without `Shift` (guards IME composition). |
+| `[autoClear]` | input | `boolean` | `true` | Automatically clears `value` after emitting `(submitted)`. |
+| `[maxRows]` | input | `number` | `6` | Maximum visible rows before the textarea scrolls vertically. |
+| `[maxLength]` | input | `number` |  | Optional maximum character length. |
+| `[labels]` | input | `PromptInputLabels` | `ENGLISH_PROMPT_INPUT_LABELS` | Accessible button and textarea labels. |
+| `[aria-label]` | input | `string` |  | Accessible label overriding `labels().inputLabel`. |
+| `[slotClasses]` | input | `Partial<Record<"root" \| "footer" \| "textarea" \| "submitButton", string>>` | `{}` | Optional slot-level Tailwind class overrides (`root`, `textarea`, `footer`, `submitButton`). |
+| `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `(submitted)` | output | `string` |  | Emits the trimmed non-empty prompt text when the user submits. |
+| `(stopped)` | output | `void` |  | Emits when the user clicks Stop while `streaming` is active. |
+
+
+**Content projection slots**
+
+| Slot / Usage | Selector | Description |
+| --- | --- | --- |
+| `slot="header"` | `[slot=header]` | Top application header bar content (`slot="header"`). |
+| `slot="footer"` | `[slot=footer]` | Bottom toolbar or footer content (`slot="footer"`). |
+| `slot="actions"` | `[slot=actions]` | Footer or trailing action controls (`slot="actions"`). |
+
+### FastPromptSuggestionsComponent
+
+Selector: `<fast-prompt-suggestions>`
+
+Clickable starter prompt pills or cards for AI chat empty states and follow-up suggestions.
+
+```ts
+import { FastPromptSuggestionsComponent } from "@primecoderin/fast-ui-angular/ai";
+```
+
+| Binding | Kind | Type | Default | Description |
+| --- | --- | --- | --- | --- |
+| `[items]` | input | `readonly PromptSuggestion[]` | `[]` | Prompt suggestion items to render. |
+| `[variant]` | input | `"cards" \| "pills"` | `"pills"` | Layout variant: compact `"pills"` strip or two-column `"cards"` grid. |
+| `[aria-label]` | input | `string` | `"Prompt suggestions"` | Accessible label describing the suggestion list. |
+| `[slotClasses]` | input | `Partial<Record<"root" \| "item", string>>` | `{}` | Optional slot-level Tailwind class overrides (`root`, `item`). |
+| `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `(selected)` | output | `PromptSuggestion` |  | Emits the chosen suggestion when clicked. |
+
 
 ### FastTraceComponent
 
@@ -7180,6 +7444,11 @@ import { FastRichTextEditorComponent } from "@primecoderin/fast-ui-angular/edito
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
+| `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
+| `[touched]` | input | `boolean` | `false` | Angular 22 Signal Forms `touched` state. |
+| `[dirty]` | input | `boolean` | `false` | Angular 22 Signal Forms `dirty` state. |
+| `[errors]` | input | `readonly SignalFormValidationError[]` | `[]` | Angular 22 Signal Forms validation errors. |
+| `[disabledReasons]` | input | `readonly SignalFormDisabledReason[]` | `[]` | Angular 22 Signal Forms disabled reasons. |
 | `(blurred)` | output | `void` |  | Emitted when the control loses focus. |
 | `(touch)` | output | `void` |  | Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. |
 
@@ -7297,6 +7566,7 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `FastConfirmService` | service | `overlays` | One-line programmatic confirmation service built on `FastDialogService`. |
 | `FastDialogService` | service | `overlays` | Programmatic dialog service built on `@angular/cdk/overlay`. |
 | `FastDrawerService` | service | `overlays` | Programmatic drawer service built on `@angular/cdk/overlay`. |
+| `FastOverlayStackService` | service | `overlays` | Coordinates stacked modal overlays (`<fast-dialog>`, `<fast-drawer>`, `<fast-command-palette>`) so `Escape` closes only the topmost active layer and nested overlays always receive a higher `z-index`. |
 | `FastTooltipDirective` | directive | `<[fastTooltip]>` (`overlays`) | Attribute directive attaching an accessible, hoverable (WCAG 1.4.13) CDK-portaled tooltip directly to any native element or Fast UI component (`<fast-button fastTooltip="Save">`). |
 | `FastClickOutsideDirective` | directive | `<[fastClickOutside]>` (`signals`) | Standalone template directive for outside-click detection (`(fastClickOutside)="close()"`). |
 | `FastHoverDirective` | directive | `<[fastHover]>` (`signals`) | Standalone template directive exposing hover state (`#hover="fastHover"` -> `hover.hovered()`). |
@@ -7306,6 +7576,7 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | Export | Kind | Selector / Entry | What it is |
 | --- | --- | --- | --- |
 | `ENGLISH_CODE_BLOCK_LABELS` | constant | `ai` | — |
+| `ENGLISH_PROMPT_INPUT_LABELS` | constant | `ai` | — |
 | `clampGaugeValue` | function | `charts` | — |
 | `DEFAULT_CHART_COLORS` | constant | `charts` | — |
 | `gaugeBandColor` | function | `charts` | — |
@@ -7342,6 +7613,7 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `fieldLabel` | function | `core` | — |
 | `fieldRoot` | function | `core` | — |
 | `findFirstField` | function | `core` | Finds the first editable/interactive form control inside `container` (used by Dialog & Drawer initial focus). |
+| `firstSignalFormError` | function | `core` | Extracts the first non-empty message (or error `kind` fallback) from Angular Signal Forms `errors()`. |
 | `focusSoon` | function | `core` | Schedules focus on a matching descendant or element after the current render flushes. |
 | `GAP` | constant | `core` | — |
 | `getChartPalette` | function | `core` | — |

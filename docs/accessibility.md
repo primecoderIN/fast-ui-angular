@@ -25,12 +25,12 @@ promise so your team can plan application-level audits accurately.
 
 ## How it is checked
 
-- **Component & behavioral suites (`npm run test:components`):** renders all 184 components across Light LTR, Dark
+- **Component & behavioral suites (`npm run test:components`):** renders all 186 components across Light LTR, Dark
   LTR and Light RTL in Vitest + Angular `TestBed`, verifies all 29 `/signals` primitives + 2 directives, and asserts
   real keyboard/interaction flows (dialogs, drawers, menus, tabs, pickers, sliders, color picker, tour, rich text
   editor, Reactive Forms CVA sync).
 - **Real Chromium Playwright + `axe-core` (`npm run test:a11y`):** runs WCAG 2.0/2.1 A and AA `axe-core` audits
-  across the Docs Home and Full 184-component Playground in Light LTR, Dark LTR and Light RTL with zero violations,
+  across the Docs Home and Full 186-component Playground in Light LTR, Dark LTR and Light RTL with zero violations,
   zero console errors and 0px horizontal overflow, plus end-to-end interaction checks.
 - **Server rendering (`npm run test:ssr`):** renders components and entries under `@angular/platform-server` in Node.
 

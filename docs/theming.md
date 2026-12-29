@@ -99,8 +99,11 @@ You can also read or update theme state anywhere in the DI tree by injecting `Fa
   fetched after sign-in. `FastUiThemeService` rewrites its `<style>` element in place. The variables live on
   `<html>`, so every component — CDK overlays and popups in `<body>` included — picks up the new values at once. The
   helper compares CSS text, so rebuilding a theme with identical values costs nothing.
-- **Light and dark.** Change `themeMode`; the switch cross-fades where the browser supports view transitions and the
-  visitor has not asked for reduced motion.
+- **Light and dark (page-wide or per-subtree).** Change `themeMode` on the provider for page-wide switching (with
+  view-transition cross-fade when supported and reduced motion is off), or set `data-theme="dark"` /
+  `data-theme="light"` on any container element to nest dark sidebars, preview cards, or marketing hero sections inside
+  a light page (or vice versa). Both `tokens.css` and runtime `createTheme(...)` / `brandingToCss(...)` respect
+  subtree theme attributes.
 - **Direction.** Change `direction`; see [Internationalization](internationalization.md).
 
 ## Several tenants

@@ -14,7 +14,7 @@ root convenience barrel) and per-entry CSS bundles are built, and what a consumi
 | `projects/fast-ui/overlays/`                 | `@primecoderin/fast-ui-angular/overlays`: dialogs, drawers, popovers, tooltips, menus, command palette, tour & overlay services                          |
 | `projects/fast-ui/data/`                     | `@primecoderin/fast-ui-angular/data`: DataTable, TreeTable, VirtualList, ImageLightbox, Table, List, TreeView, Timeline & admin tools                    |
 | `projects/fast-ui/navigation/`               | `@primecoderin/fast-ui-angular/navigation`: Tabs, Breadcrumbs, Pagination, Stepper, Toolbar, Menubar, NavigationMenu & SideNav                           |
-| `projects/fast-ui/ai/`                       | `@primecoderin/fast-ui-angular/ai`: AI chat primitives (`MessageBubble`, `MessageScroller`, `CodeBlock`, `Trace`)                                        |
+| `projects/fast-ui/ai/`                       | `@primecoderin/fast-ui-angular/ai`: AI chat primitives (`MessageBubble`, `MessageScroller`, `PromptInput`, `PromptSuggestions`, `CodeBlock`, `Trace`)    |
 | `projects/fast-ui/directives/`               | `@primecoderin/fast-ui-angular/directives`: 4 zero-dependency utility directives (`fastAutoFocus`, `fastSensitive`, `fastHighlight`, `fastKeyFilter`)    |
 | `projects/fast-ui/qr-code/`                  | `@primecoderin/fast-ui-angular/qr-code`: isolated SVG QR code component (`FastQrCodeComponent` + `qrPath`), keeping `uqr` out of `/core` and `/data`     |
 | `projects/fast-ui/forms/`                    | Secondary entry `@primecoderin/fast-ui-angular/forms`: `bindFormControl` + 26 Reactive Forms & CVA fields (zero `/pickers`, `date-fns`, or `/data`)      |
@@ -24,7 +24,7 @@ root convenience barrel) and per-entry CSS bundles are built, and what a consumi
 | `projects/fast-ui/signals/`                  | Secondary entry `@primecoderin/fast-ui-angular/signals`: 29 SSR-safe Angular Signal primitives + 2 directives                                            |
 | `projects/fast-ui/testing/`                  | Secondary entry `@primecoderin/fast-ui-angular/testing`: 26 Angular CDK `ComponentHarness` classes                                                       |
 | `projects/fast-ui/schematics/`               | Angular CLI `ng add @primecoderin/fast-ui-angular` schematic (CommonJS-safe for ESM packages)                                                            |
-| `site/`                                      | Interactive landing page and 184-component Playground app (Angular CLI)                                                                                  |
+| `site/`                                      | Interactive landing page and 186-component Playground app (Angular CLI)                                                                                  |
 | `tests/`                                     | Vitest unit (`unit/`), Angular TestBed component (`components/`), Node SSR (`ssr/`) and Chromium Playwright WCAG AA (`e2e/`) suites                      |
 | `mcp/`                                       | Offline MCP documentation server (`@primecoderin/fast-ui-angular-mcp`)                                                                                   |
 | `scripts/`                                   | Generators and build scripts: tokens, fonts, icons, CSS packaging, MCP catalogue, docs & `llms.txt`, GitHub Pages prep                                   |

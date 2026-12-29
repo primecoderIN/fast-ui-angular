@@ -109,7 +109,7 @@ describe(`All ${allComponents.length} standalone components across Light, Dark, 
         providers: [Main.provideFastUi({ themeMode: mode.themeMode, direction: mode.direction })],
       });
 
-      expect(allComponents.length).toBe(184);
+      expect(allComponents.length).toBe(186);
 
       for (const meta of allComponents) {
         const mod = ENTRY_MAP[meta.entry];

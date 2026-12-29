@@ -50,11 +50,15 @@ defaults:
   token names. If you are migrating an existing Tailwind CSS 4 app gradually, import
   `@primecoderin/fast-ui-angular/foundation-additive.css` instead to keep Tailwind's default scales alongside
   `--fast-*` tokens.
-- **Target inner parts with `[slotClasses]`.** Multi-part composites (`FastDialogComponent`, `FastDrawerComponent`,
-  `FastDataTableComponent`, `FastSideNavComponent`, `FastMessageBubbleComponent`, `FastFieldFrameComponent`,
-  `FastAccordionComponent`, `FastAppShellComponent`, `FastPaginationComponent`, `FastSelectFieldComponent`,
-  `FastComboboxComponent`, `FastMultiSelectComponent`, `FastListComponent`, `FastTabsComponent`) accept a typed
-  `[slotClasses]` object merged via `cn()` for surgical per-slot Tailwind overrides without `::ng-deep`.
+- **Target inner parts with `[slotClasses]`, `data-slot`, and global `provideFastUiDefaults`.** All 15 multi-part
+  composites (`FastDialogComponent`, `FastDrawerComponent`, `FastDataTableComponent`, `FastSideNavComponent`,
+  `FastMessageBubbleComponent`, `FastPromptInputComponent`, `FastFieldFrameComponent`, `FastAccordionComponent`,
+  `FastAppShellComponent`, `FastPaginationComponent`, `FastSelectFieldComponent`, `FastComboboxComponent`,
+  `FastMultiSelectComponent`, `FastListComponent`, `FastTabsComponent`) expose semantic `data-slot="..."` attributes
+  (`panel`, `header`, `body`, `footer`, `trigger`, `popup`, `option`, `row`, `cell`, etc.) and accept a typed
+  `[slotClasses]` input merged via `cn()` without `::ng-deep`. To style slots globally across an entire app, pass
+  `slotClasses` once to `provideFastUiDefaults({ slotClasses: { dialog: { panel: "rounded-xl" } } })` — per-instance
+  `[slotClasses]` merge cleanly on top.
 - **Customize option & item markup with `TemplateRef`.** `FastSelectFieldComponent`, `FastComboboxComponent`, and
   `FastMultiSelectComponent` accept `[optionTemplate]`; `FastListComponent` accepts `[itemTemplate]`; and
   `FastDataTableComponent` accepts `<fast-column>` cell templates, `[expandedTemplate]`, `[emptyTemplate]`, and

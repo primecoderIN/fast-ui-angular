@@ -1,4 +1,6 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -69,7 +71,7 @@ describe("MCP server over stdio (@primecoderin/fast-ui-angular-mcp)", () => {
     const overview = await call("get_overview");
     expect(overview.isError).toBe(false);
     expect(overview.text).toContain("@primecoderin/fast-ui-angular");
-    expect(overview.text).toContain("184 components");
+    expect(overview.text).toContain("186 components");
     expect(overview.text).toContain("161 design tokens");
     expect(overview.text).toContain("22 guides");
 
@@ -151,5 +153,51 @@ describe("MCP server over stdio (@primecoderin/fast-ui-angular-mcp)", () => {
 
     const invalid = await call("list_exports", { kind: "invalid_kind" });
     expect(invalid.isError).toBe(true);
+  });
+
+  it("writes idempotent MCP client configs via the `init` CLI subcommand and ships SKILL.md", () => {
+    const skillPath = path.join(ROOT, "dist", "fast-ui", "SKILL.md");
+    expect(existsSync(skillPath)).toBe(true);
+    expect(readFileSync(skillPath, "utf8")).toContain("name: fast-ui-angular");
+
+    const tmp = mkdtempSync(path.join(os.tmpdir(), "fast-ui-mcp-init-"));
+    try {
+      const serverBin = path.join(ROOT, "mcp", "dist", "server.js");
+      const out1 = execFileSync(process.execPath, [serverBin, "init", "--client", "all", "--dir", tmp], {
+        encoding: "utf8",
+      });
+      expect(out1).toContain("[created] vscode");
+      expect(out1).toContain("[created] cursor");
+      expect(out1).toContain("[created] claude");
+      expect(out1).toContain("[created] codex");
+
+      const vscodeJson = JSON.parse(readFileSync(path.join(tmp, ".vscode", "mcp.json"), "utf8")) as {
+        servers: Record<string, { command: string; args: string[] }>;
+      };
+      expect(vscodeJson.servers["fast-ui-angular"]?.command).toBe("npx");
+      expect(vscodeJson.servers["fast-ui-angular"]?.args).toContain("@primecoderin/fast-ui-angular-mcp");
+
+      const cursorJson = JSON.parse(readFileSync(path.join(tmp, ".cursor", "mcp.json"), "utf8")) as {
+        mcpServers: Record<string, { command: string }>;
+      };
+      expect(cursorJson.mcpServers["fast-ui-angular"]?.command).toBe("npx");
+
+      const claudeJson = JSON.parse(readFileSync(path.join(tmp, ".mcp.json"), "utf8")) as {
+        mcpServers: Record<string, { type: string }>;
+      };
+      expect(claudeJson.mcpServers["fast-ui-angular"]?.type).toBe("stdio");
+
+      const codexToml = readFileSync(path.join(tmp, ".codex", "config.toml"), "utf8");
+      expect(codexToml).toContain("[mcp_servers.fast-ui-angular]");
+
+      // Re-running is idempotent
+      const out2 = execFileSync(process.execPath, [serverBin, "init", "--client", "all", "--dir", tmp], {
+        encoding: "utf8",
+      });
+      expect(out2).toContain("[unchanged] vscode");
+      expect(out2).toContain("[unchanged] codex");
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

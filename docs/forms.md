@@ -176,11 +176,32 @@ into translated user copy.
 The pieces to build a field of your own (`FastFieldFrameComponent`, `fieldControl`, `fieldInput`, `toErrorText` in
 the main entry, and `bindFormControl` / `buildDescribedBy` in `/forms`) are all exported.
 
-## Angular Signal Forms compatibility & `FastInputDirective`
+## Angular 22 Signal Forms (`[formField]`) & `FastInputDirective`
 
-Plain inputs in the main entry expose writable `model()` signals (`value` or `checked`) alongside standard state
-inputs (`disabled`, `readonly`, `invalid`, `required`), aligning directly with Angular 21–22 Signal Forms'
-`FormValueControl` / `FormCheckboxControl` contracts as well as plain Signal bindings.
+All 36 interactive controls in `/core`, `/inputs`, `/pickers`, and `/editor` implement Angular 22's `FormValueControl` /
+`FormCheckboxControl` contracts (`value`/`checked` model, `errors`, `hidden`, `disabled`, `disabledReasons`, `readonly`,
+`invalid`, `required`, `touched`, `dirty`, `(touch)` output, and `focus()`), with **zero** `@angular/forms` dependency
+bundled into non-form entries:
+
+```ts
+import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
+import { email, form, FormField, required } from "@angular/forms/signals";
+import { FastTextFieldComponent } from "@primecoderin/fast-ui-angular/inputs";
+
+@Component({
+  selector: "app-invite-form",
+  imports: [FormField, FastTextFieldComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<fast-text-field label="Work email" [formField]="inviteForm.email" />`,
+})
+export class InviteFormComponent {
+  readonly model = signal({ email: "" });
+  readonly inviteForm = form(this.model, (s) => {
+    required(s.email, { message: "Email is required" });
+    email(s.email, { message: "Enter a valid email" });
+  });
+}
+```
 
 When you prefer a native `<input>` or `<textarea>` with zero wrapper DOM (for `[formField]`, `formControlName`, or
 custom field layouts), apply `FastInputDirective` (`@primecoderin/fast-ui-angular/inputs`):

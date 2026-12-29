@@ -348,7 +348,7 @@ describe("enterprise-readiness invariants", () => {
         }
       }
     }
-    expect(componentCount).toBeGreaterThanOrEqual(184);
+    expect(componentCount).toBeGreaterThanOrEqual(186);
     expect(nonCompliant).toEqual([]);
   });
 

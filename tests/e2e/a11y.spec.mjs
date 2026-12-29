@@ -108,7 +108,7 @@ try {
   await auditPage("Home — Light LTR", `${baseUrl}/`);
   await auditPage("Home — Dark LTR", `${baseUrl}/`, enableDark);
   await auditPage("Home — Light RTL", `${baseUrl}/`, enableRtl);
-  await auditPage("Full Playground (184 components + 29 signals) — Light LTR", `${baseUrl}/#playground/all`);
+  await auditPage("Full Playground (186 components + 29 signals) — Light LTR", `${baseUrl}/#playground/all`);
   await auditPage("Full Playground — Dark LTR", `${baseUrl}/#playground/all`, enableDark);
   await auditPage("Full Playground — Light RTL", `${baseUrl}/#playground/all`, enableRtl);
 
@@ -180,7 +180,7 @@ try {
   await page.locator('fast-image-lightbox [role="dialog"]').waitFor({ state: "hidden", timeout: 5000 });
 
   // 7. Card-level playground search filter
-  await page.locator('input[placeholder*="Filter 184"]').fill("Slider");
+  await page.locator('input[placeholder*="Filter 186"]').fill("Slider");
   await page.waitForTimeout(200);
   const count = await page.locator("site-demo-card fast-card > div").count();
   if (count < 1 || count > 3) throw new Error(`Expected card-level filter to isolate Slider cards, got ${count}`);

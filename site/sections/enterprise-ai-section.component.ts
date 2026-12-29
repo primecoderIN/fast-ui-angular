@@ -10,12 +10,15 @@ import {
   FastKeyFilterDirective,
   FastMessageBubbleComponent,
   FastMessageScrollerComponent,
+  FastPromptInputComponent,
+  FastPromptSuggestionsComponent,
   FastReorderListComponent,
   FastSensitiveDirective,
   FastTextFieldComponent,
   FastTooltipDirective,
   FastTraceComponent,
   FastWatermarkComponent,
+  type PromptSuggestion,
   type ReorderItem,
   type TraceStep,
 } from "@primecoderin/fast-ui-angular";
@@ -35,6 +38,8 @@ import { SiteDemoCardComponent } from "../demo-card.component";
     FastKeyFilterDirective,
     FastMessageBubbleComponent,
     FastMessageScrollerComponent,
+    FastPromptInputComponent,
+    FastPromptSuggestionsComponent,
     FastReorderListComponent,
     FastSensitiveDirective,
     FastTextFieldComponent,
@@ -46,24 +51,46 @@ import { SiteDemoCardComponent } from "../demo-card.component";
   template: `
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <site-demo-card
-        title="AI Chat UI: MessageScroller, MessageBubble, CodeBlock & Trace"
-        description="Streaming assistant messages, copyable syntax code blocks with highlighted lines, and expandable tool traces."
-        [badges]="['fast-message-scroller', 'fast-message-bubble', 'fast-code-block', 'fast-trace']"
+        title="AI Chat UI: MessageScroller, MessageBubble, PromptInput, PromptSuggestions, CodeBlock & Trace"
+        description="Streaming assistant messages, starter prompt pills, auto-growing prompt composer, copyable syntax code blocks, and expandable tool traces."
+        [badges]="[
+          'fast-message-scroller',
+          'fast-message-bubble',
+          'fast-prompt-input',
+          'fast-prompt-suggestions',
+          'fast-code-block',
+          'fast-trace',
+        ]"
         className="lg:col-span-2"
       >
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <fast-message-scroller
-            aria-label="AI assistant conversation"
-            className="max-h-72 rounded-md border border-line bg-faint p-3"
-          >
-            <fast-message-bubble role="user" author="You" timestamp="10:41">
-              Show me an accessible DataTable with declarative columns and CSV export.
-            </fast-message-bubble>
-            <fast-message-bubble role="assistant" author="Fast UI Copilot" timestamp="10:41" [streaming]="true">
-              Use &lt;fast-data-table filterable multiSort exportable&gt; with &lt;fast-column&gt; children — zero
-              third-party grid dependencies.
-            </fast-message-bubble>
-          </fast-message-scroller>
+          <div class="flex flex-col gap-3">
+            <fast-message-scroller
+              aria-label="AI assistant conversation"
+              className="max-h-72 rounded-md border border-line bg-faint p-3"
+            >
+              <fast-message-bubble role="user" author="You" timestamp="10:41">
+                Show me an accessible DataTable with declarative columns and CSV export.
+              </fast-message-bubble>
+              <fast-message-bubble role="assistant" author="Fast UI Copilot" timestamp="10:41" [streaming]="true">
+                Use &lt;fast-data-table filterable multiSort columnToggleable exportable&gt; with &lt;fast-column&gt;
+                children — zero third-party grid dependencies.
+              </fast-message-bubble>
+              @for (msg of sentPrompts(); track $index) {
+                <fast-message-bubble role="user" author="You" timestamp="Now">{{ msg }}</fast-message-bubble>
+              }
+            </fast-message-scroller>
+            <fast-prompt-suggestions
+              [items]="promptSuggestions"
+              variant="pills"
+              (selected)="promptDraft.set($event.prompt ?? $event.label)"
+            />
+            <fast-prompt-input
+              [(value)]="promptDraft"
+              placeholder="Ask Fast UI Copilot..."
+              (submitted)="onPromptSubmit($event)"
+            />
+          </div>
           <div class="flex flex-col gap-3">
             <fast-trace title="Agent execution trace" [steps]="traceSteps" />
             <fast-code-block
@@ -154,10 +181,22 @@ import { SiteDemoCardComponent } from "../demo-card.component";
 })
 export class SiteEnterpriseAiSectionComponent {
   protected readonly traceSteps: readonly TraceStep[] = [
-    { id: "1", title: "Inspect MCP catalog", status: "success", duration: "14ms", detail: "184 components loaded" },
+    { id: "1", title: "Inspect MCP catalog", status: "success", duration: "14ms", detail: "186 components loaded" },
     { id: "2", title: "Validate Angular template", status: "success", duration: "6ms", detail: "0 invalid bindings" },
     { id: "3", title: "Generate snippet", status: "running", detail: "Streaming declarative columns" },
   ];
+
+  protected readonly promptSuggestions: readonly PromptSuggestion[] = [
+    { id: "s1", label: "Signal Form example", prompt: "Show an Angular 22 [formField] example" },
+    { id: "s2", label: "Dark subtree theme", prompt: "How do I scope data-theme='dark' on a card?" },
+  ];
+
+  protected readonly promptDraft = signal("");
+  protected readonly sentPrompts = signal<readonly string[]>([]);
+
+  protected onPromptSubmit(text: string): void {
+    this.sentPrompts.update((list) => [...list, text]);
+  }
 
   protected readonly sampleCode = `<fast-data-table [rows]="rows" filterable multiSort exportable>
   <fast-column key="name" header="Project" sortable filterable pinned="start" />

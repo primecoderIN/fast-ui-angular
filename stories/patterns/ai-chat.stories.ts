@@ -5,14 +5,22 @@ import {
   FastCodeBlockComponent,
   FastMessageBubbleComponent,
   FastMessageScrollerComponent,
+  FastPromptInputComponent,
+  FastPromptSuggestionsComponent,
   FastTraceComponent,
+  type PromptSuggestion,
   type TraceStep,
 } from "@primecoderin/fast-ui-angular";
 
 const STEPS: readonly TraceStep[] = [
-  { id: "1", title: "Inspect MCP catalog", status: "success", duration: "42ms", detail: "Loaded 184 components" },
+  { id: "1", title: "Inspect MCP catalog", status: "success", duration: "42ms", detail: "Loaded 186 components" },
   { id: "2", title: "Validate Angular template", status: "success", duration: "18ms", detail: "Zero invalid bindings" },
   { id: "3", title: "Stream response", status: "running", detail: "Generating signal-first component snippet" },
+];
+
+const SUGGESTIONS: readonly PromptSuggestion[] = [
+  { id: "s1", label: "Build a Signal Form", description: "Bind [formField] to Fast UI inputs" },
+  { id: "s2", label: "Add a DataTable", description: "Filterable, sortable & column-toggleable" },
 ];
 
 const SAMPLE_CODE = `import { FastButtonComponent } from "@primecoderin/fast-ui-angular";\n\n@Component({\n  imports: [FastButtonComponent],\n  template: \`<fast-button loading>Saving...</fast-button>\`,\n})\nexport class SaveActionComponent {}`;
@@ -26,16 +34,18 @@ const meta: Meta<FastMessageBubbleComponent> = {
         FastButtonComponent,
         FastMessageBubbleComponent,
         FastMessageScrollerComponent,
+        FastPromptInputComponent,
+        FastPromptSuggestionsComponent,
         FastCodeBlockComponent,
         FastTraceComponent,
       ],
     }),
   ],
   render: () => ({
-    props: { steps: STEPS, code: SAMPLE_CODE },
+    props: { steps: STEPS, code: SAMPLE_CODE, suggestions: SUGGESTIONS },
     template: `
-      <div class="max-w-2xl">
-        <fast-message-scroller [height]="460" aria-label="AI assistant conversation">
+      <div class="flex max-w-2xl flex-col gap-3">
+        <fast-message-scroller [height]="420" aria-label="AI assistant conversation">
           <fast-message-bubble role="system">Session started · Angular 22</fast-message-bubble>
           <fast-message-bubble role="user" author="You" timestamp="14:02">
             Show me a signal-based loading button using fast-ui-angular.
@@ -53,6 +63,8 @@ const meta: Meta<FastMessageBubbleComponent> = {
             </div>
           </fast-message-bubble>
         </fast-message-scroller>
+        <fast-prompt-suggestions [items]="suggestions" variant="pills" />
+        <fast-prompt-input placeholder="Ask a follow-up question..." />
       </div>
     `,
   }),
@@ -99,6 +111,21 @@ export const TeamChat: Story = {
             Nice — shipping the release right now.
           </fast-message-bubble>
         </fast-message-scroller>
+      </div>
+    `,
+  }),
+};
+
+/** Starter prompt cards (`<fast-prompt-suggestions variant="cards">`) paired with a streaming-aware `<fast-prompt-input>`. */
+export const PromptComposer: Story = {
+  render: () => ({
+    props: { suggestions: SUGGESTIONS },
+    template: `
+      <div class="flex max-w-xl flex-col gap-3">
+        <fast-prompt-suggestions [items]="suggestions" variant="cards" />
+        <fast-prompt-input placeholder="Describe the Angular screen you want to build...">
+          <span slot="footer" class="text-caption text-fg-secondary">Angular 22 · Signals</span>
+        </fast-prompt-input>
       </div>
     `,
   }),

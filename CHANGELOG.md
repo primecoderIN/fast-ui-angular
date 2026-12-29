@@ -4,6 +4,32 @@ All notable changes to `@primecoderin/fast-ui-angular` are documented in this fi
 
 ## Unreleased
 
+- **Angular 22 Signal Forms `[formField]` Completion, AI Prompt Composer, & Competitive Platform Upgrades (186 components):**
+  - Completed full Angular 22 `@angular/forms/signals` (`FormUiControl`) support across all 36 interactive controls
+    (`errors`, `hidden`, `disabledReasons`, `touched`, `dirty`, `touch`, `focus()`) with zero `@angular/forms`
+    dependency in non-form entries — `<fast-text-field [formField]="f.email" />` automatically displays validation
+    messages, hides when `hidden()`, and syncs touched/disabled/readonly state.
+  - Added `FastPromptInputComponent` (`<fast-prompt-input>` with auto-growing textarea, IME-safe `Enter`/`Shift+Enter`,
+    `streaming` Stop button, and `slot="header"`/`slot="footer"`/`slot="actions"`) and `FastPromptSuggestionsComponent`
+    (`<fast-prompt-suggestions>` in `"pills"` and `"cards"` variants) to `@primecoderin/fast-ui-angular/ai`, bringing
+    the catalog to **186 components**.
+  - Added `FastToastService.promise(...)`, `toast.loading(...)`, `toast.update(...)`, remaining-time pause tracking,
+    and `data-paused` / `data-intent` attributes on `<fast-app-toaster>`.
+  - Added `FastOverlayStackService` (`@primecoderin/fast-ui-angular/overlays`) coordinating dynamic `z-index` and
+    topmost-only `Escape` dismissal across stacked `<fast-dialog>`, `<fast-drawer>`, and `<fast-command-palette>`
+    overlays.
+  - Enabled subtree `[data-theme="dark"]` and `[data-theme="light"]` scoping across `tokens.css`, `brandingToCss()`,
+    and `createTheme()` so dark and light sections nest cleanly on the same page.
+  - Added semantic `data-slot="..."` attributes across all 15 composite components and global `slotClasses` overrides
+    in `provideFastUiDefaults({ slotClasses })` (deep-merged cleanly before per-instance `[slotClasses]`).
+  - Added pointer & keyboard edge resizing (`resizable`, `minSize`, `maxSize`, `resizeLabel`, `(resized)`) to
+    `FastDrawerComponent` and a built-in CDK-portaled column visibility popover (`columnToggleable`, `columnsLabel`)
+    to `FastDataTableComponent`.
+  - Shipped a packaged agent `SKILL.md` (`@primecoderin/fast-ui-angular/SKILL.md`) and added the idempotent
+    `npx @primecoderin/fast-ui-angular-mcp init --client vscode|cursor|claude|codex|all` CLI installer.
+  - Expanded interactive component test coverage (`tests/components/v1-3-upgrades.spec.ts` and
+    `tests/components/coverage-interactions.spec.ts`) across Signal Forms, advanced inputs, data display, menus, and
+    date/time pickers.
 - **Zero Runtime Barrel Imports (`lucide` & `date-fns`) for Fast Production Builds:**
   - Inlined the 70 Lucide SVG `IconNode` tuples used by Fast UI and `FAST_ICONS` into generated
     `core/icons/lucide-nodes.ts` (`npm run icons`), eliminating all runtime imports from the 2,212-file `"lucide"`

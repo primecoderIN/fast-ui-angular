@@ -43,7 +43,7 @@ describe("fast-ui-react 1:1 parity & granular APF catalog", () => {
     ]);
   });
 
-  it("ships all 184+ components matching fast-ui-react across every entry", () => {
+  it("ships all 186+ components matching fast-ui-react across every entry", () => {
     const components = catalog.exports.filter((e) => e.kind === "component");
     const byEntry = (entry: string) => components.filter((c) => c.entry === entry);
     const domainComponents = components.filter((c) => DOMAIN_ENTRIES.has(c.entry));
@@ -55,7 +55,7 @@ describe("fast-ui-react 1:1 parity & granular APF catalog", () => {
     expect(byEntry("charts").length).toBe(6);
     expect(byEntry("editor").length).toBe(1);
     expect(byEntry("editor-forms").length).toBe(1);
-    expect(components.length).toBeGreaterThanOrEqual(184);
+    expect(components.length).toBeGreaterThanOrEqual(186);
 
     // Every component declares a `fast-*` selector.
     for (const c of components) {
