@@ -24,7 +24,7 @@ import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import type { ToneName } from "@primecoderin/fast-ui-angular/core";
-import { cn } from "@primecoderin/fast-ui-angular/core";
+import { cn, isSafeUrl } from "@primecoderin/fast-ui-angular/core";
 import { focusSoon, moveFocusInList } from "@primecoderin/fast-ui-angular/core";
 import { FastButtonComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastCheckboxBoxComponent } from "@primecoderin/fast-ui-angular/core";
@@ -215,10 +215,10 @@ let dataDisplayUid = 0;
                   }
                 }
               </label>
-            } @else if (item.href) {
+            } @else if (safeHref(item.href); as hrefUrl) {
               <a
                 data-slot="item"
-                [attr.href]="item.href"
+                [attr.href]="hrefUrl"
                 (click)="itemClick.emit(item)"
                 [attr.class]="
                   cn(
@@ -319,6 +319,10 @@ export class FastListComponent {
 
   protected primaryOf(item: ListItem): string {
     return item.primary ?? item.title ?? "";
+  }
+
+  protected safeHref(href: string | undefined): string | null {
+    return href && isSafeUrl(href) ? href : null;
   }
 
   protected secondaryOf(item: ListItem): string | undefined {

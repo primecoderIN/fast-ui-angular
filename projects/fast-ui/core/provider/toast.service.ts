@@ -1,4 +1,4 @@
-import { Injectable, signal, type Signal } from "@angular/core";
+import { DestroyRef, inject, Injectable, signal, type Signal } from "@angular/core";
 
 export const TOAST_TIMEOUT_MS = 5000;
 export const TOAST_LIMIT = 4;
@@ -81,6 +81,10 @@ export class FastToastService {
   private sequence = 0;
 
   readonly toasts: Signal<readonly ToastEntry[]> = this._toasts.asReadonly();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.clearAll());
+  }
 
   success(message: string, options?: ToastOptions): string {
     return this.add("success", message, options);

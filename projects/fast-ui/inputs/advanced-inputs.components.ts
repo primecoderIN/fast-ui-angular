@@ -918,7 +918,7 @@ export class FastMultiSelectComponent {
         [attr.aria-invalid]="invalid() ? 'true' : null"
         [attr.aria-required]="required() ? 'true' : null"
         [value]="draft()"
-        (input)="draft.set($any($event.target).value)"
+        (input)="onDraftInput($event)"
         (keydown)="onKeydown($event)"
         (paste)="onPaste($event)"
         (blur)="onBlur()"
@@ -936,6 +936,10 @@ export class FastTagsInputComponent {
   protected readonly fieldChipsBox = fieldChipsBox;
   protected readonly closeIcon = X;
   protected readonly draft = signal("");
+
+  protected onDraftInput(event: Event): void {
+    this.draft.set((event.target as HTMLInputElement).value);
+  }
 
   private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
 
@@ -1105,7 +1109,7 @@ export class FastTagsInputComponent {
             [attr.aria-label]="'Filter ' + (ariaLabel() ?? 'options')"
             placeholder="Filter..."
             [value]="query()"
-            (input)="query.set($any($event.target).value)"
+            (input)="onQueryInput($event)"
             class="mb-1.5 w-full rounded-sm border border-line bg-surface px-2 py-1 text-caption text-fg outline-none placeholder:text-fg-tertiary focus:border-primary-active"
           />
           <div role="listbox" [attr.aria-label]="ariaLabel() ?? 'Options'" class="max-h-60 overflow-y-auto">
@@ -1177,6 +1181,10 @@ export class FastTreeSelectComponent {
   protected readonly query = signal("");
   protected readonly highlighted = signal(0);
   protected readonly panelMinWidth = signal(220);
+
+  protected onQueryInput(event: Event): void {
+    this.query.set((event.target as HTMLInputElement).value);
+  }
 
   readonly value = model<string>("");
   readonly options = input<readonly TreeSelectOption[]>([]);

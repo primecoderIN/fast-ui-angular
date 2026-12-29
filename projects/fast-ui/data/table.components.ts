@@ -30,6 +30,16 @@ import {
   POPOVER_END_POSITIONS,
 } from "@primecoderin/fast-ui-angular/core";
 
+import {
+  cellDisplayText,
+  dataTableToCsv,
+  filterDataRows,
+  sliceVirtualRows,
+  sortDataRows,
+} from "./helpers/data-table-engine";
+
+export { dataTableToCsv };
+
 export interface DataTableSort {
   key: string;
   direction: "asc" | "desc";
@@ -54,22 +64,6 @@ export interface DataTableColumn<T = Record<string, unknown>> {
   cellClassName?: string | undefined;
   accessor?: ((row: T) => string | number) | undefined;
   cellTemplate?: TemplateRef<{ $implicit: T; row: T }> | undefined;
-}
-
-/** Pure RFC 4180 CSV serializer for `FastDataTableComponent` rows and columns (SSR-safe). */
-export function dataTableToCsv<T extends Record<string, unknown>>(
-  columns: readonly DataTableColumn<T>[],
-  rows: readonly T[],
-): string {
-  const escapeCell = (raw: unknown): string => {
-    const str = raw === null || raw === undefined ? "" : String(raw);
-    return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
-  };
-  const headerLine = columns.map((c) => escapeCell(c.header)).join(",");
-  const dataLines = rows.map((row) =>
-    columns.map((col) => escapeCell(col.accessor ? col.accessor(row) : row[col.key])).join(","),
-  );
-  return [headerLine, ...dataLines].join("\r\n");
 }
 
 /**
@@ -305,7 +299,7 @@ export class FastTableCaptionComponent {
                 [attr.aria-label]="filterPlaceholder()"
                 [attr.placeholder]="filterPlaceholder()"
                 [value]="filterQuery()"
-                (input)="onGlobalFilterInput($any($event.target).value)"
+                (input)="onGlobalFilterEvent($event)"
                 class="h-8 w-full rounded-sm border border-line bg-surface ps-8 pe-2.5 text-caption text-fg outline-none placeholder:text-fg-tertiary focus:border-primary-active focus:ring-2 focus:ring-focus/20"
               />
             </div>
@@ -450,7 +444,7 @@ export class FastTableCaptionComponent {
                         [attr.aria-label]="col.header"
                         [attr.placeholder]="col.header"
                         [value]="columnFilters()[col.key] ?? ''"
-                        (input)="setColumnFilter(col.key, $any($event.target).value)"
+                        (input)="onColumnFilterEvent(col.key, $event)"
                         class="h-7 w-full min-w-20 rounded-sm border border-line bg-surface px-2 text-micro font-normal text-fg outline-none placeholder:text-fg-tertiary focus:border-primary-active"
                       />
                     }
@@ -749,72 +743,19 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
 
   protected readonly totalColSpan = computed(() => this.visibleColumns().length + (this.selectable() ? 1 : 0));
 
-  protected readonly filteredRows = computed(() => {
-    const rows = this.rows();
-    if (this.lazy()) return rows;
-    const cols = this.resolvedColumns();
-    const globalQ = this.filterQuery().trim().toLowerCase();
-    const colFilters = this.columnFilters();
-    const activeColFilters = Object.entries(colFilters).filter(([, v]) => v.trim() !== "");
-    if (!globalQ && activeColFilters.length === 0) return rows;
+  protected readonly filteredRows = computed(() =>
+    this.lazy()
+      ? this.rows()
+      : filterDataRows(this.rows(), this.resolvedColumns(), this.filterQuery(), this.columnFilters()),
+  );
 
-    return rows.filter((row) => {
-      if (globalQ) {
-        const matchedGlobal = cols.some((c) => this.cellText(row, c).toLowerCase().includes(globalQ));
-        if (!matchedGlobal) return false;
-      }
-      for (const [key, q] of activeColFilters) {
-        const col = cols.find((c) => c.key === key);
-        const text = col ? this.cellText(row, col) : String(row[key] ?? "");
-        if (!text.toLowerCase().includes(q.trim().toLowerCase())) return false;
-      }
-      return true;
-    });
-  });
+  protected readonly sortedRows = computed(() =>
+    this.lazy() ? this.filteredRows() : sortDataRows(this.filteredRows(), this.resolvedColumns(), this.activeSorts()),
+  );
 
-  protected readonly sortedRows = computed(() => {
-    const rows = this.filteredRows();
-    if (this.lazy()) return rows;
-    const list = [...rows];
-    const active = this.activeSorts();
-    if (active.length === 0) return list;
-    const cols = this.resolvedColumns();
-    return list.sort((a, b) => {
-      for (const s of active) {
-        const col = cols.find((c) => c.key === s.key);
-        const factor = s.direction === "asc" ? 1 : -1;
-        const av = col?.accessor ? col.accessor(a) : a[s.key];
-        const bv = col?.accessor ? col.accessor(b) : b[s.key];
-        const cmp = String(av ?? "").localeCompare(String(bv ?? ""), undefined, { numeric: true }) * factor;
-        if (cmp !== 0) return cmp;
-      }
-      return 0;
-    });
-  });
-
-  protected readonly virtualSlice = computed(() => {
-    const rows = this.sortedRows();
-    const vh = this.virtualHeight();
-    if (vh === undefined || vh <= 0 || this.expandable()) {
-      return {
-        items: rows.map((row, index) => ({ row, index })),
-        topPad: 0,
-        bottomPad: 0,
-      };
-    }
-    const rh = Math.max(24, this.rowHeight());
-    const overscan = 4;
-    const start = Math.max(0, Math.floor(this.scrollTop() / rh) - overscan);
-    const visibleCount = Math.ceil(vh / rh) + overscan * 2;
-    const end = Math.min(rows.length, start + visibleCount);
-    const items: { row: T; index: number }[] = [];
-    for (let i = start; i < end; i++) items.push({ row: rows[i]!, index: i });
-    return {
-      items,
-      topPad: start * rh,
-      bottomPad: Math.max(0, (rows.length - end) * rh),
-    };
-  });
+  protected readonly virtualSlice = computed(() =>
+    sliceVirtualRows(this.sortedRows(), this.virtualHeight(), this.rowHeight(), this.scrollTop(), this.expandable()),
+  );
 
   protected readonly allSelected = computed(() => {
     const list = this.sortedRows();
@@ -884,6 +825,14 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
     });
   }
 
+  protected onGlobalFilterEvent(event: Event): void {
+    this.onGlobalFilterInput((event.target as HTMLInputElement).value);
+  }
+
+  protected onColumnFilterEvent(key: string, event: Event): void {
+    this.setColumnFilter(key, (event.target as HTMLInputElement).value);
+  }
+
   protected onGlobalFilterInput(val: string): void {
     this.filterQuery.set(val);
     this.emitState();
@@ -920,8 +869,7 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
   }
 
   protected cellText(row: T, col: DataTableColumn<T>): string {
-    const raw = col.accessor ? col.accessor(row) : row[col.key];
-    return raw === null || raw === undefined ? "" : String(raw);
+    return cellDisplayText(row, col);
   }
 
   protected isColumnHidden(key: string): boolean {

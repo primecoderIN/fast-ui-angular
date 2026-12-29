@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -356,6 +357,7 @@ export const ENGLISH_CODE_BLOCK_LABELS: CodeBlockLabels = {
 })
 export class FastCodeBlockComponent {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly cn = cn;
   protected readonly copyIcon = Copy;
   protected readonly checkIcon = Check;
@@ -374,6 +376,15 @@ export class FastCodeBlockComponent {
   protected readonly copied = signal(false);
   protected readonly wrapped = signal(false);
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.resetTimer !== null) {
+        clearTimeout(this.resetTimer);
+        this.resetTimer = null;
+      }
+    });
+  }
 
   protected readonly lines = computed(() => this.code().replace(/\r\n/g, "\n").split("\n"));
   private readonly highlightedSet = computed(() => new Set(this.highlightLines()));

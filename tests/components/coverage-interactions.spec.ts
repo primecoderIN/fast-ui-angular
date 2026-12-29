@@ -564,7 +564,7 @@ describe("Deep interactive coverage: advanced inputs, data display, menus, and p
         <fast-date-input [(value)]="dateStr" showCalendar clearable aria-label="Birth date" />
         <fast-time-input
           [(value)]="timeStr"
-          hourCycle="12"
+          [hourCycle]="12"
           showSeconds
           showSliders
           clearable

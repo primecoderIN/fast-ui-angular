@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   ElementRef,
   inject,
   input,
@@ -229,6 +230,7 @@ let choiceUid = 0;
 })
 export class FastSelectFieldComponent {
   private readonly theme = inject(FastUiThemeService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly chevronDown = ChevronDown;
@@ -250,6 +252,15 @@ export class FastSelectFieldComponent {
   protected readonly panelMinWidth = signal(180);
   private typeahead = "";
   private typeaheadTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.typeaheadTimer !== null) {
+        clearTimeout(this.typeaheadTimer);
+        this.typeaheadTimer = null;
+      }
+    });
+  }
 
   readonly value = model<string>("");
   readonly options = input<readonly SelectOption[]>([]);
@@ -1218,7 +1229,7 @@ export class FastCardChoiceComponent {
                 type="text"
                 [attr.aria-label]="labels().countryCode"
                 [value]="countryQuery()"
-                (input)="countryQuery.set($any($event.target).value)"
+                (input)="onCountryQueryInput($event)"
                 (keydown.escape)="closeCountry(true)"
                 class="min-w-0 flex-1 bg-transparent text-caption text-fg outline-none placeholder:text-fg-tertiary"
                 placeholder="Search country..."
@@ -1277,6 +1288,10 @@ export class FastPhoneFieldComponent {
   protected readonly countryOpen = signal(false);
   protected readonly countryQuery = signal("");
   private readonly pickedCode = signal<string | null>(null);
+
+  protected onCountryQueryInput(event: Event): void {
+    this.countryQuery.set((event.target as HTMLInputElement).value);
+  }
 
   readonly value = model<string>("");
   readonly countries = input<readonly PhoneCountry[]>([

@@ -632,7 +632,7 @@ const EDITABLE_SIZE: Record<"small" | "medium" | "large", string> = {
           [attr.maxlength]="maxLength() ?? null"
           [attr.aria-label]="inputLabel() ?? editLabel()"
           [value]="draft()"
-          (input)="draft.set($any($event.target).value)"
+          (input)="onDraftInput($event)"
           (blur)="commit(false)"
           (keydown)="onKeydown($event)"
           [attr.class]="cn(fieldControl({ size: 'small' }), 'min-h-18 py-1.5', sizeClass(), className())"
@@ -644,7 +644,7 @@ const EDITABLE_SIZE: Record<"small" | "medium" | "large", string> = {
           [attr.maxlength]="maxLength() ?? null"
           [attr.aria-label]="inputLabel() ?? editLabel()"
           [value]="draft()"
-          (input)="draft.set($any($event.target).value)"
+          (input)="onDraftInput($event)"
           (blur)="commit(false)"
           (keydown)="onKeydown($event)"
           [attr.class]="cn(fieldControl({ size: size() === 'large' ? 'medium' : 'small' }), sizeClass(), className())"
@@ -700,6 +700,10 @@ export class FastEditableTextComponent {
   readonly className = input<string>("");
 
   protected readonly sizeClass = computed(() => EDITABLE_SIZE[this.size()]);
+
+  protected onDraftInput(event: Event): void {
+    this.draft.set((event.target as HTMLInputElement | HTMLTextAreaElement).value);
+  }
 
   protected startEdit(): void {
     if (this.disabled()) return;

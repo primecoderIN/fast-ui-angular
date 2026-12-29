@@ -1058,7 +1058,7 @@ export class FastOtpInputComponent {
               [disabled]="disabled()"
               [attr.aria-label]="labels().hue"
               [value]="Math.round(hsv().h)"
-              (input)="updateHsv({ h: $any($event.target).valueAsNumber })"
+              (input)="onHueInput($event)"
               class="h-3 w-full cursor-pointer appearance-none rounded-pill outline-none focus-visible:ring-2 focus-visible:ring-focus [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-primary [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-primary [&::-webkit-slider-thumb]:shadow-sm"
               style="background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);"
             />
@@ -1213,6 +1213,10 @@ export class FastColorPickerComponent {
         this.hexInvalid.set(false);
       }
     });
+  }
+
+  protected onHueInput(event: Event): void {
+    this.updateHsv({ h: (event.target as HTMLInputElement).valueAsNumber });
   }
 
   protected toggle(): void {

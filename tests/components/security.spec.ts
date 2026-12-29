@@ -8,9 +8,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   FastHighlightDirective,
   FastLinkComponent,
+  FastListComponent,
   FastNavigationMenuComponent,
   FastSideNavComponent,
   FastWatermarkComponent,
+  type ListItem,
   type NavigationMenuItem,
   type SideNavSection,
 } from "@primecoderin/fast-ui-angular";
@@ -27,16 +29,21 @@ class HighlightXssHost {
 }
 
 @Component({
-  imports: [FastLinkComponent, FastSideNavComponent, FastNavigationMenuComponent],
+  imports: [FastLinkComponent, FastListComponent, FastSideNavComponent, FastNavigationMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fast-link [href]="href()">Dangerous link</fast-link>
+    <fast-list [items]="listItems()" selection="none" />
     <fast-side-nav [sections]="sections()" />
     <fast-navigation-menu [items]="navItems()" />
   `,
 })
 class LinkXssHost {
   readonly href = signal("javascript:alert(1)");
+  readonly listItems = signal<readonly ListItem[]>([
+    { id: "evil-list", primary: "Evil List Link", href: "javascript:alert(1)" },
+    { id: "safe-list", primary: "Safe List Link", href: "https://example.com/list" },
+  ]);
   readonly sections = signal<readonly SideNavSection[]>([
     {
       id: "main",
@@ -114,11 +121,15 @@ describe("component DOM & XSS security", () => {
       expect(href.toLowerCase()).not.toContain("data:");
     }
 
-    const goodSide = links.find((a) => a.textContent?.includes("Safe"));
+    const goodSide = links.find((a) => a.textContent?.trim() === "Safe");
     expect(goodSide?.getAttribute("href")).toBe("https://example.com/docs");
 
     const goodNav = links.find((a) => a.textContent?.includes("Docs"));
     expect(goodNav?.getAttribute("href")).toBe("/docs");
+
+    const goodList = links.find((a) => a.textContent?.includes("Safe List Link"));
+    expect(goodList?.getAttribute("href")).toBe("https://example.com/list");
+    expect(links.find((a) => a.textContent?.includes("Evil List Link"))).toBeUndefined();
 
     const badLink = links.find((a) => a.textContent?.includes("Dangerous link"));
     expect(badLink?.getAttribute("href")).toBeNull();

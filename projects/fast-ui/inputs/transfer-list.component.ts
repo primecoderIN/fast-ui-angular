@@ -73,7 +73,7 @@ let transferListUid = 0;
               [attr.aria-label]="labels().available + ' ' + (labels().searchPlaceholder ?? 'Filter')"
               [attr.placeholder]="labels().searchPlaceholder ?? 'Filter...'"
               [value]="leftQuery()"
-              (input)="leftQuery.set($any($event.target).value)"
+              (input)="onLeftQueryInput($event)"
               class="w-full rounded-sm border border-line bg-surface px-2.5 py-1 text-caption text-fg outline-none focus:border-primary-active"
             />
           </div>
@@ -164,7 +164,7 @@ let transferListUid = 0;
               [attr.aria-label]="chosenHeading() + ' ' + (labels().searchPlaceholder ?? 'Filter')"
               [attr.placeholder]="labels().searchPlaceholder ?? 'Filter...'"
               [value]="rightQuery()"
-              (input)="rightQuery.set($any($event.target).value)"
+              (input)="onRightQueryInput($event)"
               class="w-full rounded-sm border border-line bg-surface px-2.5 py-1 text-caption text-fg outline-none focus:border-primary-active"
             />
           </div>
@@ -280,6 +280,14 @@ export class FastTransferListComponent {
     const t = new Set(this.ticked());
     return this.movableChosen().filter((i) => t.has(i.id));
   });
+
+  protected onLeftQueryInput(event: Event): void {
+    this.leftQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onRightQueryInput(event: Event): void {
+    this.rightQuery.set((event.target as HTMLInputElement).value);
+  }
 
   protected rowLabelId(side: "avail" | "chosen", index: number): string {
     return `fast-tl-${this.uid}-${side}-${index}`;

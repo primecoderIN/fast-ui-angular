@@ -139,4 +139,22 @@ describe("static library security invariants", () => {
     }
     expect(violations).toEqual([]);
   });
+
+  it("contains zero raw unsanitized [attr.href] bindings and zero $any() template escape hatches across projects/fast-ui", () => {
+    const violations: string[] = [];
+    for (const file of collectTsFiles(LIB_SRC)) {
+      const text = readFileSync(file, "utf8");
+      const rel = path.relative(ROOT, file).replace(/\\/g, "/");
+      if (/\$any\s*\(/.test(text)) {
+        violations.push(`${rel}: uses $any() cast in template`);
+      }
+      for (const m of text.matchAll(/\[attr\.href\]="([^"]+)"/g)) {
+        const expr = m[1] ?? "";
+        if (/\b(item\.href|href\(\)|crumb\.href|child\.href|link\.href)\b/.test(expr)) {
+          violations.push(`${rel}: raw unsanitized [attr.href]="${expr}" (route through isSafeUrl/resolveHref)`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
 });
