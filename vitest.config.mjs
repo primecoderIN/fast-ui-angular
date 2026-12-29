@@ -43,10 +43,28 @@ const FESM_ALIASES = [
 
 export default defineConfig({
   test: {
+    testTimeout: 20_000,
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html", "json-summary"],
+      reportsDirectory: "coverage",
+      include: ["projects/fast-ui/**/*.ts", "dist/fast-ui/fesm2022/**/*.mjs"],
+      exclude: [
+        "dist/fast-ui/fesm2022/primecoderin-fast-ui-angular.mjs",
+        "**/public-api.ts",
+        "**/index.ts",
+        "**/types/**",
+        "**/field-types.ts",
+        "**/token-names.ts",
+        "**/lucide-nodes.ts",
+        "**/*.d.ts",
+      ],
+    },
     projects: [
       {
         test: {
           name: "unit",
+          testTimeout: 20_000,
           include: ["tests/unit/**/*.test.ts"],
           environment: "node",
         },
@@ -55,6 +73,7 @@ export default defineConfig({
         resolve: { alias: FESM_ALIASES },
         test: {
           name: "components",
+          testTimeout: 20_000,
           include: ["tests/components/**/*.spec.ts"],
           environment: "happy-dom",
         },
@@ -63,6 +82,7 @@ export default defineConfig({
         resolve: { alias: FESM_ALIASES },
         test: {
           name: "ssr",
+          testTimeout: 20_000,
           include: ["tests/ssr/**/*.spec.ts"],
           environment: "node",
         },

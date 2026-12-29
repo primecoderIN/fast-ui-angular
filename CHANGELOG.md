@@ -64,7 +64,8 @@ All notable changes to `@primecoderin/fast-ui-angular` are documented in this fi
   - Upgraded `FastDataTableComponent` with `lazy` server-side mode, `(stateChange)` (`DataTableState`),
     `[(hiddenColumns)]`, and `[footerTemplate]` `<tfoot>` summaries.
   - Upgraded `ng add @primecoderin/fast-ui-angular` with `styleMode: "tailwind-additive"` and `--router` options.
-  - Added `scripts/bench-prod-build.mjs` (`npm run bench:build`) measuring minified & gzipped production app slices.
+  - Added `scripts/bench-prod-build.mjs` (`npm run bench:build`) measuring minified & gzipped production app slices,
+    plus Vitest V8 sourcemap-mapped coverage (`npm run test:coverage` via `@vitest/coverage-v8`).
 
 ## 1.2.1 - 2026-12-27
 
