@@ -451,35 +451,47 @@ export class FastToggleGroupComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      #groupEl
-      role="radiogroup"
-      [attr.aria-label]="ariaLabel() ?? null"
-      (keydown)="onKeydown($event)"
-      [attr.class]="
-        cn('inline-flex w-fit items-center rounded-md bg-subtle p-0.75', fullWidth() && 'flex w-full', className())
-      "
-    >
-      @for (item of items(); track item.value; let i = $index) {
-        <button
-          type="button"
-          role="radio"
-          [disabled]="disabled() || (item.disabled ?? false)"
-          [attr.tabindex]="isTabStop(item.value, i) ? 0 : -1"
-          [attr.aria-checked]="value() === item.value"
-          [attr.aria-description]="item.description ?? null"
-          [attr.data-selected]="value() === item.value ? '' : null"
-          [attr.data-checked]="value() === item.value ? '' : null"
-          (click)="select(item)"
-          [attr.class]="segmentClass()"
-        >
-          @if (item.icon) {
-            <fast-icon [icon]="item.icon" className="size-3.75" />
-          }
-          <span>{{ item.label }}</span>
-        </button>
-      }
-    </div>
+    @if (!hidden()) {
+      <div
+        #groupEl
+        role="radiogroup"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
+        [attr.aria-readonly]="readonly() ? 'true' : null"
+        [attr.data-invalid]="invalid() ? '' : null"
+        (keydown)="onKeydown($event)"
+        (focusout)="onFocusOut($event)"
+        [attr.class]="
+          cn(
+            'inline-flex w-fit items-center rounded-md bg-subtle p-0.75',
+            invalid() && 'ring-1 ring-error-solid',
+            fullWidth() && 'flex w-full',
+            className()
+          )
+        "
+      >
+        @for (item of items(); track item.value; let i = $index) {
+          <button
+            type="button"
+            role="radio"
+            [disabled]="disabled() || (item.disabled ?? false)"
+            [attr.tabindex]="isTabStop(item.value, i) ? 0 : -1"
+            [attr.aria-checked]="value() === item.value"
+            [attr.aria-description]="item.description ?? null"
+            [attr.data-selected]="value() === item.value ? '' : null"
+            [attr.data-checked]="value() === item.value ? '' : null"
+            (click)="select(item)"
+            [attr.class]="segmentClass()"
+          >
+            @if (item.icon) {
+              <fast-icon [icon]="item.icon" className="size-3.75" />
+            }
+            <span>{{ item.label }}</span>
+          </button>
+        }
+      </div>
+    }
   `,
 })
 export class FastSegmentedControlComponent {
@@ -542,15 +554,23 @@ export class FastSegmentedControlComponent {
     if (idx === -1) return;
     const forward: 1 | -1 = this.theme.direction() === "rtl" ? -1 : 1;
     let next = -1;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = moveFocusInList(buttons, idx, forward);
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
-      next = moveFocusInList(buttons, idx, (forward * -1) as 1 | -1);
+    if (event.key === "ArrowRight") next = moveFocusInList(buttons, idx, forward);
+    else if (event.key === "ArrowLeft") next = moveFocusInList(buttons, idx, (forward * -1) as 1 | -1);
+    else if (event.key === "ArrowDown") next = moveFocusInList(buttons, idx, 1);
+    else if (event.key === "ArrowUp") next = moveFocusInList(buttons, idx, -1);
     else if (event.key === "Home") next = moveFocusInList(buttons, idx, "first");
     else if (event.key === "End") next = moveFocusInList(buttons, idx, "last");
     if (next !== -1) {
       event.preventDefault();
       const targetItem = this.items()[next];
       if (targetItem && !targetItem.disabled) this.value.set(targetItem.value);
+    }
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    if (!this.groupEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.blurred.emit();
+      this.touch.emit();
     }
   }
 }
@@ -603,6 +623,7 @@ export class FastChipComponent {
   readonly showCheck = input(true, { transform: booleanAttribute });
   readonly size = input<"small" | "medium">("medium");
   readonly disabled = input(false, { transform: booleanAttribute });
+  readonly readonly = input(false, { transform: booleanAttribute });
   readonly icon = input<FastIconNode | FastIconName | null | undefined>(null);
   readonly removable = input(false, { transform: booleanAttribute });
   readonly removeLabel = input<string>("Remove");
@@ -624,7 +645,7 @@ export class FastChipComponent {
   );
 
   protected toggle(): void {
-    if (!this.disabled()) this.checked.set(!this.checked());
+    if (!this.disabled() && !this.readonly()) this.checked.set(!this.checked());
   }
 }
 
@@ -635,30 +656,35 @@ export class FastChipComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      #groupEl
-      role="group"
-      [attr.aria-label]="ariaLabel() ?? null"
-      [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-      [attr.aria-describedby]="ariaDescribedBy() ?? null"
-      [attr.data-invalid]="invalid() ? '' : null"
-      (keydown)="onKeydown($event)"
-      (focusout)="onFocusOut($event)"
-      [attr.class]="cn('flex flex-wrap items-center gap-2', className())"
-    >
-      @for (item of items(); track item.value) {
-        <fast-chip
-          [checked]="isChecked(item.value)"
-          [showCheck]="showCheck()"
-          [size]="size()"
-          [disabled]="disabled() || (item.disabled ?? false)"
-          [icon]="item.icon"
-          (checkedChange)="onChipChange(item, $event)"
-        >
-          {{ item.label }}
-        </fast-chip>
-      }
-    </div>
+    @if (!hidden()) {
+      <div
+        #groupEl
+        role="group"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+        [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
+        [attr.data-invalid]="invalid() ? '' : null"
+        (keydown)="onKeydown($event)"
+        (focusout)="onFocusOut($event)"
+        [attr.class]="cn('flex flex-wrap items-center gap-2', className())"
+      >
+        @for (item of items(); track item.value) {
+          <fast-chip
+            [checked]="isChecked(item.value)"
+            [showCheck]="showCheck()"
+            [size]="size()"
+            [disabled]="disabled() || (item.disabled ?? false)"
+            [readonly]="readonly()"
+            [icon]="item.icon"
+            (checkedChange)="onChipChange(item, $event)"
+          >
+            {{ item.label }}
+          </fast-chip>
+        }
+      </div>
+    }
   `,
 })
 export class FastChipGroupComponent {
@@ -849,7 +875,7 @@ export class FastLinkComponent {
 @Directive({
   selector: "a[fastLink]",
   host: {
-    "[attr.class]": "hostClass()",
+    "[class]": "hostClass()",
   },
 })
 export class FastLinkDirective {
@@ -895,6 +921,8 @@ export class FastLinkDirective {
         [cdkConnectedOverlayPositions]="menuPositions()"
         [cdkConnectedOverlayViewportMargin]="8"
         [cdkConnectedOverlayPush]="true"
+        [cdkConnectedOverlayDisableClose]="true"
+        (detach)="menuOpen.set(false)"
         (overlayOutsideClick)="onOutsideClick($event)"
         (overlayKeydown)="onOverlayKeydown($event)"
       >
@@ -963,7 +991,13 @@ export class FastFloatingActionButtonComponent {
       "focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-48",
       this.position() === "bottom-end" && "fixed inset-e-6 bottom-6 z-(--fast-z-sticky)",
       this.position() === "bottom-start" && "fixed inset-s-6 bottom-6 z-(--fast-z-sticky)",
-      this.label() ? "h-14 min-w-14 px-5" : "size-14",
+      this.size() === "large"
+        ? this.label()
+          ? "h-14 min-w-14 px-5"
+          : "size-14"
+        : this.label()
+          ? "h-12 min-w-12 px-4"
+          : "size-12",
       this.className(),
     ),
   );

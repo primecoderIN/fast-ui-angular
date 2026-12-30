@@ -39,7 +39,10 @@ const makeStart = (offsetX: number): ConnectedPosition => ({
 
 /** ConnectedPosition fallback list for dropdown/popover placements with automatic viewport collision flipping. */
 export const placementPositions = (placement: OverlayPlacement = "bottom-start", offset = 4): ConnectedPosition[] => {
-  const [side, align] = placement.split("-") as ["top" | "bottom", OverlayAlign];
+  const parts = placement.split("-");
+  const side = parts[0] === "top" ? "top" : "bottom";
+  const rawAlign = parts[1];
+  const align: OverlayAlign = rawAlign === "start" || rawAlign === "center" || rawAlign === "end" ? rawAlign : "start";
   const altAlign: OverlayAlign = align === "start" ? "end" : align === "end" ? "start" : "start";
   if (side === "top") {
     return [makeTop(align, offset), makeBottom(align, offset), makeTop(altAlign, offset), makeBottom(altAlign, offset)];

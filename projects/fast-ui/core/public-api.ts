@@ -61,6 +61,8 @@ export { FAST_ICON_REGISTRY, provideFastUiIcons } from "./icons/icon-registry";
 export { FastIconComponent } from "./icons/icon.component";
 export * from "./icons/lucide-nodes";
 export { cn } from "./utils/cn";
+export { FastIdService } from "./utils/id-generator";
+export { FastOverlayStackService } from "./utils/overlay-stack.service";
 export { isSafeUrl } from "./utils/safe-url";
 export {
   ALIGN,

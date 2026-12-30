@@ -120,7 +120,11 @@
   --fast-hero-from: #101d27;
   --fast-hero-via: #123f45;
   --fast-hero-to: #087f7b;
+}
 
+/* Theme-invariant layout, typography, radius, elevation, and type-scale tokens stay on :root only
+ * so subtree [data-theme="light"] containers never reset RTL fonts, density scaling, or createTheme() overrides. */
+:root {
   /* ---------- Type ---------- */
   --fast-font-family: Inter, Arial, sans-serif;
   --fast-font-family-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;

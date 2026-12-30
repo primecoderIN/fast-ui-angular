@@ -20,7 +20,7 @@ import {
 import { FastIconComponent } from "../icons/icon.component";
 import type { FastIconNode } from "../icons/icons";
 import { cn } from "../utils/cn";
-import { restoreFocus } from "../utils/first-field";
+import { focusSoon, restoreFocus } from "../utils/first-field";
 import { FastUiThemeService } from "./design-system.service";
 import {
   ENGLISH_TOAST_LABELS,
@@ -74,15 +74,17 @@ const BRAND_TONE = {
         <div
           [attr.role]="toast.priority === 'high' ? 'alert' : 'status'"
           [attr.aria-live]="toast.priority === 'high' ? 'assertive' : 'polite'"
+          [attr.data-toast-id]="toast.id"
           [attr.data-intent]="toast.intent"
           [attr.data-paused]="toast.paused ? '' : null"
           [attr.class]="toastClass(toast.intent, toast.tone)"
-          (mouseenter)="toastService.pause(toast.id)"
-          (mouseleave)="toastService.resume(toast.id)"
-          (focusin)="toastService.pause(toast.id)"
+          (mouseenter)="onToastMouseEnter(toast.id)"
+          (mouseleave)="onToastMouseLeave(toast.id)"
+          (focusin)="onToastFocusIn(toast.id)"
           (focusout)="onToastFocusOut(toast.id, $event)"
-          (pointerdown)="onSwipeStart($event)"
+          (pointerdown)="onSwipeStart(toast.id, $event)"
           (pointerup)="onSwipeEnd(toast.id, $event)"
+          (pointercancel)="onSwipeCancel($event)"
         >
           <span [attr.class]="tileClass(toast.intent, toast.tone)">
             <fast-icon
@@ -130,7 +132,9 @@ export class FastAppToasterComponent {
 
   private readonly viewportEl = viewChild<ElementRef<HTMLDivElement>>("viewportEl");
   private returnFocusEl: HTMLElement | null = null;
-  private swipeStartX: number | null = null;
+  private swipeState: { id: string; pointerId: number; startX: number } | null = null;
+  private readonly hoveredIds = new Set<string>();
+  private readonly focusedIds = new Set<string>();
 
   readonly labels = input<ToastLabelsInput | undefined>(undefined);
 
@@ -169,37 +173,74 @@ export class FastAppToasterComponent {
     return ICONS[intent];
   }
 
+  protected onToastMouseEnter(id: string): void {
+    this.hoveredIds.add(id);
+    this.toastService.pause(id);
+  }
+
+  protected onToastMouseLeave(id: string): void {
+    this.hoveredIds.delete(id);
+    if (!this.focusedIds.has(id)) this.toastService.resume(id);
+  }
+
+  protected onToastFocusIn(id: string): void {
+    this.focusedIds.add(id);
+    this.toastService.pause(id);
+  }
+
   protected onToastFocusOut(id: string, event: FocusEvent): void {
     const target = event.currentTarget as HTMLElement | null;
     if (target?.contains(event.relatedTarget as Node | null)) return;
-    this.toastService.resume(id);
+    this.focusedIds.delete(id);
+    if (!this.hoveredIds.has(id)) this.toastService.resume(id);
   }
 
-  protected onSwipeStart(event: PointerEvent): void {
-    this.swipeStartX = event.clientX;
+  protected onSwipeStart(id: string, event: PointerEvent): void {
+    this.swipeState = { id, pointerId: event.pointerId, startX: event.clientX };
   }
 
   protected onSwipeEnd(id: string, event: PointerEvent): void {
-    if (this.swipeStartX === null) return;
-    const dx = event.clientX - this.swipeStartX;
-    this.swipeStartX = null;
+    if (!this.swipeState || this.swipeState.id !== id || this.swipeState.pointerId !== event.pointerId) return;
+    const dx = event.clientX - this.swipeState.startX;
+    this.swipeState = null;
     const isRtl = this.doc.documentElement.dir === "rtl";
     if ((isRtl && dx < -56) || (!isRtl && dx > 56)) {
       this.dismissToast(id);
     }
   }
 
+  protected onSwipeCancel(event: PointerEvent): void {
+    if (this.swipeState && this.swipeState.pointerId === event.pointerId) {
+      this.swipeState = null;
+    }
+  }
+
   protected onEscape(): void {
     const list = this.toastService.toasts();
-    if (list.length > 0) this.dismissToast(list[0]!.id);
+    if (list.length === 0) return;
+    const active = this.doc.activeElement as HTMLElement | null;
+    const focusedToastId = active?.closest<HTMLElement>("[data-toast-id]")?.getAttribute("data-toast-id");
+    const targetId = focusedToastId && list.some((t) => t.id === focusedToastId) ? focusedToastId : list[0]!.id;
+    this.dismissToast(targetId);
   }
 
   protected dismissToast(id: string): void {
-    const remaining = this.toastService.toasts().length - 1;
+    const viewport = this.viewportEl()?.nativeElement;
+    const hadFocus = Boolean(viewport && viewport.contains(this.doc.activeElement));
+    this.hoveredIds.delete(id);
+    this.focusedIds.delete(id);
+    if (this.swipeState?.id === id) this.swipeState = null;
     this.toastService.dismiss(id);
-    if (remaining <= 0 && this.returnFocusEl) {
-      restoreFocus(this.returnFocusEl);
-      this.returnFocusEl = null;
+    const remaining = this.toastService.toasts().length;
+    if (remaining <= 0) {
+      if (this.returnFocusEl) {
+        restoreFocus(this.returnFocusEl);
+        this.returnFocusEl = null;
+      }
+    } else if (hadFocus) {
+      focusSoon(
+        () => this.viewportEl()?.nativeElement.querySelector<HTMLElement>("button") ?? this.viewportEl()?.nativeElement,
+      );
     }
   }
 

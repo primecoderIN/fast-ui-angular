@@ -8,6 +8,7 @@ import {
   makeEnvironmentProviders,
   PLATFORM_ID,
   signal,
+  untracked,
   type EnvironmentProviders,
   type ProviderToken,
   type Signal,
@@ -269,49 +270,51 @@ export class FastUiThemeService {
   }
 
   setThemeMode(mode: ThemePreference): void {
-    if (this._themeMode() === mode) return;
+    if (untracked(() => this._themeMode()) === mode) return;
     this._themeMode.set(mode);
-    this.syncThemeMode();
+    untracked(() => this.syncThemeMode());
   }
 
   setDirection(direction: TextDirection): void {
-    if (this._direction() === direction) return;
+    if (untracked(() => this._direction()) === direction) return;
     this._direction.set(direction);
-    this.syncDirection();
+    untracked(() => this.syncDirection());
   }
 
   setDensity(density: UiDensity): void {
-    if (this._density() === density) return;
+    if (untracked(() => this._density()) === density) return;
     this._density.set(density);
-    this.syncDensity();
+    untracked(() => this.syncDensity());
   }
 
   setBranding(branding: TenantBranding | null): void {
-    if (this._branding() === branding) return;
+    if (untracked(() => this._branding()) === branding) return;
     this._branding.set(branding);
-    this.syncStyles();
+    untracked(() => this.syncStyles());
   }
 
   setTheme(theme: Theme | null): void {
-    if (this._theme() === theme) return;
+    if (untracked(() => this._theme()) === theme) return;
     this._theme.set(theme);
-    this.syncStyles();
+    untracked(() => this.syncStyles());
   }
 
   setNonce(nonce: string | undefined): void {
-    if (this._nonce() === nonce) return;
+    if (untracked(() => this._nonce()) === nonce) return;
     this._nonce.set(nonce);
-    this.syncThemeMode();
-    this.syncStyles();
+    untracked(() => {
+      this.syncThemeMode();
+      this.syncStyles();
+    });
   }
 
   setLocale(locale: Locale | undefined): void {
-    if (this._locale() === locale) return;
+    if (untracked(() => this._locale()) === locale) return;
     this._locale.set(locale);
   }
 
   setIntlLocale(intlLocale: string | undefined): void {
-    if (this._intlLocale() === intlLocale) return;
+    if (untracked(() => this._intlLocale()) === intlLocale) return;
     this._intlLocale.set(intlLocale);
   }
 

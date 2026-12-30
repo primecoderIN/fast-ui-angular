@@ -19,14 +19,19 @@ export const resizeSizes = (
   index: number,
   delta: number,
   minimums: readonly number[],
+  maximums?: readonly (number | undefined)[],
 ): number[] => {
   const before = sizes[index];
   const after = sizes[index + 1];
   if (before === undefined || after === undefined) return [...sizes];
   const pair = before + after;
-  const least = minimums[index] ?? 0;
-  const most = pair - (minimums[index + 1] ?? 0);
-  const next = Math.min(Math.max(before + delta, least), Math.max(most, least));
+  const minA = minimums[index] ?? 0;
+  const minB = minimums[index + 1] ?? 0;
+  const maxA = maximums?.[index] ?? 100;
+  const maxB = maximums?.[index + 1] ?? 100;
+  const least = Math.max(minA, pair - maxB);
+  const most = Math.min(maxA, pair - minB);
+  const next = least > most ? before : Math.min(Math.max(before + delta, least), most);
   const result = [...sizes];
   result[index] = next;
   result[index + 1] = pair - next;
@@ -37,9 +42,21 @@ export const dividerRange = (
   sizes: readonly number[],
   index: number,
   minimums: readonly number[],
+  maximums?: readonly (number | undefined)[],
 ): { min: number; max: number } => {
-  const pair = (sizes[index] ?? 0) + (sizes[index + 1] ?? 0);
-  return { min: minimums[index] ?? 0, max: pair - (minimums[index + 1] ?? 0) };
+  const before = sizes[index] ?? 0;
+  const pair = before + (sizes[index + 1] ?? 0);
+  const minA = minimums[index] ?? 0;
+  const minB = minimums[index + 1] ?? 0;
+  const maxA = maximums?.[index] ?? 100;
+  const maxB = maximums?.[index + 1] ?? 100;
+  const least = Math.max(0, minA, pair - maxB);
+  const most = Math.min(pair, maxA, pair - minB);
+  if (least > most) {
+    const pinned = Math.max(0, Math.min(pair, before));
+    return { min: pinned, max: pinned };
+  }
+  return { min: least, max: most };
 };
 
 export const reconcileSizes = (

@@ -29,10 +29,15 @@ import type { FastIconName, FastIconNode } from "./icons";
         @for (node of nodes(); track $index) {
           @switch (node[0]) {
             @case ("path") {
-              <svg:path [attr.d]="node[1]['d']" />
+              <svg:path [attr.d]="node[1]['d']" [attr.fill]="node[1]['fill'] ?? null" />
             }
             @case ("circle") {
-              <svg:circle [attr.cx]="node[1]['cx']" [attr.cy]="node[1]['cy']" [attr.r]="node[1]['r']" />
+              <svg:circle
+                [attr.cx]="node[1]['cx']"
+                [attr.cy]="node[1]['cy']"
+                [attr.r]="node[1]['r']"
+                [attr.fill]="node[1]['fill'] ?? null"
+              />
             }
             @case ("rect") {
               <svg:rect
@@ -42,6 +47,7 @@ import type { FastIconName, FastIconNode } from "./icons";
                 [attr.height]="node[1]['height']"
                 [attr.rx]="node[1]['rx']"
                 [attr.ry]="node[1]['ry']"
+                [attr.fill]="node[1]['fill'] ?? null"
               />
             }
             @case ("line") {
@@ -53,10 +59,10 @@ import type { FastIconName, FastIconNode } from "./icons";
               />
             }
             @case ("polyline") {
-              <svg:polyline [attr.points]="node[1]['points']" />
+              <svg:polyline [attr.points]="node[1]['points']" [attr.fill]="node[1]['fill'] ?? null" />
             }
             @case ("polygon") {
-              <svg:polygon [attr.points]="node[1]['points']" />
+              <svg:polygon [attr.points]="node[1]['points']" [attr.fill]="node[1]['fill'] ?? null" />
             }
             @case ("ellipse") {
               <svg:ellipse
@@ -64,6 +70,7 @@ import type { FastIconName, FastIconNode } from "./icons";
                 [attr.cy]="node[1]['cy']"
                 [attr.rx]="node[1]['rx']"
                 [attr.ry]="node[1]['ry']"
+                [attr.fill]="node[1]['fill'] ?? null"
               />
             }
           }

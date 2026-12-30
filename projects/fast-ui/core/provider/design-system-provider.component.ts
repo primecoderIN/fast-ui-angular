@@ -1,5 +1,14 @@
 import { BidiModule } from "@angular/cdk/bidi";
-import { ChangeDetectionStrategy, Component, effect, inject, input, OnDestroy } from "@angular/core";
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  OnDestroy,
+  untracked,
+} from "@angular/core";
 import type { Locale } from "date-fns";
 import type { Theme } from "../theme/create-theme";
 import type { TenantBranding } from "../theme/tenant-branding";
@@ -10,8 +19,9 @@ import type { ToastLabelsInput } from "./toast.service";
 
 /**
  * Root wrapper mirroring React's `<DesignSystemProvider>`.
- * Synchronizes `themeMode`, `direction`, `density`, `branding`, `theme`, `locale`, `labels`, and CSP `nonce`
- * into `FastUiThemeService`, provides CDK `BidiModule` directionality, and hosts `<fast-app-toaster>`.
+ * Synchronizes explicitly bound `themeMode`, `direction`, `density`, `branding`, `theme`, `locale`, `labels`,
+ * and CSP `nonce` into `FastUiThemeService` without overwriting bootstrap `provideFastUi(...)` defaults when omitted,
+ * provides CDK `BidiModule` directionality, and hosts `<fast-app-toaster>`.
  */
 @Component({
   selector: "fast-design-system-provider",
@@ -19,7 +29,7 @@ import type { ToastLabelsInput } from "./toast.service";
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div [dir]="direction()" class="contents">
+    <div [dir]="resolvedDirection()" class="contents">
       <ng-content />
     </div>
     <fast-app-toaster [labels]="toastLabels()" />
@@ -28,50 +38,57 @@ import type { ToastLabelsInput } from "./toast.service";
 export class FastDesignSystemProviderComponent implements OnDestroy {
   private readonly themeService = inject(FastUiThemeService);
 
-  readonly themeMode = input<ThemePreference>("light");
-  readonly direction = input<TextDirection>("ltr");
+  readonly themeMode = input<ThemePreference | undefined>(undefined);
+  readonly direction = input<TextDirection | undefined>(undefined);
   readonly density = input<UiDensity | undefined>(undefined);
-  readonly branding = input<TenantBranding | null>(null);
-  readonly theme = input<Theme | null>(null);
+  readonly branding = input<TenantBranding | null | undefined>(undefined);
+  readonly theme = input<Theme | null | undefined>(undefined);
   readonly toastLabels = input<ToastLabelsInput | undefined>(undefined);
   readonly locale = input<Locale | undefined>(undefined);
   readonly intlLocale = input<string | undefined>(undefined);
   readonly labels = input<FastUiGlobalLabels | undefined>(undefined);
   readonly nonce = input<string | undefined>(undefined);
 
+  protected readonly resolvedDirection = computed(() => this.direction() ?? this.themeService.direction());
+
   constructor() {
     this.themeService.markProviderMounted(true);
 
     effect(() => {
-      this.themeService.setThemeMode(this.themeMode());
+      const mode = this.themeMode();
+      if (mode !== undefined) untracked(() => this.themeService.setThemeMode(mode));
     });
     effect(() => {
-      this.themeService.setDirection(this.direction());
+      const dir = this.direction();
+      if (dir !== undefined) untracked(() => this.themeService.setDirection(dir));
     });
     effect(() => {
       const d = this.density();
-      if (d !== undefined) this.themeService.setDensity(d);
+      if (d !== undefined) untracked(() => this.themeService.setDensity(d));
     });
     effect(() => {
-      this.themeService.setBranding(this.branding());
+      const b = this.branding();
+      if (b !== undefined) untracked(() => this.themeService.setBranding(b));
     });
     effect(() => {
-      this.themeService.setTheme(this.theme());
+      const t = this.theme();
+      if (t !== undefined) untracked(() => this.themeService.setTheme(t));
     });
     effect(() => {
       const loc = this.locale();
-      if (loc !== undefined) this.themeService.setLocale(loc);
+      if (loc !== undefined) untracked(() => this.themeService.setLocale(loc));
     });
     effect(() => {
       const intl = this.intlLocale();
-      if (intl !== undefined) this.themeService.setIntlLocale(intl);
+      if (intl !== undefined) untracked(() => this.themeService.setIntlLocale(intl));
     });
     effect(() => {
       const globalLabels = this.labels();
-      if (globalLabels !== undefined) this.themeService.setLabels(globalLabels);
+      if (globalLabels !== undefined) untracked(() => this.themeService.setLabels(globalLabels));
     });
     effect(() => {
-      this.themeService.setNonce(this.nonce());
+      const n = this.nonce();
+      if (n !== undefined) untracked(() => this.themeService.setNonce(n));
     });
   }
 

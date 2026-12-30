@@ -76,7 +76,7 @@ export class FastCheckboxBoxComponent {
 
   protected readonly boxClass = computed(() =>
     cn(
-      "inline-flex shrink-0 items-center justify-center rounded-check border border-line-strong bg-surface text-white transition-[background-color,border-color,box-shadow] duration-150 ease-standard",
+      "inline-flex shrink-0 items-center justify-center rounded-check border border-line-strong bg-surface text-on-primary transition-[background-color,border-color,box-shadow] duration-150 ease-standard",
       this.size() === "large" ? "size-5" : "size-4.25",
       "not-data-disabled:hover:border-primary",
       "focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none",

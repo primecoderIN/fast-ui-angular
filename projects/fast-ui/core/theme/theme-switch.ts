@@ -36,7 +36,7 @@ export const applyThemeMode = (themeMode: ThemeMode, nonce?: string, doc?: Docum
   const canFade =
     typeof window !== "undefined" &&
     typeof targetDoc.startViewTransition === "function" &&
-    !window.matchMedia(REDUCED_MOTION_QUERY).matches &&
+    !(typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION_QUERY).matches) &&
     root.dataset["theme"] !== undefined;
 
   if (!canFade) {
@@ -44,11 +44,18 @@ export const applyThemeMode = (themeMode: ThemeMode, nonce?: string, doc?: Docum
     return;
   }
   isFadePending = true;
-  const transition = targetDoc.startViewTransition(() => {
+  try {
+    const transition = targetDoc.startViewTransition(() => {
+      isFadePending = false;
+      setThemeWithoutTransitions(root, requestedTheme, nonce);
+    });
+    transition.ready.catch(() => {
+      isFadePending = false;
+    });
+  } catch {
     isFadePending = false;
     setThemeWithoutTransitions(root, requestedTheme, nonce);
-  });
-  transition.ready.catch(ignoreSkippedTransition);
+  }
 };
 
 export const restoreThemeAttribute = (theme: string | null, nonce?: string, doc?: Document): void => {

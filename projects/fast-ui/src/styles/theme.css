@@ -1,4 +1,4 @@
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *):not(:where([data-theme="light"], [data-theme="dark"] [data-theme="light"] *)));
 
 @theme {
   --color-*: initial;

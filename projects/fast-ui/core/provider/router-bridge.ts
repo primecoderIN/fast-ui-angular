@@ -83,9 +83,19 @@ const fallbackSerialize = (link: FastRouterLink, extras?: FastRouterNavigationEx
       }
     }
     const qs = params.toString();
-    if (qs) url += `?${qs}`;
+    if (qs) {
+      const hashIdx = url.indexOf("#");
+      const base = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+      const existingHash = hashIdx >= 0 ? url.slice(hashIdx) : "";
+      const sep = base.includes("?") ? "&" : "?";
+      url = `${base}${sep}${qs}${existingHash}`;
+    }
   }
-  if (extras?.fragment) url += `#${extras.fragment}`;
+  if (extras?.fragment) {
+    const hashIdx = url.indexOf("#");
+    const base = hashIdx >= 0 ? url.slice(0, hashIdx) : url;
+    url = `${base}#${extras.fragment}`;
+  }
   return url;
 };
 

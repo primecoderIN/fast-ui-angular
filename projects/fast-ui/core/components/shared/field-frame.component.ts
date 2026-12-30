@@ -61,7 +61,7 @@ import { FastInlineErrorComponent } from "./inline-error.component";
           <ng-content />
         </div>
         @if (resolvedErrorMessage() || successMessage() || hint()) {
-          <div [attr.class]="orientation() === 'horizontal' ? 'min-w-0 sm:col-start-2' : 'min-w-0'">
+          <div [attr.class]="orientation() === 'horizontal' ? 'min-w-0 col-start-2' : 'min-w-0'">
             @if (resolvedErrorMessage()) {
               <fast-inline-error
                 [id]="errorId()"

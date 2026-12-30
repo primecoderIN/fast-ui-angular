@@ -1,9 +1,11 @@
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *):not(:where([data-theme="light"], [data-theme="dark"] [data-theme="light"] *)));
 
 /*
  * Opt-in additive theme layer for apps migrating incrementally from default Tailwind CSS 4.
- * Registers all Fast UI design-token utilities (`bg-primary`, `text-fg-secondary`, `rounded-tile`, `shadow-card`, ...)
- * WITHOUT wiping Tailwind's built-in colour, typography, radius, shadow, or animation scales.
+ * Preserves Tailwind's default colour palette (slate, gray, blue, ...), spacing, and text-* scales
+ * while registering all Fast UI design-token utilities (`bg-primary`, `text-fg-secondary`, `rounded-tile`, `shadow-card`, ...).
+ * Note: semantic `--radius-sm/md/lg/xl`, `--shadow-sm/md/lg`, `--font-sans/mono`, and `--animate-spin` map to `--fast-*` tokens
+ * so Fast UI components keep consistent geometry and motion inside migrating apps.
  */
 @theme {
   --radius-none: 0px;

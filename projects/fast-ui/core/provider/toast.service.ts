@@ -195,10 +195,8 @@ export class FastToastService {
 
   resume(id: string): void {
     const toast = this._toasts().find((item) => item.id === id);
-    if (!toast) return;
-    if (toast.paused) {
-      this._toasts.update((items) => items.map((item) => (item.id === id ? { ...item, paused: false } : item)));
-    }
+    if (!toast || !toast.paused) return;
+    this._toasts.update((items) => items.map((item) => (item.id === id ? { ...item, paused: false } : item)));
     if (toast.timeoutMs > 0) {
       const remaining = this.timers.get(id)?.remainingMs ?? toast.timeoutMs;
       this.scheduleDismiss(toast.id, remaining);

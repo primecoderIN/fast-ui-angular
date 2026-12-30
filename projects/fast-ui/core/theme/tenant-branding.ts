@@ -62,10 +62,8 @@ export const brandingToCss = (branding: TenantBranding): string | null =>
       ].join("\n")
     : null;
 
-export const applyTenantBranding = (
-  branding: TenantBranding | null,
-  doc: Document = document,
-  nonce?: string,
-): void => {
-  setStyleElement(doc, BRANDING_STYLE_ID, branding ? brandingToCss(branding) : null, nonce, THEME_STYLE_ID);
+export const applyTenantBranding = (branding: TenantBranding | null, doc?: Document, nonce?: string): void => {
+  const targetDoc = doc ?? (typeof document !== "undefined" ? document : undefined);
+  if (!targetDoc) return;
+  setStyleElement(targetDoc, BRANDING_STYLE_ID, branding ? brandingToCss(branding) : null, nonce, THEME_STYLE_ID);
 };

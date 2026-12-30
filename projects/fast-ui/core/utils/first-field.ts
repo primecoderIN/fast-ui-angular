@@ -6,14 +6,26 @@ export const findFirstField = (container: HTMLElement | null): HTMLElement | nul
     'input:not([type="hidden"]):not([tabindex="-1"]):not(:disabled), textarea:not(:disabled), [role="combobox"]:not([data-disabled])',
   ) ?? null;
 
-/** Schedules focus on a matching descendant or element after the current render flushes. */
+/** Schedules focus on a matching descendant or element after the current render flushes (zoneless-safe). */
 export const focusSoon = (resolve: () => HTMLElement | null | undefined): void => {
+  const attempt = (): boolean => {
+    const el = resolve();
+    if (el) {
+      el.focus();
+      return true;
+    }
+    return false;
+  };
   if (typeof queueMicrotask === "function") {
     queueMicrotask(() => {
-      resolve()?.focus();
+      if (!attempt() && typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => {
+          attempt();
+        });
+      }
     });
   } else {
-    resolve()?.focus();
+    attempt();
   }
 };
 

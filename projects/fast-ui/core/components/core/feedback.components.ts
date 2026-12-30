@@ -322,13 +322,7 @@ export class FastProgressBarComponent {
     cn(
       "relative w-full overflow-hidden rounded-pill",
       PROGRESS_TONES[this.tone()].track,
-      this.size() === "thin"
-        ? "h-0.5"
-        : this.size() === "small"
-          ? "h-1.5"
-          : this.size() === "large"
-            ? "h-2.5"
-            : "h-1.5",
+      this.size() === "thin" ? "h-0.5" : this.size() === "small" ? "h-1" : this.size() === "large" ? "h-2.5" : "h-1.5",
     ),
   );
 }
@@ -902,6 +896,14 @@ export class FastCardComponent {
 
   protected onKeyActivate(event: Event): void {
     if (!this.interactive()) return;
+    if (
+      event.target !== event.currentTarget &&
+      (event.target as HTMLElement | null)?.closest(
+        "a, button, input, select, textarea, [contenteditable], [role='button'], [role='link'], [role='checkbox'], [role='switch'], [role='textbox']",
+      )
+    ) {
+      return;
+    }
     event.preventDefault();
     this.activated.emit(event);
   }
@@ -1090,6 +1092,7 @@ export class FastCodeSnippetComponent {
   protected readonly checkIcon = Check;
   protected readonly copied = signal(false);
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
 
   readonly code = input.required<string>();
   readonly variant = input<"block" | "inline">("block");
@@ -1101,6 +1104,7 @@ export class FastCodeSnippetComponent {
 
   constructor() {
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       if (this.resetTimer !== null) clearTimeout(this.resetTimer);
     });
   }
@@ -1109,11 +1113,12 @@ export class FastCodeSnippetComponent {
     if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) return;
     try {
       await navigator.clipboard.writeText(this.code());
+      if (this.destroyed) return;
       this.copied.set(true);
       if (this.resetTimer !== null) clearTimeout(this.resetTimer);
       this.resetTimer = setTimeout(() => {
-        this.copied.set(false);
         this.resetTimer = null;
+        if (!this.destroyed) this.copied.set(false);
       }, this.copiedDuration());
     } catch {
       // Ignore denied clipboard permissions.

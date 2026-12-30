@@ -61,6 +61,8 @@ export const createTheme = (definition: ThemeDefinition): Theme => {
   return Object.freeze({ css: parts.join("\n"), ignored: Object.freeze(ignored) });
 };
 
-export const applyTheme = (theme: Theme | null, doc: Document = document, nonce?: string): void => {
-  setStyleElement(doc, THEME_STYLE_ID, theme && theme.css !== "" ? theme.css : null, nonce);
+export const applyTheme = (theme: Theme | null, doc?: Document, nonce?: string): void => {
+  const targetDoc = doc ?? (typeof document !== "undefined" ? document : undefined);
+  if (!targetDoc) return;
+  setStyleElement(targetDoc, THEME_STYLE_ID, theme && theme.css !== "" ? theme.css : null, nonce);
 };

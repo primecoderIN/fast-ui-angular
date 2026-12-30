@@ -28,6 +28,7 @@ import { FastIconComponent } from "../../icons/icon.component";
 import { FastUiThemeService } from "../../provider/design-system.service";
 import { cn } from "../../utils/cn";
 import { acquireScrollLock, focusSoon, moveFocusInList, restoreFocus } from "../../utils/first-field";
+import { FastIdService } from "../../utils/id-generator";
 import {
   ALIGN,
   GAP,
@@ -67,8 +68,6 @@ export interface ResizablePanel {
 export interface ResizablePanelsLabels {
   resizeHandle: string | ((index: number) => string);
 }
-
-let nextLayoutUid = 0;
 
 /** Flex container stacking children vertically or horizontally with design-system spacing tokens. */
 @Component({
@@ -408,7 +407,7 @@ export class FastAccordionItemComponent {
               data-slot="trigger"
               [disabled]="disabled() || (item.disabled ?? false)"
               [attr.aria-expanded]="isOpen(item.id)"
-              [attr.aria-controls]="panelId(i)"
+              [attr.aria-controls]="isOpen(item.id) ? panelId(i) : null"
               [attr.id]="triggerId(i)"
               [attr.data-accordion-trigger]="''"
               (click)="toggle(item)"
@@ -475,9 +474,10 @@ export class FastAccordionItemComponent {
 })
 export class FastAccordionComponent {
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly chevronDown = ChevronDown;
-  private readonly uid = ++nextLayoutUid;
+  private readonly uid = this.ids.next("fast-acc");
   private readonly rootEl = viewChild<ElementRef<HTMLDivElement>>("rootEl");
   private readonly projectedItems = contentChildren(FastAccordionItemComponent);
   protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.accordion);
@@ -506,11 +506,11 @@ export class FastAccordionComponent {
   });
 
   protected triggerId(index: number): string {
-    return `fast-acc-${this.uid}-t-${index}`;
+    return `${this.uid}-t-${index}`;
   }
 
   protected panelId(index: number): string {
-    return `fast-acc-${this.uid}-p-${index}`;
+    return `${this.uid}-p-${index}`;
   }
 
   protected isOpen(id: string): boolean {
@@ -601,9 +601,10 @@ export class FastAccordionComponent {
   `,
 })
 export class FastCollapsibleComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly chevronRight = ChevronRight;
-  protected readonly panelId = `fast-collapsible-${++nextLayoutUid}`;
+  protected readonly panelId = this.ids.next("fast-collapsible");
 
   readonly open = model<boolean>(false);
   readonly triggerLabel = input.required<string>();
@@ -727,12 +728,18 @@ export class FastAppShellComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
 
   protected readonly cn = cn;
   protected readonly menuIcon = Menu;
   protected readonly closeIcon = X;
-  protected readonly mainId = `fast-shell-main-${++nextLayoutUid}`;
+  protected readonly mainId = this.ids.next("fast-shell-main");
   protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.appShell);
+  private readonly isDesktop = signal(
+    isPlatformBrowser(this.platformId) && typeof window.matchMedia === "function"
+      ? window.matchMedia("(min-width: 768px)").matches
+      : false,
+  );
 
   private readonly menuToggleBtn = viewChild<ElementRef<HTMLButtonElement>>("menuToggleBtn");
 
@@ -747,6 +754,7 @@ export class FastAppShellComponent {
     if (isPlatformBrowser(this.platformId) && typeof window.matchMedia === "function") {
       const media = window.matchMedia("(min-width: 768px)");
       const onChange = (event: MediaQueryListEvent) => {
+        this.isDesktop.set(event.matches);
         if (event.matches && this.sidebarOpen()) this.sidebarOpen.set(false);
       };
       media.addEventListener("change", onChange);
@@ -754,7 +762,7 @@ export class FastAppShellComponent {
     }
 
     effect((onCleanup) => {
-      if (this.sidebarOpen()) {
+      if (this.sidebarOpen() && !this.isDesktop()) {
         const release = acquireScrollLock(this.doc);
         onCleanup(() => release());
       }
@@ -850,6 +858,7 @@ export class FastResizablePanelsComponent {
     null;
 
   private readonly minimums = computed(() => this.panels().map((p) => p.minSize ?? 10));
+  private readonly maximums = computed(() => this.panels().map((p) => p.maxSize ?? 100));
 
   protected readonly dividerClass = computed(() =>
     cn(
@@ -888,7 +897,7 @@ export class FastResizablePanelsComponent {
   }
 
   protected rangeFor(index: number): { min: number; max: number } {
-    return dividerRange(this.resolvedSizes(), index, this.minimums());
+    return dividerRange(this.resolvedSizes(), index, this.minimums(), this.maximums());
   }
 
   protected dividerLabel(index: number): string {
@@ -919,7 +928,7 @@ export class FastResizablePanelsComponent {
     const pos = this.orientation() === "horizontal" ? event.clientX : event.clientY;
     const sign = this.orientation() === "horizontal" && this.theme.direction() === "rtl" ? -1 : 1;
     const deltaPct = (((pos - this.drag.startPos) * sign) / this.drag.totalPx) * 100;
-    this.sizes.set(resizeSizes(this.drag.startSizes, this.drag.index, deltaPct, this.minimums()));
+    this.sizes.set(resizeSizes(this.drag.startSizes, this.drag.index, deltaPct, this.minimums(), this.maximums()));
   }
 
   protected onPointerUp(event: PointerEvent): void {
@@ -944,6 +953,6 @@ export class FastResizablePanelsComponent {
 
     if (delta === null) return;
     event.preventDefault();
-    this.sizes.set(resizeSizes(current, index, delta, mins));
+    this.sizes.set(resizeSizes(current, index, delta, mins, this.maximums()));
   }
 }

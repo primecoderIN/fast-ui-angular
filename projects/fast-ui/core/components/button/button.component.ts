@@ -199,7 +199,7 @@ export class FastButtonComponent {
 @Directive({
   selector: "a[fastButton], button[fastButton]",
   host: {
-    "[attr.class]": "hostClass()",
+    "[class]": "hostClass()",
     "[attr.data-variant]": "variant()",
     "[attr.aria-disabled]": "disabled() ? 'true' : null",
     "[attr.data-disabled]": "disabled() ? '' : null",

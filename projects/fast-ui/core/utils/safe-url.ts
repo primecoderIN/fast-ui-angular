@@ -17,10 +17,11 @@ export const isSafeUrl = (raw: string | null | undefined): boolean => {
     const code = trimmed.charCodeAt(i);
     if (code <= 0x1f || code === 0x7f) return false;
   }
-  // Reject protocol-relative URLs (`//example.com` or `\\example.com`).
-  if (trimmed.startsWith("//") || trimmed.startsWith("\\\\")) return false;
+  // Reject protocol-relative and mixed-slash URLs (`//example.com`, `\\example.com`, `/\example.com`, `\/example.com`)
+  // as well as leading backslashes (`\example.com`), which browsers normalize to host-relative URLs.
+  if (/^[/\\]{2}/.test(trimmed) || trimmed.startsWith("\\")) return false;
   // Relative paths starting with `/`, `./`, `../`, `#`, `?` carry no scheme.
-  if (/^(?:\/(?!\/)|\.\/|\.\.\/|#|\?)/.test(trimmed)) return true;
+  if (/^(?:\/(?![/\\])|\.\/|\.\.\/|#|\?)/.test(trimmed)) return true;
   // Explicit RFC 3986 scheme check.
   const schemeMatch = /^([a-zA-Z][a-zA-Z0-9+.-]*):/.exec(trimmed);
   if (schemeMatch) {
