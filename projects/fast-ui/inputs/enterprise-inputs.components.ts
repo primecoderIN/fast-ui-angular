@@ -17,7 +17,7 @@ import {
   ɵIconEye as Eye,
   ɵIconEyeOff as EyeOff,
 } from "@primecoderin/fast-ui-angular/core";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
+import { FastIconComponent, FastIdService } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import {
   cn,
@@ -29,8 +29,7 @@ import { fieldControl, fieldInput } from "@primecoderin/fast-ui-angular/core";
 import type { FieldOrientation, FieldSize } from "@primecoderin/fast-ui-angular/core";
 import { FastButtonComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastFieldFrameComponent } from "@primecoderin/fast-ui-angular/core";
-
-let enterpriseInputUid = 0;
+import { formatEditableNumber, parseLocaleNumber } from "./helpers/parse-locale-number";
 
 export type PasswordStrengthLevel = "empty" | "weak" | "fair" | "good" | "strong";
 
@@ -158,8 +157,10 @@ const STRENGTH_TEXT_TONE: Record<Exclude<PasswordStrengthLevel, "empty">, string
           [iconOnly]="true"
           className="-me-1.5"
           [disabled]="disabled()"
+          [attr.aria-pressed]="revealed()"
           [aria-label]="revealed() ? labels().hidePassword : labels().showPassword"
           [icon]="revealed() ? eyeOffIcon : eyeIcon"
+          (mousedown)="$event.preventDefault()"
           (clicked)="revealed.set(!revealed())"
         />
       </div>
@@ -209,6 +210,7 @@ const STRENGTH_TEXT_TONE: Record<Exclude<PasswordStrengthLevel, "empty">, string
   `,
 })
 export class FastPasswordFieldComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly fieldInput = fieldInput;
   protected readonly eyeIcon = Eye;
@@ -217,11 +219,11 @@ export class FastPasswordFieldComponent {
   protected readonly circleIcon = Circle;
   protected readonly segments = [1, 2, 3, 4] as const;
 
-  private readonly uid = ++enterpriseInputUid;
-  protected readonly controlId = `fast-pwd-${this.uid}`;
-  protected readonly errorId = `fast-pwd-err-${this.uid}`;
-  protected readonly hintId = `fast-pwd-hint-${this.uid}`;
-  protected readonly successId = `fast-pwd-ok-${this.uid}`;
+  private readonly uid = this.ids.next("fast-pwd");
+  protected readonly controlId = this.uid;
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
+  protected readonly successId = `${this.uid}-ok`;
   protected readonly revealed = signal(false);
 
   private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
@@ -288,7 +290,8 @@ export class FastPasswordFieldComponent {
   }
 
   protected levelLabel(level: PasswordStrengthLevel): string {
-    return level === "empty" ? "" : this.labels().strengthLevels[level];
+    if (level === "empty") return "";
+    return this.labels().strengthLevels?.[level] ?? ENGLISH_PASSWORD_LABELS.strengthLevels[level];
   }
 
   protected onInput(event: Event): void {
@@ -367,14 +370,15 @@ export class FastPasswordFieldComponent {
 })
 export class FastCurrencyFieldComponent {
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly fieldInput = fieldInput;
 
-  private readonly uid = ++enterpriseInputUid;
-  protected readonly controlId = `fast-cur-${this.uid}`;
-  protected readonly errorId = `fast-cur-err-${this.uid}`;
-  protected readonly hintId = `fast-cur-hint-${this.uid}`;
-  protected readonly successId = `fast-cur-ok-${this.uid}`;
+  private readonly uid = this.ids.next("fast-cur");
+  protected readonly controlId = this.uid;
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
+  protected readonly successId = `${this.uid}-ok`;
 
   private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
   private readonly editingText = signal<string | null>(null);
@@ -465,19 +469,24 @@ export class FastCurrencyFieldComponent {
   protected onFocus(): void {
     if (this.readonly()) return;
     const v = this.value();
-    this.editingText.set(v === null ? "" : String(v));
+    const digits = Math.max(0, Math.min(6, Math.trunc(this.precision())));
+    this.editingText.set(v === null ? "" : formatEditableNumber(v, this.resolvedLocale(), digits));
   }
 
   protected onInput(event: Event): void {
+    if (this.readonly() || this.disabled()) {
+      (event.target as HTMLInputElement).value = this.shownText();
+      return;
+    }
     const raw = (event.target as HTMLInputElement).value;
     this.editingText.set(raw);
-    const cleaned = raw.replace(/[^0-9.-]/g, "");
-    if (cleaned === "" || cleaned === "-" || cleaned === ".") {
+    const trimmed = raw.trim();
+    if (trimmed === "" || trimmed === "-" || trimmed === "." || trimmed === ",") {
       this.value.set(null);
       return;
     }
-    const parsed = Number(cleaned);
-    if (Number.isFinite(parsed)) {
+    const parsed = parseLocaleNumber(raw, this.resolvedLocale());
+    if (parsed !== null) {
       if (!this.allowNegative() && parsed < 0) return;
       this.value.set(this.round(parsed));
     }
@@ -486,13 +495,13 @@ export class FastCurrencyFieldComponent {
   protected onBlur(): void {
     const raw = this.editingText();
     this.editingText.set(null);
-    if (raw !== null) {
-      const cleaned = raw.replace(/[^0-9.-]/g, "");
-      if (cleaned === "" || cleaned === "-" || cleaned === ".") {
+    if (raw !== null && !this.readonly() && !this.disabled()) {
+      const trimmed = raw.trim();
+      if (trimmed === "" || trimmed === "-" || trimmed === "." || trimmed === ",") {
         this.value.set(null);
       } else {
-        const parsed = Number(cleaned);
-        if (Number.isFinite(parsed)) this.setClamped(parsed);
+        const parsed = parseLocaleNumber(raw, this.resolvedLocale());
+        if (parsed !== null) this.setClamped(parsed);
       }
     }
     this.blurred.emit();

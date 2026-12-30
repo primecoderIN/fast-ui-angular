@@ -136,120 +136,126 @@ const htmlOf = (editor: Editor): string => (editor.isEmpty ? "" : editor.getHTML
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      [attr.data-invalid]="invalid() ? '' : null"
-      [attr.data-disabled]="disabled() ? '' : null"
-      [attr.class]="
-        cn(
-          'overflow-hidden rounded-md border border-line bg-surface text-fg transition-[border-color,box-shadow] duration-150 ease-standard focus-within:border-primary-active focus-within:ring-3 focus-within:ring-primary/12 data-disabled:bg-subtle data-disabled:text-fg-secondary data-invalid:border-error-solid data-invalid:ring-3 data-invalid:ring-error-solid/8',
-          className()
-        )
-      "
-    >
-      <fast-toolbar
-        [aria-label]="labels().toolbar"
-        className="w-full flex-wrap rounded-none border-0 border-b border-line"
-      >
-        <fast-toolbar-button
-          [icon]="boldIcon"
-          [aria-label]="labels().bold"
-          [pressed]="activeState().bold"
-          [disabled]="disabled()"
-          (clicked)="run('bold')"
-        />
-        <fast-toolbar-button
-          [icon]="italicIcon"
-          [aria-label]="labels().italic"
-          [pressed]="activeState().italic"
-          [disabled]="disabled()"
-          (clicked)="run('italic')"
-        />
-        <fast-toolbar-separator />
-        <fast-toolbar-button
-          [icon]="h2Icon"
-          [aria-label]="labels().heading ?? labels().heading2 ?? 'Heading'"
-          [pressed]="activeState().heading"
-          [disabled]="disabled()"
-          (clicked)="run('h2')"
-        />
-        <fast-toolbar-button
-          [icon]="bulletIcon"
-          [aria-label]="labels().bulletList"
-          [pressed]="activeState().bulletList"
-          [disabled]="disabled()"
-          (clicked)="run('bulletList')"
-        />
-        <fast-toolbar-button
-          [icon]="orderedIcon"
-          [aria-label]="labels().orderedList"
-          [pressed]="activeState().orderedList"
-          [disabled]="disabled()"
-          (clicked)="run('orderedList')"
-        />
-        <fast-toolbar-separator />
-        <fast-toolbar-button
-          [icon]="linkIcon"
-          [aria-label]="labels().link ?? 'Link'"
-          [pressed]="activeState().link"
-          [disabled]="disabled()"
-          (clicked)="openLinkBar()"
-        />
-        <fast-toolbar-separator />
-        <fast-toolbar-button
-          [icon]="undoIcon"
-          [aria-label]="labels().undo"
-          [disabled]="disabled() || !activeState().canUndo"
-          (clicked)="run('undo')"
-        />
-        <fast-toolbar-button
-          [icon]="redoIcon"
-          [aria-label]="labels().redo"
-          [disabled]="disabled() || !activeState().canRedo"
-          (clicked)="run('redo')"
-        />
-      </fast-toolbar>
-
-      @if (linkOpen()) {
-        <div
-          role="group"
-          [attr.aria-label]="labels().link ?? 'Link'"
-          class="flex flex-wrap items-center gap-2 border-b border-line bg-subtle px-3 py-2"
-        >
-          <input
-            #linkInput
-            type="text"
-            inputmode="url"
-            autocomplete="off"
-            spellcheck="false"
-            [attr.aria-label]="labels().linkUrl ?? 'Link address'"
-            [attr.aria-invalid]="linkRefused() ? 'true' : null"
-            [value]="linkAddress()"
-            (input)="onLinkInput($event)"
-            (keydown)="onLinkKeydown($event)"
-            class="m-0 h-8 min-w-48 flex-1 rounded-sm border border-line bg-surface px-2.5 text-body-sm text-fg outline-none focus:border-primary-active focus:ring-2 focus:ring-primary/12 aria-invalid:border-error-solid aria-invalid:ring-error-solid/8"
-          />
-          <fast-button variant="primary" size="small" className="shadow-none" (clicked)="applyLink()">
-            {{ labels().linkApply ?? "Apply" }}
-          </fast-button>
-          @if (activeState().link) {
-            <fast-button variant="secondary" size="small" (clicked)="removeLink()">
-              {{ labels().linkRemove ?? "Remove link" }}
-            </fast-button>
-          }
-          <fast-button variant="subtle" size="small" (clicked)="closeLinkBar()">
-            {{ labels().linkCancel ?? "Cancel" }}
-          </fast-button>
-        </div>
-      }
-
+    @if (!hidden()) {
       <div
-        #editorHost
-        class="fast-prose cursor-text outline-none [&_.ProseMirror]:min-h-(--editor-min-height) [&_.ProseMirror]:px-3 [&_.ProseMirror]:py-2.5 [&_.ProseMirror]:text-body-sm [&_.ProseMirror]:text-fg [&_.ProseMirror]:outline-none"
-        [style.--editor-min-height.px]="minHeight()"
-        [style.minHeight.px]="minHeight()"
-        (click)="focusEditorArea($event)"
-      ></div>
-    </div>
+        [attr.data-invalid]="invalid() ? '' : null"
+        [attr.data-disabled]="disabled() ? '' : null"
+        [attr.data-readonly]="readonly() ? '' : null"
+        [attr.class]="
+          cn(
+            'overflow-hidden rounded-md border border-line bg-surface text-fg transition-[border-color,box-shadow] duration-150 ease-standard focus-within:border-primary-active focus-within:ring-3 focus-within:ring-primary/12 data-disabled:bg-subtle data-disabled:text-fg-secondary data-invalid:border-error-solid data-invalid:ring-3 data-invalid:ring-error-solid/8',
+            className()
+          )
+        "
+      >
+        <fast-toolbar
+          [aria-label]="labels().toolbar"
+          className="w-full flex-wrap rounded-none border-0 border-b border-line"
+        >
+          <fast-toolbar-button
+            [icon]="boldIcon"
+            [aria-label]="labels().bold"
+            [pressed]="activeState().bold"
+            [disabled]="disabled() || readonly()"
+            (clicked)="run('bold')"
+          />
+          <fast-toolbar-button
+            [icon]="italicIcon"
+            [aria-label]="labels().italic"
+            [pressed]="activeState().italic"
+            [disabled]="disabled() || readonly()"
+            (clicked)="run('italic')"
+          />
+          <fast-toolbar-separator />
+          <fast-toolbar-button
+            [icon]="h2Icon"
+            [aria-label]="labels().heading ?? labels().heading2 ?? 'Heading'"
+            [pressed]="activeState().heading"
+            [disabled]="disabled() || readonly()"
+            (clicked)="run('h2')"
+          />
+          <fast-toolbar-button
+            [icon]="bulletIcon"
+            [aria-label]="labels().bulletList"
+            [pressed]="activeState().bulletList"
+            [disabled]="disabled() || readonly()"
+            (clicked)="run('bulletList')"
+          />
+          <fast-toolbar-button
+            [icon]="orderedIcon"
+            [aria-label]="labels().orderedList"
+            [pressed]="activeState().orderedList"
+            [disabled]="disabled() || readonly()"
+            (clicked)="run('orderedList')"
+          />
+          <fast-toolbar-separator />
+          <fast-toolbar-button
+            [icon]="linkIcon"
+            [aria-label]="labels().link ?? 'Link'"
+            [pressed]="activeState().link"
+            [disabled]="disabled() || readonly()"
+            (clicked)="openLinkBar()"
+          />
+          <fast-toolbar-separator />
+          <fast-toolbar-button
+            [icon]="undoIcon"
+            [aria-label]="labels().undo"
+            [disabled]="disabled() || readonly() || !activeState().canUndo"
+            (clicked)="run('undo')"
+          />
+          <fast-toolbar-button
+            [icon]="redoIcon"
+            [aria-label]="labels().redo"
+            [disabled]="disabled() || readonly() || !activeState().canRedo"
+            (clicked)="run('redo')"
+          />
+        </fast-toolbar>
+
+        @if (linkOpen() && !disabled() && !readonly()) {
+          <div
+            role="group"
+            [attr.aria-label]="labels().link ?? 'Link'"
+            class="flex flex-wrap items-center gap-2 border-b border-line bg-subtle px-3 py-2"
+          >
+            <input
+              #linkInput
+              type="text"
+              inputmode="url"
+              autocomplete="off"
+              spellcheck="false"
+              [attr.aria-label]="labels().linkUrl ?? 'Link address'"
+              [attr.aria-invalid]="linkRefused() ? 'true' : null"
+              [value]="linkAddress()"
+              (input)="onLinkInput($event)"
+              (keydown)="onLinkKeydown($event)"
+              class="m-0 h-8 min-w-48 flex-1 rounded-sm border border-line bg-surface px-2.5 text-body-sm text-fg outline-none focus:border-primary-active focus:ring-2 focus:ring-primary/12 aria-invalid:border-error-solid aria-invalid:ring-error-solid/8"
+            />
+            <fast-button variant="primary" size="small" className="shadow-none" (clicked)="applyLink()">
+              {{ labels().linkApply ?? "Apply" }}
+            </fast-button>
+            @if (activeState().link) {
+              <fast-button variant="secondary" size="small" (clicked)="removeLink()">
+                {{ labels().linkRemove ?? "Remove link" }}
+              </fast-button>
+            }
+            <fast-button variant="subtle" size="small" (clicked)="closeLinkBar()">
+              {{ labels().linkCancel ?? "Cancel" }}
+            </fast-button>
+            @if (linkRefused()) {
+              <span role="alert" class="w-full text-caption text-error-text">Invalid or unsafe link URL</span>
+            }
+          </div>
+        }
+
+        <div
+          #editorHost
+          class="fast-prose cursor-text outline-none [&_.ProseMirror]:min-h-(--editor-min-height) [&_.ProseMirror]:px-3 [&_.ProseMirror]:py-2.5 [&_.ProseMirror]:text-body-sm [&_.ProseMirror]:text-fg [&_.ProseMirror]:outline-none"
+          [style.--editor-min-height.px]="minHeight()"
+          [style.minHeight.px]="minHeight()"
+          (click)="focusEditorArea($event)"
+        ></div>
+      </div>
+    }
   `,
 })
 export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
@@ -357,7 +363,7 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
       name: "linkShortcut",
       addKeyboardShortcuts: () => ({
         "Mod-k": () => {
-          if (this.disabled()) return false;
+          if (this.disabled() || this.readonly()) return false;
           this.openLinkBar();
           return true;
         },
@@ -390,15 +396,19 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
     this.editor = null;
   }
 
+  focus(): void {
+    if (!this.disabled()) this.editor?.commands.focus();
+  }
+
   protected focusEditorArea(event: MouseEvent): void {
-    if (!this.editor || this.disabled()) return;
+    if (!this.editor || this.disabled() || this.readonly()) return;
     if (event.target === this.editorHost()?.nativeElement) {
       this.editor.commands.focus("end");
     }
   }
 
   protected run(action: string): void {
-    if (!this.editor || this.disabled()) return;
+    if (!this.editor || this.disabled() || this.readonly()) return;
     const chain = this.editor.chain().focus();
     switch (action) {
       case "bold":
@@ -427,12 +437,14 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   protected openLinkBar(): void {
-    if (!this.editor || this.disabled()) return;
+    if (!this.editor || this.disabled() || this.readonly()) return;
     const currentHref = (this.editor.getAttributes("link")["href"] as string | undefined) ?? "";
     this.linkAddress.set(currentHref);
     this.linkRefused.set(false);
     this.linkOpen.set(true);
-    queueMicrotask(() => this.linkInput()?.nativeElement.focus());
+    queueMicrotask(() => {
+      if (this.editor) this.linkInput()?.nativeElement.focus();
+    });
   }
 
   protected closeLinkBar(): void {
@@ -457,7 +469,7 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   protected applyLink(): void {
-    if (!this.editor) return;
+    if (!this.editor || this.disabled() || this.readonly()) return;
     const href = this.linkAddress().trim();
     if (href === "") {
       this.editor.chain().focus().extendMarkRange("link").unsetLink().run();
@@ -482,7 +494,7 @@ export class FastRichTextEditorComponent implements AfterViewInit, OnDestroy {
   }
 
   protected removeLink(): void {
-    if (!this.editor) return;
+    if (!this.editor || this.disabled() || this.readonly()) return;
     this.editor.chain().focus().extendMarkRange("link").unsetLink().run();
     this.linkOpen.set(false);
     this.linkRefused.set(false);

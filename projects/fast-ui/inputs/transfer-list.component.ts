@@ -3,16 +3,20 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
+  inject,
   input,
   model,
   output,
   signal,
+  viewChild,
 } from "@angular/core";
 import {
   cn,
   FastButtonComponent,
   FastCheckboxBoxComponent,
   FastIconComponent,
+  FastIdService,
   ɵIconChevronRight as ChevronRight,
   ɵIconChevronsRight as ChevronsRight,
   type SignalFormDisabledReason,
@@ -36,8 +40,6 @@ export interface TransferListLabels {
   count?: ((ticked: number, total: number) => string) | undefined;
 }
 
-let transferListUid = 0;
-
 /**
  * Dual-list shuttle component transferring items between available and chosen lists,
  * preserving chosen insertion order, semantic `<fieldset>`/`<ul>` structure,
@@ -49,165 +51,190 @@ let transferListUid = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      role="group"
-      [attr.aria-label]="ariaLabel() ?? null"
-      [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-      [attr.aria-describedby]="ariaDescribedBy() ?? null"
-      [attr.class]="
-        cn('grid grid-cols-1 items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]', className())
-      "
-    >
-      <fieldset class="m-0 flex min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-surface p-0">
-        <legend class="sr-only">{{ labels().available }}</legend>
-        <div aria-hidden="true" class="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
-          <span class="text-body-sm font-semibold text-fg">{{ labels().available }}</span>
-          <span class="text-caption text-fg-secondary">{{
-            countText(tickedAvailable().length, availableItems().length)
-          }}</span>
-        </div>
-        @if (searchable()) {
-          <div class="border-b border-line-subtle p-2">
-            <input
-              type="search"
-              [attr.aria-label]="labels().available + ' ' + (labels().searchPlaceholder ?? 'Filter')"
-              [attr.placeholder]="labels().searchPlaceholder ?? 'Filter...'"
-              [value]="leftQuery()"
-              (input)="onLeftQueryInput($event)"
-              class="w-full rounded-sm border border-line bg-surface px-2.5 py-1 text-caption text-fg outline-none focus:border-primary-active"
-            />
+    @if (!hidden()) {
+      <div
+        #rootEl
+        role="group"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+        [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
+        [attr.data-invalid]="invalid() ? '' : null"
+        [attr.data-disabled]="disabled() ? '' : null"
+        [attr.data-readonly]="readonly() ? '' : null"
+        (focusout)="onFocusOut($event)"
+        [attr.class]="
+          cn('grid grid-cols-1 items-stretch gap-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]', className())
+        "
+      >
+        <fieldset
+          [attr.class]="
+            cn(
+              'm-0 flex min-w-0 flex-1 flex-col overflow-hidden rounded-md border bg-surface p-0',
+              invalid() ? 'border-error-solid' : 'border-line'
+            )
+          "
+        >
+          <legend class="sr-only">{{ labels().available }}</legend>
+          <div aria-hidden="true" class="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
+            <span class="text-body-sm font-semibold text-fg">{{ labels().available }}</span>
+            <span class="text-caption text-fg-secondary">{{
+              countText(tickedAvailable().length, availableItems().length)
+            }}</span>
           </div>
-        }
-        <ul class="m-0 flex list-none flex-col overflow-y-auto p-0" [style.height.px]="listHeight()">
-          @for (item of availableItems(); track item.id; let i = $index) {
-            <li>
-              <label
-                [attr.class]="
-                  cn(
-                    'flex cursor-pointer items-center gap-2.5 px-3 py-2 text-body-sm text-fg hover:bg-subtle',
-                    (item.disabled || disabled()) && 'cursor-not-allowed opacity-48'
-                  )
-                "
-              >
-                <button
-                  type="button"
-                  role="checkbox"
-                  [disabled]="disabled() || (item.disabled ?? false)"
-                  [attr.aria-checked]="isTicked(item.id)"
-                  [attr.aria-labelledby]="rowLabelId('avail', i)"
-                  (click)="toggleTick(item.id)"
-                  class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed"
-                >
-                  <fast-checkbox-box
-                    [checked]="isTicked(item.id)"
-                    [disabled]="disabled() || (item.disabled ?? false)"
-                  />
-                </button>
-                <span [attr.id]="rowLabelId('avail', i)" class="truncate">{{ item.label }}</span>
-              </label>
-            </li>
+          @if (searchable()) {
+            <div class="border-b border-line-subtle p-2">
+              <input
+                type="search"
+                [attr.aria-label]="labels().available + ' ' + (labels().searchPlaceholder ?? 'Filter')"
+                [attr.placeholder]="labels().searchPlaceholder ?? 'Filter...'"
+                [value]="leftQuery()"
+                (input)="onLeftQueryInput($event)"
+                class="w-full rounded-sm border border-line bg-surface px-2.5 py-1 text-caption text-fg outline-none focus:border-primary-active"
+              />
+            </div>
           }
-        </ul>
-      </fieldset>
+          <ul class="m-0 flex list-none flex-col overflow-y-auto p-0" [style.height.px]="listHeight()">
+            @for (item of availableItems(); track item.id; let i = $index) {
+              <li>
+                <label
+                  [attr.class]="
+                    cn(
+                      'flex cursor-pointer items-center gap-2.5 px-3 py-2 text-body-sm text-fg hover:bg-subtle',
+                      (item.disabled || disabled()) && 'cursor-not-allowed opacity-48'
+                    )
+                  "
+                >
+                  <button
+                    type="button"
+                    role="checkbox"
+                    [disabled]="disabled() || readonly() || (item.disabled ?? false)"
+                    [attr.aria-checked]="isTicked(item.id)"
+                    [attr.aria-labelledby]="rowLabelId('avail', i)"
+                    (click)="toggleTick(item.id)"
+                    class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed"
+                  >
+                    <fast-checkbox-box
+                      [checked]="isTicked(item.id)"
+                      [disabled]="disabled() || readonly() || (item.disabled ?? false)"
+                    />
+                  </button>
+                  <span [attr.id]="rowLabelId('avail', i)" class="truncate">{{ item.label }}</span>
+                </label>
+              </li>
+            }
+          </ul>
+        </fieldset>
 
-      <div class="flex shrink-0 flex-row items-center justify-center gap-1.5 md:flex-col">
-        <fast-button
-          variant="secondary"
-          size="small"
-          [aria-label]="labels().moveAllRight ?? 'Move all to right'"
-          [disabled]="disabled() || movableAvailable().length === 0"
-          (clicked)="moveAllRight()"
+        <div class="flex shrink-0 flex-row items-center justify-center gap-1.5 md:flex-col">
+          <fast-button
+            variant="secondary"
+            size="small"
+            [aria-label]="labels().moveAllRight ?? 'Move all to right'"
+            [disabled]="disabled() || readonly() || movableAvailable().length === 0"
+            (clicked)="moveAllRight()"
+          >
+            <fast-icon [icon]="chevronsRight" className="size-4 rtl:rotate-180" />
+          </fast-button>
+          <fast-button
+            variant="secondary"
+            size="small"
+            [aria-label]="labels().moveRight ?? 'Move selected to right'"
+            [disabled]="disabled() || readonly() || tickedAvailable().length === 0"
+            (clicked)="moveSelectedRight()"
+          >
+            <fast-icon [icon]="chevronRight" className="size-4 rtl:rotate-180" />
+          </fast-button>
+          <fast-button
+            variant="secondary"
+            size="small"
+            [aria-label]="labels().moveLeft ?? 'Move selected to left'"
+            [disabled]="disabled() || readonly() || tickedChosen().length === 0"
+            (clicked)="moveSelectedLeft()"
+          >
+            <fast-icon [icon]="chevronRight" className="size-4 rotate-180 rtl:rotate-0" />
+          </fast-button>
+          <fast-button
+            variant="secondary"
+            size="small"
+            [aria-label]="labels().moveAllLeft ?? 'Move all to left'"
+            [disabled]="disabled() || readonly() || movableChosen().length === 0"
+            (clicked)="moveAllLeft()"
+          >
+            <fast-icon [icon]="chevronsRight" className="size-4 rotate-180 rtl:rotate-0" />
+          </fast-button>
+        </div>
+
+        <fieldset
+          [attr.class]="
+            cn(
+              'm-0 flex min-w-0 flex-1 flex-col overflow-hidden rounded-md border bg-surface p-0',
+              invalid() ? 'border-error-solid' : 'border-line'
+            )
+          "
         >
-          <fast-icon [icon]="chevronsRight" className="size-4 rtl:rotate-180" />
-        </fast-button>
-        <fast-button
-          variant="secondary"
-          size="small"
-          [aria-label]="labels().moveRight ?? 'Move selected to right'"
-          [disabled]="disabled() || tickedAvailable().length === 0"
-          (clicked)="moveSelectedRight()"
-        >
-          <fast-icon [icon]="chevronRight" className="size-4 rtl:rotate-180" />
-        </fast-button>
-        <fast-button
-          variant="secondary"
-          size="small"
-          [aria-label]="labels().moveLeft ?? 'Move selected to left'"
-          [disabled]="disabled() || tickedChosen().length === 0"
-          (clicked)="moveSelectedLeft()"
-        >
-          <fast-icon [icon]="chevronRight" className="size-4 rotate-180 rtl:rotate-0" />
-        </fast-button>
-        <fast-button
-          variant="secondary"
-          size="small"
-          [aria-label]="labels().moveAllLeft ?? 'Move all to left'"
-          [disabled]="disabled() || movableChosen().length === 0"
-          (clicked)="moveAllLeft()"
-        >
-          <fast-icon [icon]="chevronsRight" className="size-4 rotate-180 rtl:rotate-0" />
-        </fast-button>
+          <legend class="sr-only">{{ chosenHeading() }}</legend>
+          <div aria-hidden="true" class="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
+            <span class="text-body-sm font-semibold text-fg">{{ chosenHeading() }}</span>
+            <span class="text-caption text-fg-secondary">{{
+              countText(tickedChosen().length, chosenItems().length)
+            }}</span>
+          </div>
+          @if (searchable()) {
+            <div class="border-b border-line-subtle p-2">
+              <input
+                type="search"
+                [attr.aria-label]="chosenHeading() + ' ' + (labels().searchPlaceholder ?? 'Filter')"
+                [attr.placeholder]="labels().searchPlaceholder ?? 'Filter...'"
+                [value]="rightQuery()"
+                (input)="onRightQueryInput($event)"
+                class="w-full rounded-sm border border-line bg-surface px-2.5 py-1 text-caption text-fg outline-none focus:border-primary-active"
+              />
+            </div>
+          }
+          <ul class="m-0 flex list-none flex-col overflow-y-auto p-0" [style.height.px]="listHeight()">
+            @for (item of chosenItems(); track item.id; let i = $index) {
+              <li>
+                <label
+                  [attr.class]="
+                    cn(
+                      'flex cursor-pointer items-center gap-2.5 px-3 py-2 text-body-sm text-fg hover:bg-subtle',
+                      (item.disabled || disabled()) && 'cursor-not-allowed opacity-48'
+                    )
+                  "
+                >
+                  <button
+                    type="button"
+                    role="checkbox"
+                    [disabled]="disabled() || readonly() || (item.disabled ?? false)"
+                    [attr.aria-checked]="isTicked(item.id)"
+                    [attr.aria-labelledby]="rowLabelId('chosen', i)"
+                    (click)="toggleTick(item.id)"
+                    class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed"
+                  >
+                    <fast-checkbox-box
+                      [checked]="isTicked(item.id)"
+                      [disabled]="disabled() || readonly() || (item.disabled ?? false)"
+                    />
+                  </button>
+                  <span [attr.id]="rowLabelId('chosen', i)" class="truncate">{{ item.label }}</span>
+                </label>
+              </li>
+            }
+          </ul>
+        </fieldset>
       </div>
-
-      <fieldset class="m-0 flex min-w-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-surface p-0">
-        <legend class="sr-only">{{ chosenHeading() }}</legend>
-        <div aria-hidden="true" class="flex items-baseline justify-between gap-2 border-b border-line px-3 py-2">
-          <span class="text-body-sm font-semibold text-fg">{{ chosenHeading() }}</span>
-          <span class="text-caption text-fg-secondary">{{
-            countText(tickedChosen().length, chosenItems().length)
-          }}</span>
-        </div>
-        @if (searchable()) {
-          <div class="border-b border-line-subtle p-2">
-            <input
-              type="search"
-              [attr.aria-label]="chosenHeading() + ' ' + (labels().searchPlaceholder ?? 'Filter')"
-              [attr.placeholder]="labels().searchPlaceholder ?? 'Filter...'"
-              [value]="rightQuery()"
-              (input)="onRightQueryInput($event)"
-              class="w-full rounded-sm border border-line bg-surface px-2.5 py-1 text-caption text-fg outline-none focus:border-primary-active"
-            />
-          </div>
-        }
-        <ul class="m-0 flex list-none flex-col overflow-y-auto p-0" [style.height.px]="listHeight()">
-          @for (item of chosenItems(); track item.id; let i = $index) {
-            <li>
-              <label
-                [attr.class]="
-                  cn(
-                    'flex cursor-pointer items-center gap-2.5 px-3 py-2 text-body-sm text-fg hover:bg-subtle',
-                    (item.disabled || disabled()) && 'cursor-not-allowed opacity-48'
-                  )
-                "
-              >
-                <button
-                  type="button"
-                  role="checkbox"
-                  [disabled]="disabled() || (item.disabled ?? false)"
-                  [attr.aria-checked]="isTicked(item.id)"
-                  [attr.aria-labelledby]="rowLabelId('chosen', i)"
-                  (click)="toggleTick(item.id)"
-                  class="inline-flex cursor-pointer items-center justify-center rounded-sm border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed"
-                >
-                  <fast-checkbox-box
-                    [checked]="isTicked(item.id)"
-                    [disabled]="disabled() || (item.disabled ?? false)"
-                  />
-                </button>
-                <span [attr.id]="rowLabelId('chosen', i)" class="truncate">{{ item.label }}</span>
-              </label>
-            </li>
-          }
-        </ul>
-      </fieldset>
-    </div>
+    }
   `,
 })
 export class FastTransferListComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly chevronRight = ChevronRight;
   protected readonly chevronsRight = ChevronsRight;
-  private readonly uid = ++transferListUid;
+  private readonly uid = this.ids.next("fast-tl");
+  private readonly rootEl = viewChild<ElementRef<HTMLDivElement>>("rootEl");
 
   private readonly ticked = signal<readonly string[]>([]);
   protected readonly leftQuery = signal("");
@@ -290,7 +317,7 @@ export class FastTransferListComponent {
   }
 
   protected rowLabelId(side: "avail" | "chosen", index: number): string {
-    return `fast-tl-${this.uid}-${side}-${index}`;
+    return `${this.uid}-${side}-${index}`;
   }
 
   protected countText(tickedCount: number, total: number): string {
@@ -303,11 +330,12 @@ export class FastTransferListComponent {
   }
 
   protected toggleTick(id: string): void {
+    if (this.disabled() || this.readonly()) return;
     this.ticked.update((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   }
 
   private addMoving(moving: readonly TransferListItem[]): void {
-    if (moving.length === 0) return;
+    if (this.disabled() || this.readonly() || moving.length === 0) return;
     const movingIds = moving.map((i) => i.id);
     const movingSet = new Set(movingIds);
     this.value.set([...this.value(), ...movingIds.filter((id) => !this.value().includes(id))]);
@@ -315,7 +343,7 @@ export class FastTransferListComponent {
   }
 
   private removeMoving(moving: readonly TransferListItem[]): void {
-    if (moving.length === 0) return;
+    if (this.disabled() || this.readonly() || moving.length === 0) return;
     const movingSet = new Set(moving.map((i) => i.id));
     this.value.set(this.value().filter((id) => !movingSet.has(id)));
     this.ticked.update((cur) => cur.filter((id) => !movingSet.has(id)));
@@ -335,5 +363,12 @@ export class FastTransferListComponent {
 
   protected moveAllLeft(): void {
     this.removeMoving(this.movableChosen());
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    if (!this.rootEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 }

@@ -85,7 +85,7 @@ import {
   type TimeSegmentKey,
   type TimeSegments,
 } from "./helpers/time-segments";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
+import { FastIconComponent, FastIdService } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
@@ -248,8 +248,6 @@ const readMonth = (text: string | undefined): string => {
   return match ? `${match[1]}-${match[2]}` : "";
 };
 
-let nextPickerUid = 0;
-
 /** Internal time sliders shared by `FastDateTimePickerComponent` and `FastTimeInputComponent`. */
 @Component({
   selector: "fast-time-sliders",
@@ -362,7 +360,7 @@ class FastTimeSlidersComponent {
           <fast-button
             variant="subtle"
             size="small"
-            className="text-fg"
+            className="text-fg [&_svg]:rtl:rotate-180"
             [aria-label]="view() === 'days' ? labels().previousMonth : labels().previousYear"
             [icon]="chevronLeft"
             (clicked)="stepMonth(view() === 'days' ? -1 : -12)"
@@ -382,7 +380,7 @@ class FastTimeSlidersComponent {
           <fast-button
             variant="subtle"
             size="small"
-            className="text-fg"
+            className="text-fg [&_svg]:rtl:rotate-180"
             [aria-label]="view() === 'days' ? labels().nextMonth : labels().nextYear"
             [icon]="chevronRight"
             (clicked)="stepMonth(view() === 'days' ? 1 : 12)"
@@ -660,92 +658,96 @@ export interface DateRangePreset {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div class="contents">
-      <button
-        #triggerBtn
-        cdkOverlayOrigin
-        #origin="cdkOverlayOrigin"
-        type="button"
-        [attr.id]="id() ?? null"
-        [disabled]="disabled()"
-        [attr.aria-label]="ariaLabelledBy() ? null : computedAriaLabel()"
-        [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
-        [attr.aria-describedby]="ariaDescribedBy() ?? null"
-        [attr.aria-invalid]="invalid() ? 'true' : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        [attr.aria-expanded]="isOpen()"
-        [attr.aria-haspopup]="'dialog'"
-        [attr.data-popup-open]="isOpen() ? '' : null"
-        [attr.data-invalid]="invalid() ? '' : null"
-        [attr.data-disabled]="disabled() ? '' : null"
-        (click)="toggle()"
-        (blur)="onTriggerBlur()"
-        [attr.class]="
-          cn(
-            fieldControl({ size: size() }),
-            'cursor-pointer justify-between data-popup-open:border-primary-active',
-            className()
-          )
-        "
-      >
-        <span
-          [attr.id]="valueId"
-          [attr.class]="cn('min-w-0 flex-1 truncate text-start', !displayText() && 'text-fg-tertiary')"
+    @if (!hidden()) {
+      <div class="contents">
+        <button
+          #triggerBtn
+          cdkOverlayOrigin
+          #origin="cdkOverlayOrigin"
+          type="button"
+          [attr.id]="id() ?? null"
+          [disabled]="disabled()"
+          [attr.aria-label]="ariaLabelledBy() ? null : computedAriaLabel()"
+          [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
+          [attr.aria-describedby]="ariaDescribedBy() ?? null"
+          [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-expanded]="isOpen()"
+          [attr.aria-haspopup]="'dialog'"
+          [attr.data-popup-open]="isOpen() ? '' : null"
+          [attr.data-invalid]="invalid() ? '' : null"
+          [attr.data-disabled]="disabled() ? '' : null"
+          (click)="toggle()"
+          (blur)="onTriggerBlur()"
+          [attr.class]="
+            cn(
+              fieldControl({ size: size() }),
+              'cursor-pointer justify-between data-popup-open:border-primary-active',
+              className()
+            )
+          "
         >
-          @if (!displayText()) {
-            {{ shownText() }}
-          } @else {
-            <bdi dir="ltr">{{ displayText() }}</bdi>
-          }
-        </span>
-        <span class="flex shrink-0 text-fg-tertiary [&_svg]:size-4" aria-hidden="true">
-          <fast-icon [icon]="icon() ?? calendarIcon" className="size-4" />
-        </span>
-      </button>
+          <span
+            [attr.id]="valueId"
+            [attr.class]="cn('min-w-0 flex-1 truncate text-start', !displayText() && 'text-fg-tertiary')"
+          >
+            @if (!displayText()) {
+              {{ shownText() }}
+            } @else {
+              <bdi dir="ltr">{{ displayText() }}</bdi>
+            }
+          </span>
+          <span class="flex shrink-0 text-fg-tertiary [&_svg]:size-4" aria-hidden="true">
+            <fast-icon [icon]="icon() ?? calendarIcon" className="size-4" />
+          </span>
+        </button>
 
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="isOpen()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-        (overlayKeydown)="onOverlayKeydown($event)"
-      >
-        <div
-          #popupEl
-          role="dialog"
-          [attr.aria-label]="labels().chooseRange"
-          [attr.class]="cn(popup.popup, 'flex flex-col overflow-x-hidden p-0 sm:flex-row')"
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="open.set(false)"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
         >
-          @if (presets().length > 0) {
-            <div
-              class="flex shrink-0 flex-wrap gap-1 border-b border-line p-2 sm:w-40 sm:flex-col sm:border-e sm:border-b-0"
-            >
-              @for (preset of presets(); track preset.label) {
-                <button
-                  type="button"
-                  (click)="applyPreset(preset)"
-                  [attr.class]="cn(popup.item, 'w-auto text-start text-caption sm:w-full')"
-                >
-                  {{ preset.label }}
-                </button>
-              }
-            </div>
-          }
-          <fast-calendar
-            mode="range"
-            [value]="value()"
-            [min]="min()"
-            [max]="max()"
-            [labels]="labels()"
-            [locale]="locale()"
-            (valueChange)="onRangeChange($event)"
-          />
-        </div>
-      </ng-template>
-    </div>
+          <div
+            #popupEl
+            role="dialog"
+            [attr.aria-label]="labels().chooseRange"
+            [attr.class]="cn(popup.popup, 'flex flex-col overflow-x-hidden p-0 sm:flex-row')"
+          >
+            @if (presets().length > 0) {
+              <div
+                class="flex shrink-0 flex-wrap gap-1 border-b border-line p-2 sm:w-40 sm:flex-col sm:border-e sm:border-b-0"
+              >
+                @for (preset of presets(); track preset.label) {
+                  <button
+                    type="button"
+                    (click)="applyPreset(preset)"
+                    [attr.class]="cn(popup.item, 'w-auto text-start text-caption sm:w-full')"
+                  >
+                    {{ preset.label }}
+                  </button>
+                }
+              </div>
+            }
+            <fast-calendar
+              mode="range"
+              [value]="value()"
+              [min]="min()"
+              [max]="max()"
+              [labels]="labels()"
+              [locale]="locale()"
+              (valueChange)="onRangeChange($event)"
+            />
+          </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastDateRangePickerComponent {
@@ -755,7 +757,7 @@ export class FastDateRangePickerComponent {
   protected readonly fieldControl = fieldControl;
   protected readonly calendarIcon = CalendarDays;
   protected readonly positions = DROPDOWN_POSITIONS;
-  protected readonly valueId = `fast-drp-val-${++nextPickerUid}`;
+  protected readonly valueId = inject(FastIdService).next("fast-drp-val");
 
   private readonly triggerBtn = viewChild<ElementRef<HTMLButtonElement>>("triggerBtn");
   private readonly popupEl = viewChild<ElementRef<HTMLDivElement>>("popupEl");
@@ -875,125 +877,131 @@ export class FastDateRangePickerComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div class="contents">
-      <button
-        #triggerBtn
-        cdkOverlayOrigin
-        #origin="cdkOverlayOrigin"
-        type="button"
-        [attr.id]="id() ?? null"
-        [disabled]="disabled()"
-        [attr.aria-label]="ariaLabelledBy() ? null : computedAriaLabel()"
-        [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
-        [attr.aria-describedby]="ariaDescribedBy() ?? null"
-        [attr.aria-expanded]="isOpen()"
-        [attr.aria-haspopup]="'dialog'"
-        [attr.data-popup-open]="isOpen() ? '' : null"
-        [attr.data-invalid]="invalid() ? '' : null"
-        [attr.data-disabled]="disabled() ? '' : null"
-        (click)="toggle()"
-        (blur)="onTriggerBlur()"
-        [attr.class]="
-          cn(
-            fieldControl({ size: size() }),
-            'cursor-pointer justify-between data-popup-open:border-primary-active',
-            className()
-          )
-        "
-      >
-        <span
-          [attr.id]="valueId"
-          [attr.class]="cn('min-w-0 flex-1 truncate text-start', !formattedText() && 'text-fg-tertiary')"
+    @if (!hidden()) {
+      <div class="contents">
+        <button
+          #triggerBtn
+          cdkOverlayOrigin
+          #origin="cdkOverlayOrigin"
+          type="button"
+          [attr.id]="id() ?? null"
+          [disabled]="disabled()"
+          [attr.aria-label]="ariaLabelledBy() ? null : computedAriaLabel()"
+          [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
+          [attr.aria-describedby]="ariaDescribedBy() ?? null"
+          [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-expanded]="isOpen()"
+          [attr.aria-haspopup]="'dialog'"
+          [attr.data-popup-open]="isOpen() ? '' : null"
+          [attr.data-invalid]="invalid() ? '' : null"
+          [attr.data-disabled]="disabled() ? '' : null"
+          (click)="toggle()"
+          (blur)="onTriggerBlur()"
+          [attr.class]="
+            cn(
+              fieldControl({ size: size() }),
+              'cursor-pointer justify-between data-popup-open:border-primary-active',
+              className()
+            )
+          "
         >
-          @if (!formattedText()) {
-            {{ shownText() }}
-          } @else {
-            <bdi dir="ltr">{{ formattedText() }}</bdi>
-          }
-        </span>
-        <span class="flex shrink-0 text-fg-tertiary [&_svg]:size-4" aria-hidden="true">
-          <fast-icon [icon]="icon() ?? (mode() === 'time' ? clockIcon : calendarIcon)" className="size-4" />
-        </span>
-      </button>
+          <span
+            [attr.id]="valueId"
+            [attr.class]="cn('min-w-0 flex-1 truncate text-start', !formattedText() && 'text-fg-tertiary')"
+          >
+            @if (!formattedText()) {
+              {{ shownText() }}
+            } @else {
+              <bdi dir="ltr">{{ formattedText() }}</bdi>
+            }
+          </span>
+          <span class="flex shrink-0 text-fg-tertiary [&_svg]:size-4" aria-hidden="true">
+            <fast-icon [icon]="icon() ?? (mode() === 'time' ? clockIcon : calendarIcon)" className="size-4" />
+          </span>
+        </button>
 
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="isOpen()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-        (overlayKeydown)="onOverlayKeydown($event)"
-      >
-        <div
-          #popupEl
-          role="dialog"
-          [attr.aria-label]="panelLabel()"
-          [attr.class]="cn(popup.popup, 'overflow-x-hidden p-0')"
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="open.set(false)"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
         >
-          <div class="w-64 text-body-sm text-fg">
-            @if (mode() !== "time") {
-              <fast-calendar
-                mode="single"
-                [compact]="true"
-                [value]="parts()?.day ?? ''"
-                [min]="bounds().min?.day ?? undefined"
-                [max]="bounds().max?.day ?? undefined"
-                [labels]="labels()"
-                [locale]="locale()"
-                (valueChange)="onDayPick($event)"
-              />
-            }
-            @if (mode() !== "date") {
-              <fast-time-sliders
-                [time]="parts()?.time ?? fallbackTime()"
-                [withSeconds]="withSeconds()"
-                [labels]="labels()"
-                [disabled]="mode() === 'datetime' && parts() === null"
-                [focusFirst]="mode() === 'time'"
-                (timeChange)="onTimeSlide($event)"
-              />
-            }
-            <div class="flex items-center justify-between gap-2 px-3 pt-2 pb-3">
-              <span class="flex items-center gap-2">
-                @if (showNow()) {
-                  <fast-button
-                    variant="primary"
-                    size="small"
-                    className="shadow-none"
-                    [disabled]="!isNowAllowed()"
-                    (clicked)="pickNow()"
-                  >
-                    {{ mode() === "date" ? labels().today : labels().now }}
-                  </fast-button>
-                }
-                @if (clearable()) {
-                  <fast-button
-                    variant="primary"
-                    size="small"
-                    className="shadow-none"
-                    [disabled]="parts() === null"
-                    (clicked)="value.set('')"
-                  >
-                    {{ labels().clear }}
-                  </fast-button>
-                }
-              </span>
-              <fast-button
-                variant="primary"
-                size="small"
-                className="shadow-none"
-                [disabled]="parts() === null && mode() !== 'time'"
-                (clicked)="finish()"
-              >
-                {{ labels().done }}
-              </fast-button>
+          <div
+            #popupEl
+            role="dialog"
+            [attr.aria-label]="panelLabel()"
+            [attr.class]="cn(popup.popup, 'overflow-x-hidden p-0')"
+          >
+            <div class="w-64 text-body-sm text-fg">
+              @if (mode() !== "time") {
+                <fast-calendar
+                  mode="single"
+                  [compact]="true"
+                  [value]="parts()?.day ?? ''"
+                  [min]="bounds().min?.day ?? undefined"
+                  [max]="bounds().max?.day ?? undefined"
+                  [labels]="labels()"
+                  [locale]="locale()"
+                  (valueChange)="onDayPick($event)"
+                />
+              }
+              @if (mode() !== "date") {
+                <fast-time-sliders
+                  [time]="parts()?.time ?? fallbackTime()"
+                  [withSeconds]="withSeconds()"
+                  [labels]="labels()"
+                  [disabled]="mode() === 'datetime' && parts() === null"
+                  [focusFirst]="mode() === 'time'"
+                  (timeChange)="onTimeSlide($event)"
+                />
+              }
+              <div class="flex items-center justify-between gap-2 px-3 pt-2 pb-3">
+                <span class="flex items-center gap-2">
+                  @if (showNow()) {
+                    <fast-button
+                      variant="primary"
+                      size="small"
+                      className="shadow-none"
+                      [disabled]="!isNowAllowed()"
+                      (clicked)="pickNow()"
+                    >
+                      {{ mode() === "date" ? labels().today : labels().now }}
+                    </fast-button>
+                  }
+                  @if (clearable()) {
+                    <fast-button
+                      variant="primary"
+                      size="small"
+                      className="shadow-none"
+                      [disabled]="parts() === null"
+                      (clicked)="value.set('')"
+                    >
+                      {{ labels().clear }}
+                    </fast-button>
+                  }
+                </span>
+                <fast-button
+                  variant="primary"
+                  size="small"
+                  className="shadow-none"
+                  [disabled]="parts() === null && mode() !== 'time'"
+                  (clicked)="finish()"
+                >
+                  {{ labels().done }}
+                </fast-button>
+              </div>
             </div>
           </div>
-        </div>
-      </ng-template>
-    </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastDateTimePickerComponent {
@@ -1006,7 +1014,7 @@ export class FastDateTimePickerComponent {
   protected readonly calendarIcon = CalendarDays;
   protected readonly clockIcon = Clock;
   protected readonly positions = DROPDOWN_POSITIONS;
-  protected readonly valueId = `fast-dtp-val-${++nextPickerUid}`;
+  protected readonly valueId = inject(FastIdService).next("fast-dtp-val");
 
   private readonly triggerBtn = viewChild<ElementRef<HTMLButtonElement>>("triggerBtn");
   private readonly popupEl = viewChild<ElementRef<HTMLDivElement>>("popupEl");
@@ -1177,97 +1185,103 @@ export class FastDateTimePickerComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      #containerEl
-      cdkOverlayOrigin
-      #origin="cdkOverlayOrigin"
-      [attr.id]="id() ?? null"
-      role="group"
-      [attr.aria-label]="ariaLabel() ?? null"
-      [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-      [attr.aria-describedby]="ariaDescribedBy() ?? null"
-      [attr.data-invalid]="invalid() ? '' : null"
-      [attr.data-disabled]="disabled() ? '' : null"
-      [attr.class]="cn(fieldControl({ size: size() }), 'justify-between gap-1', className())"
-    >
-      <bdi dir="ltr" class="inline-flex min-w-0 flex-1 items-center gap-0.5 text-fg">
-        @for (seg of segmentEntries(); track seg.key; let i = $index; let last = $last) {
-          <span class="inline-flex items-center">
-            <span
-              role="spinbutton"
-              [attr.tabindex]="disabled() ? -1 : 0"
-              [attr.aria-label]="seg.label"
-              [attr.aria-valuemin]="seg.min"
-              [attr.aria-valuemax]="seg.max"
-              [attr.aria-valuenow]="seg.val"
-              [attr.aria-valuetext]="seg.val === null ? labels().empty : seg.text"
-              [attr.aria-disabled]="disabled() ? 'true' : null"
-              [attr.aria-invalid]="invalid() ? 'true' : null"
-              [attr.aria-required]="required() ? 'true' : null"
-              [attr.data-segment]="seg.key"
-              [attr.data-empty]="seg.val === null ? '' : null"
-              [attr.class]="cn(segmentCls, seg.key === 'year' ? 'min-w-11' : 'min-w-6.5')"
-              (focus)="onSegmentFocus(seg.key)"
-              (blur)="onSegmentBlur($event)"
-              (paste)="onPaste($event)"
-              (keydown)="onSegmentKeyDown(seg.key, i, $event)"
-            >
-              {{ seg.text }}
-            </span>
-            @if (!last) {
-              <span aria-hidden="true" class="px-0.5 text-fg-tertiary select-none">{{ separator() }}</span>
-            }
-          </span>
-        }
-      </bdi>
-
-      <span class="inline-flex shrink-0 items-center gap-0.5">
-        @if (clearable() && hasAnyPart() && !disabled()) {
-          <fast-button
-            variant="icon"
-            size="small"
-            [aria-label]="labels().clear"
-            [icon]="closeIcon"
-            (clicked)="clear()"
-          />
-        }
-        @if (showCalendar()) {
-          <fast-button
-            #calTrigger
-            variant="icon"
-            size="small"
-            className="-me-1"
-            [disabled]="disabled()"
-            [aria-label]="labels().openCalendar"
-            [icon]="calendarIcon"
-            (clicked)="toggleCalendar()"
-          />
-        }
-      </span>
-
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="isOpen()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-        (overlayKeydown)="onOverlayKeydown($event)"
+    @if (!hidden()) {
+      <div
+        #containerEl
+        cdkOverlayOrigin
+        #origin="cdkOverlayOrigin"
+        [attr.id]="id() ?? null"
+        role="group"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+        [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.data-invalid]="invalid() ? '' : null"
+        [attr.data-disabled]="disabled() ? '' : null"
+        [attr.class]="cn(fieldControl({ size: size() }), 'justify-between gap-1', className())"
       >
-        <div #popupEl role="dialog" [attr.aria-label]="labels().chooseDate" [attr.class]="cn(popup.popup, 'p-1')">
-          <fast-calendar
-            mode="single"
-            [value]="value()"
-            [min]="min()"
-            [max]="max()"
-            [locale]="locale()"
-            [labels]="labels().calendar ?? defaultCalendarLabels"
-            (valueChange)="onCalSelect($event)"
-          />
-        </div>
-      </ng-template>
-    </div>
+        <bdi dir="ltr" class="inline-flex min-w-0 flex-1 items-center gap-0.5 text-fg">
+          @for (seg of segmentEntries(); track seg.key; let i = $index; let last = $last) {
+            <span class="inline-flex items-center">
+              <span
+                role="spinbutton"
+                [attr.tabindex]="disabled() ? -1 : 0"
+                [attr.aria-label]="seg.label"
+                [attr.aria-valuemin]="seg.min"
+                [attr.aria-valuemax]="seg.max"
+                [attr.aria-valuenow]="seg.val"
+                [attr.aria-valuetext]="seg.val === null ? labels().empty : seg.text"
+                [attr.aria-disabled]="disabled() ? 'true' : null"
+                [attr.aria-invalid]="invalid() ? 'true' : null"
+                [attr.aria-required]="required() ? 'true' : null"
+                [attr.data-segment]="seg.key"
+                [attr.data-empty]="seg.val === null ? '' : null"
+                [attr.class]="cn(segmentCls, seg.key === 'year' ? 'min-w-11' : 'min-w-6.5')"
+                (focus)="onSegmentFocus(seg.key)"
+                (blur)="onSegmentBlur($event)"
+                (paste)="onPaste($event)"
+                (keydown)="onSegmentKeyDown(seg.key, i, $event)"
+              >
+                {{ seg.text }}
+              </span>
+              @if (!last) {
+                <span aria-hidden="true" class="px-0.5 text-fg-tertiary select-none">{{ separator() }}</span>
+              }
+            </span>
+          }
+        </bdi>
+
+        <span class="inline-flex shrink-0 items-center gap-0.5">
+          @if (clearable() && hasAnyPart() && !disabled() && !readonly()) {
+            <fast-button
+              variant="icon"
+              size="small"
+              [aria-label]="labels().clear"
+              [icon]="closeIcon"
+              (clicked)="clear()"
+            />
+          }
+          @if (showCalendar()) {
+            <fast-button
+              #calTrigger
+              variant="icon"
+              size="small"
+              className="-me-1"
+              [disabled]="disabled() || readonly()"
+              [attr.aria-expanded]="isOpen()"
+              aria-haspopup="dialog"
+              [aria-label]="labels().openCalendar"
+              [icon]="calendarIcon"
+              (clicked)="toggleCalendar()"
+            />
+          }
+        </span>
+
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="open.set(false)"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
+        >
+          <div #popupEl role="dialog" [attr.aria-label]="labels().chooseDate" [attr.class]="cn(popup.popup, 'p-1')">
+            <fast-calendar
+              mode="single"
+              [value]="value()"
+              [min]="min()"
+              [max]="max()"
+              [locale]="locale()"
+              [labels]="labels().calendar ?? defaultCalendarLabels"
+              (valueChange)="onCalSelect($event)"
+            />
+          </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastDateInputComponent {
@@ -1390,7 +1404,15 @@ export class FastDateInputComponent {
     const next = event.relatedTarget as Node | null;
     if (this.containerEl()?.nativeElement.contains(next) || this.isOpen()) return;
     this.buffer = { segment: null, text: "" };
+    const formatted = formatDateValue(this.draft());
+    if (formatted !== "" && !isDayAllowed(formatted, this.bounds())) {
+      const clamped = nearestAllowedDay(formatted, this.bounds());
+      this.draft.set(parseDateValue(clamped));
+      this.lastSynced = clamped;
+      this.value.set(clamped);
+    }
     this.blurred.emit();
+    this.touch.emit();
   }
 
   protected onSegmentKeyDown(segment: DateSegmentKey, index: number, event: KeyboardEvent): void {
@@ -1412,6 +1434,8 @@ export class FastDateInputComponent {
       }
       return;
     }
+
+    if (this.readonly()) return;
 
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
@@ -1465,7 +1489,10 @@ export class FastDateInputComponent {
   }
 
   protected onPaste(event: ClipboardEvent): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) {
+      event.preventDefault();
+      return;
+    }
     const text = event.clipboardData?.getData("text") ?? "";
     const parsed = parsePastedDate(text, this.order());
     if (!parsed) return;
@@ -1477,6 +1504,7 @@ export class FastDateInputComponent {
   }
 
   protected clear(): void {
+    if (this.disabled() || this.readonly()) return;
     this.draft.set({ day: null, month: null, year: null });
     this.lastSynced = "";
     this.value.set("");
@@ -1484,13 +1512,14 @@ export class FastDateInputComponent {
   }
 
   protected toggleCalendar(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const next = !this.open();
     this.open.set(next);
     if (next) {
       focusSoon(() => this.popupEl()?.nativeElement.querySelector<HTMLElement>("[data-focus-target]"));
     } else {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 
@@ -1498,6 +1527,7 @@ export class FastDateInputComponent {
     if (this.containerEl()?.nativeElement.contains(event.target as Node)) return;
     this.open.set(false);
     this.blurred.emit();
+    this.touch.emit();
   }
 
   protected onOverlayKeydown(event: KeyboardEvent): void {
@@ -1505,6 +1535,7 @@ export class FastDateInputComponent {
       event.preventDefault();
       this.open.set(false);
       this.blurred.emit();
+      this.touch.emit();
       this.focusSegment(0);
     }
   }
@@ -1529,101 +1560,112 @@ export class FastDateInputComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      #containerEl
-      cdkOverlayOrigin
-      #origin="cdkOverlayOrigin"
-      [attr.id]="id() ?? null"
-      role="group"
-      [attr.aria-label]="ariaLabel() ?? null"
-      [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-      [attr.aria-describedby]="ariaDescribedBy() ?? null"
-      [attr.data-invalid]="invalid() ? '' : null"
-      [attr.data-disabled]="disabled() ? '' : null"
-      [attr.class]="cn(fieldControl({ size: size() }), 'justify-between gap-1', className())"
-    >
-      <bdi dir="ltr" class="inline-flex min-w-0 flex-1 items-center gap-0.5 text-fg">
-        @for (seg of segmentEntries(); track seg.key; let i = $index) {
-          <span class="inline-flex items-center">
-            <span
-              role="spinbutton"
-              [attr.tabindex]="disabled() ? -1 : 0"
-              [attr.aria-label]="seg.label"
-              [attr.aria-valuemin]="seg.min"
-              [attr.aria-valuemax]="seg.max"
-              [attr.aria-valuenow]="seg.now"
-              [attr.aria-valuetext]="seg.valueText"
-              [attr.aria-disabled]="disabled() ? 'true' : null"
-              [attr.aria-invalid]="invalid() ? 'true' : null"
-              [attr.aria-required]="required() ? 'true' : null"
-              [attr.data-segment]="seg.key"
-              [attr.data-empty]="seg.empty ? '' : null"
-              [attr.class]="cn(segmentCls, seg.key === 'period' ? 'ms-1 min-w-8 uppercase' : 'min-w-6.5')"
-              (focus)="onSegmentFocus(seg.key)"
-              (blur)="onSegmentBlur($event)"
-              (paste)="onPaste($event)"
-              (keydown)="onSegmentKeyDown(seg.key, i, $event)"
-              (click)="seg.key === 'period' && togglePeriod()"
-            >
-              {{ seg.display }}
-            </span>
-            @if (seg.showColon) {
-              <span aria-hidden="true" class="px-0.5 text-fg-tertiary select-none">:</span>
-            }
-          </span>
-        }
-      </bdi>
-
-      <span class="inline-flex shrink-0 items-center gap-0.5">
-        @if (clearable() && hasAnyPart() && !disabled()) {
-          <fast-button
-            variant="icon"
-            size="small"
-            [aria-label]="labels().clear"
-            [icon]="closeIcon"
-            (clicked)="clear()"
-          />
-        }
-        @if (showSliders()) {
-          <fast-button
-            variant="icon"
-            size="small"
-            className="-me-1"
-            [disabled]="disabled()"
-            [aria-label]="labels().openSliders"
-            [icon]="clockIcon"
-            (clicked)="toggleSliders()"
-          />
-        }
-      </span>
-
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="isOpen()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-        (overlayKeydown)="onOverlayKeydown($event)"
+    @if (!hidden()) {
+      <div
+        #containerEl
+        cdkOverlayOrigin
+        #origin="cdkOverlayOrigin"
+        [attr.id]="id() ?? null"
+        role="group"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+        [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.data-invalid]="invalid() ? '' : null"
+        [attr.data-disabled]="disabled() ? '' : null"
+        [attr.class]="cn(fieldControl({ size: size() }), 'justify-between gap-1', className())"
       >
-        <div #popupEl role="dialog" [attr.aria-label]="labels().chooseTime" [attr.class]="cn(popup.popup, 'w-64 p-0')">
-          <fast-time-sliders
-            [time]="sliderTime()"
-            [withSeconds]="showSeconds()"
-            [labels]="labels().sliders ?? defaultSliderLabels"
-            [disabled]="disabled()"
-            [focusFirst]="true"
-            (timeChange)="onSliderChange($event)"
-          />
-          <div class="flex justify-end border-t border-line px-3 py-2">
-            <fast-button variant="primary" size="small" (clicked)="closeSliders(true)">
-              {{ labels().done }}
-            </fast-button>
+        <bdi dir="ltr" class="inline-flex min-w-0 flex-1 items-center gap-0.5 text-fg">
+          @for (seg of segmentEntries(); track seg.key; let i = $index) {
+            <span class="inline-flex items-center">
+              <span
+                role="spinbutton"
+                [attr.tabindex]="disabled() ? -1 : 0"
+                [attr.aria-label]="seg.label"
+                [attr.aria-valuemin]="seg.min"
+                [attr.aria-valuemax]="seg.max"
+                [attr.aria-valuenow]="seg.now"
+                [attr.aria-valuetext]="seg.valueText"
+                [attr.aria-disabled]="disabled() ? 'true' : null"
+                [attr.aria-invalid]="invalid() ? 'true' : null"
+                [attr.aria-required]="required() ? 'true' : null"
+                [attr.data-segment]="seg.key"
+                [attr.data-empty]="seg.empty ? '' : null"
+                [attr.class]="cn(segmentCls, seg.key === 'period' ? 'ms-1 min-w-8 uppercase' : 'min-w-6.5')"
+                (focus)="onSegmentFocus(seg.key)"
+                (blur)="onSegmentBlur($event)"
+                (paste)="onPaste($event)"
+                (keydown)="onSegmentKeyDown(seg.key, i, $event)"
+                (click)="seg.key === 'period' && togglePeriod()"
+              >
+                {{ seg.display }}
+              </span>
+              @if (seg.showColon) {
+                <span aria-hidden="true" class="px-0.5 text-fg-tertiary select-none">:</span>
+              }
+            </span>
+          }
+        </bdi>
+
+        <span class="inline-flex shrink-0 items-center gap-0.5">
+          @if (clearable() && hasAnyPart() && !disabled() && !readonly()) {
+            <fast-button
+              variant="icon"
+              size="small"
+              [aria-label]="labels().clear"
+              [icon]="closeIcon"
+              (clicked)="clear()"
+            />
+          }
+          @if (showSliders()) {
+            <fast-button
+              variant="icon"
+              size="small"
+              className="-me-1"
+              [disabled]="disabled() || readonly()"
+              [attr.aria-expanded]="isOpen()"
+              aria-haspopup="dialog"
+              [aria-label]="labels().openSliders"
+              [icon]="clockIcon"
+              (clicked)="toggleSliders()"
+            />
+          }
+        </span>
+
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="open.set(false)"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
+        >
+          <div
+            #popupEl
+            role="dialog"
+            [attr.aria-label]="labels().chooseTime"
+            [attr.class]="cn(popup.popup, 'w-64 p-0')"
+          >
+            <fast-time-sliders
+              [time]="sliderTime()"
+              [withSeconds]="showSeconds()"
+              [labels]="labels().sliders ?? defaultSliderLabels"
+              [disabled]="disabled()"
+              [focusFirst]="true"
+              (timeChange)="onSliderChange($event)"
+            />
+            <div class="flex justify-end border-t border-line px-3 py-2">
+              <fast-button variant="primary" size="small" (clicked)="closeSliders(true)">
+                {{ labels().done }}
+              </fast-button>
+            </div>
           </div>
-        </div>
-      </ng-template>
-    </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastTimeInputComponent {
@@ -1780,8 +1822,17 @@ export class FastTimeInputComponent {
     return this.showSeconds() ? clamped.time : clamped.time.slice(0, 5);
   }
 
-  private commitDraft(next: TimeSegments): void {
+  private commitDraft(next: TimeSegments, deferClamp = false): void {
     const raw = formatTimeValue(next, this.showSeconds());
+    if (deferClamp) {
+      this.draft.set(next);
+      const clamped = this.clampFormatted(raw);
+      if (clamped === raw && clamped !== this.lastSynced) {
+        this.lastSynced = clamped;
+        this.value.set(clamped);
+      }
+      return;
+    }
     const clamped = this.clampFormatted(raw);
     const resolved = clamped !== "" && clamped !== raw ? parseTimeValue(clamped) : next;
     this.draft.set(resolved);
@@ -1806,11 +1857,13 @@ export class FastTimeInputComponent {
     const next = event.relatedTarget as Node | null;
     if (this.containerEl()?.nativeElement.contains(next) || this.isOpen()) return;
     this.buffer = { segment: null, text: "" };
+    this.commitDraft(this.draft(), false);
     this.blurred.emit();
+    this.touch.emit();
   }
 
   protected togglePeriod(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     this.commitDraft(stepTimeSegment(this.draft(), "period", 1, this.hourCycle()));
   }
 
@@ -1834,6 +1887,8 @@ export class FastTimeInputComponent {
       }
       return;
     }
+
+    if (this.readonly()) return;
 
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
@@ -1888,7 +1943,7 @@ export class FastTimeInputComponent {
       const activeBuffer = this.buffer.segment === segment ? this.buffer.text : "";
       const result = typeTimeDigit(this.draft(), segment, Number(event.key), activeBuffer, cycle);
       this.buffer = { segment, text: result.nextBuffer };
-      this.commitDraft(result.parts);
+      this.commitDraft(result.parts, !result.advance && result.nextBuffer !== "");
       if (result.advance && index < segs.length - 1) {
         this.focusSegment(index + 1);
       }
@@ -1896,7 +1951,10 @@ export class FastTimeInputComponent {
   }
 
   protected onPaste(event: ClipboardEvent): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) {
+      event.preventDefault();
+      return;
+    }
     const text = event.clipboardData?.getData("text") ?? "";
     const parsed = parsePastedTime(text, this.showSeconds());
     if (!parsed) return;
@@ -1908,6 +1966,7 @@ export class FastTimeInputComponent {
   }
 
   protected clear(): void {
+    if (this.disabled() || this.readonly()) return;
     this.draft.set({ hour: null, minute: null, second: null, period: "am" });
     this.lastSynced = "";
     this.value.set("");
@@ -1915,13 +1974,14 @@ export class FastTimeInputComponent {
   }
 
   protected toggleSliders(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const next = !this.open();
     this.open.set(next);
     if (next) {
       focusSoon(() => this.popupEl()?.nativeElement.querySelector<HTMLElement>("[data-initial-focus]"));
     } else {
       this.blurred.emit();
+      this.touch.emit();
     }
   }
 
@@ -1929,6 +1989,7 @@ export class FastTimeInputComponent {
     if (!this.open()) return;
     this.open.set(false);
     this.blurred.emit();
+    this.touch.emit();
     if (restore) this.focusSegment(0);
   }
 
@@ -1970,53 +2031,66 @@ const MONTH_BTN_CLS = /* @__PURE__ */ cn(
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      role="group"
-      [attr.aria-label]="ariaLabel() ?? null"
-      [attr.class]="cn('w-64 rounded-lg border border-line bg-surface p-2 text-body-sm text-fg', className())"
-    >
-      <div class="mb-2 flex h-9 items-center justify-between px-1">
-        <fast-button
-          variant="subtle"
-          size="small"
-          className="text-fg"
-          [disabled]="disabled() || !canGoPrev()"
-          [aria-label]="labels().previousYear"
-          [icon]="chevronLeft"
-          (clicked)="stepYear(-1)"
-        />
-        <span class="text-body font-semibold text-fg tabular-nums">{{ formattedYear() }}</span>
-        <fast-button
-          variant="subtle"
-          size="small"
-          className="text-fg"
-          [disabled]="disabled() || !canGoNext()"
-          [aria-label]="labels().nextYear"
-          [icon]="chevronRight"
-          (clicked)="stepYear(1)"
-        />
+    @if (!hidden()) {
+      <div
+        #rootEl
+        role="group"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
+        [attr.data-invalid]="invalid() ? '' : null"
+        (focusout)="onFocusOut($event)"
+        [attr.class]="
+          cn(
+            'w-64 rounded-lg border bg-surface p-2 text-body-sm text-fg',
+            invalid() ? 'border-error-solid' : 'border-line',
+            className()
+          )
+        "
+      >
+        <div class="mb-2 flex h-9 items-center justify-between px-1">
+          <fast-button
+            variant="subtle"
+            size="small"
+            className="text-fg [&_svg]:rtl:rotate-180"
+            [disabled]="disabled() || !canGoPrev()"
+            [aria-label]="labels().previousYear"
+            [icon]="chevronLeft"
+            (clicked)="stepYear(-1)"
+          />
+          <span class="text-body font-semibold text-fg tabular-nums">{{ formattedYear() }}</span>
+          <fast-button
+            variant="subtle"
+            size="small"
+            className="text-fg [&_svg]:rtl:rotate-180"
+            [disabled]="disabled() || !canGoNext()"
+            [aria-label]="labels().nextYear"
+            [icon]="chevronRight"
+            (clicked)="stepYear(1)"
+          />
+        </div>
+        <div #gridEl class="grid grid-cols-3 gap-1.5">
+          @for (cell of cells(); track cell.key; let i = $index) {
+            <button
+              type="button"
+              [attr.data-month-index]="i"
+              [attr.tabindex]="cell.isTarget ? 0 : -1"
+              [attr.aria-pressed]="cell.isSelected"
+              [attr.aria-disabled]="disabled() || !cell.allowed ? 'true' : null"
+              [attr.data-selected]="cell.isSelected ? '' : null"
+              [attr.data-current]="cell.isCurrent ? '' : null"
+              [attr.data-focus-target]="cell.isTarget ? '' : null"
+              [attr.class]="btnCls"
+              (keydown)="onKeyDown(i, $event)"
+              (click)="pick(i, cell.key, cell.allowed)"
+            >
+              {{ cell.short }}
+              <span class="sr-only"> {{ formattedYear() }}</span>
+            </button>
+          }
+        </div>
       </div>
-      <div #gridEl class="grid grid-cols-3 gap-1.5">
-        @for (cell of cells(); track cell.key; let i = $index) {
-          <button
-            type="button"
-            [attr.data-month-index]="i"
-            [attr.tabindex]="cell.isTarget ? 0 : -1"
-            [attr.aria-pressed]="cell.isSelected"
-            [attr.aria-disabled]="disabled() || !cell.allowed ? 'true' : null"
-            [attr.data-selected]="cell.isSelected ? '' : null"
-            [attr.data-current]="cell.isCurrent ? '' : null"
-            [attr.data-focus-target]="cell.isTarget ? '' : null"
-            [attr.class]="btnCls"
-            (keydown)="onKeyDown(i, $event)"
-            (click)="pick(i, cell.key, cell.allowed)"
-          >
-            {{ cell.short }}
-            <span class="sr-only"> {{ formattedYear() }}</span>
-          </button>
-        }
-      </div>
-    </div>
+    }
   `,
 })
 export class FastMonthPickerComponent {
@@ -2027,6 +2101,7 @@ export class FastMonthPickerComponent {
   protected readonly btnCls = MONTH_BTN_CLS;
   protected readonly chevronLeft = ChevronLeft;
   protected readonly chevronRight = ChevronRight;
+  private readonly rootEl = viewChild<ElementRef<HTMLDivElement>>("rootEl");
   private readonly gridEl = viewChild<ElementRef<HTMLDivElement>>("gridEl");
 
   readonly value = model<string>("");
@@ -2034,8 +2109,7 @@ export class FastMonthPickerComponent {
   readonly max = input<string | undefined>(undefined);
   readonly defaultYear = input<number | undefined>(undefined);
   readonly localeInput = input<Locale | undefined>(undefined, { alias: "locale" });
-  private readonly themeForMonth = inject(FastUiThemeService);
-  protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.themeForMonth.locale() ?? enUS);
+  protected readonly locale = computed<Locale>(() => this.localeInput() ?? this.theme.locale() ?? enUS);
   readonly labels = input<MonthPickerLabels>(ENGLISH_MONTH_PICKER_LABELS);
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly readonly = input(false, { transform: booleanAttribute });
@@ -2129,8 +2203,15 @@ export class FastMonthPickerComponent {
 
   protected pick(index: number, key: string, allowed: boolean): void {
     this.movedIndex.set(index);
-    if (this.disabled() || !allowed) return;
+    if (this.disabled() || this.readonly() || !allowed) return;
     this.value.set(key);
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    if (!this.rootEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 
   protected onKeyDown(index: number, event: KeyboardEvent): void {
@@ -2185,55 +2266,68 @@ const YEAR_BTN_CLS = /* @__PURE__ */ cn(
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      role="group"
-      [attr.aria-label]="ariaLabel() ?? null"
-      [attr.class]="cn('w-64 rounded-lg border border-line bg-surface p-2 text-body-sm text-fg', className())"
-    >
-      <div class="mb-2 flex h-9 items-center justify-between px-1">
-        <fast-button
-          variant="subtle"
-          size="small"
-          className="text-fg"
-          [disabled]="disabled() || !canGoPrev()"
-          [aria-label]="labels().previousDecade"
-          [icon]="chevronLeft"
-          (clicked)="stepDecade(-10)"
-        />
-        <span dir="ltr" class="text-body font-semibold text-fg tabular-nums">
-          {{ decadeStart() }} – {{ decadeStart() + 9 }}
-        </span>
-        <fast-button
-          variant="subtle"
-          size="small"
-          className="text-fg"
-          [disabled]="disabled() || !canGoNext()"
-          [aria-label]="labels().nextDecade"
-          [icon]="chevronRight"
-          (clicked)="stepDecade(10)"
-        />
+    @if (!hidden()) {
+      <div
+        #rootEl
+        role="group"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
+        [attr.data-invalid]="invalid() ? '' : null"
+        (focusout)="onFocusOut($event)"
+        [attr.class]="
+          cn(
+            'w-64 rounded-lg border bg-surface p-2 text-body-sm text-fg',
+            invalid() ? 'border-error-solid' : 'border-line',
+            className()
+          )
+        "
+      >
+        <div class="mb-2 flex h-9 items-center justify-between px-1">
+          <fast-button
+            variant="subtle"
+            size="small"
+            className="text-fg [&_svg]:rtl:rotate-180"
+            [disabled]="disabled() || !canGoPrev()"
+            [aria-label]="labels().previousDecade"
+            [icon]="chevronLeft"
+            (clicked)="stepDecade(-10)"
+          />
+          <span dir="ltr" class="text-body font-semibold text-fg tabular-nums">
+            {{ decadeStart() }} – {{ decadeStart() + 9 }}
+          </span>
+          <fast-button
+            variant="subtle"
+            size="small"
+            className="text-fg [&_svg]:rtl:rotate-180"
+            [disabled]="disabled() || !canGoNext()"
+            [aria-label]="labels().nextDecade"
+            [icon]="chevronRight"
+            (clicked)="stepDecade(10)"
+          />
+        </div>
+        <div #gridEl class="grid grid-cols-3 gap-1.5">
+          @for (cell of cells(); track cell.year) {
+            <button
+              type="button"
+              [attr.data-year]="cell.year"
+              [attr.tabindex]="cell.isTarget ? 0 : -1"
+              [attr.aria-pressed]="cell.isSelected"
+              [attr.aria-disabled]="disabled() || !cell.allowed ? 'true' : null"
+              [attr.data-outside]="!cell.inDecade ? '' : null"
+              [attr.data-selected]="cell.isSelected ? '' : null"
+              [attr.data-current]="cell.isCurrent ? '' : null"
+              [attr.data-focus-target]="cell.isTarget ? '' : null"
+              [attr.class]="btnCls"
+              (keydown)="onKeyDown(cell.year, $event)"
+              (click)="pick(cell.year, cell.inDecade, cell.allowed)"
+            >
+              {{ cell.year }}
+            </button>
+          }
+        </div>
       </div>
-      <div #gridEl class="grid grid-cols-3 gap-1.5">
-        @for (cell of cells(); track cell.year) {
-          <button
-            type="button"
-            [attr.data-year]="cell.year"
-            [attr.tabindex]="cell.isTarget ? 0 : -1"
-            [attr.aria-pressed]="cell.isSelected"
-            [attr.aria-disabled]="disabled() || !cell.allowed ? 'true' : null"
-            [attr.data-outside]="!cell.inDecade ? '' : null"
-            [attr.data-selected]="cell.isSelected ? '' : null"
-            [attr.data-current]="cell.isCurrent ? '' : null"
-            [attr.data-focus-target]="cell.isTarget ? '' : null"
-            [attr.class]="btnCls"
-            (keydown)="onKeyDown(cell.year, $event)"
-            (click)="pick(cell.year, cell.inDecade, cell.allowed)"
-          >
-            {{ cell.year }}
-          </button>
-        }
-      </div>
-    </div>
+    }
   `,
 })
 export class FastYearPickerComponent {
@@ -2244,6 +2338,7 @@ export class FastYearPickerComponent {
   protected readonly btnCls = YEAR_BTN_CLS;
   protected readonly chevronLeft = ChevronLeft;
   protected readonly chevronRight = ChevronRight;
+  private readonly rootEl = viewChild<ElementRef<HTMLDivElement>>("rootEl");
   private readonly gridEl = viewChild<ElementRef<HTMLDivElement>>("gridEl");
 
   readonly value = model<number | null>(null);
@@ -2314,7 +2409,7 @@ export class FastYearPickerComponent {
 
     return decadeYears(start).map((cell) => ({
       ...cell,
-      allowed: isYearAllowed(cell.year, mn, mx),
+      allowed: cell.year >= 1 && isYearAllowed(cell.year, mn, mx),
       isSelected: val !== null && Number.isFinite(val) && Math.trunc(val) === cell.year,
       isCurrent: cur !== null && cell.year === cur,
       isTarget: cell.year === target,
@@ -2322,7 +2417,7 @@ export class FastYearPickerComponent {
   });
 
   protected stepDecade(delta: number): void {
-    const next = Math.max(0, Math.min(9990, this.decadeStart() + delta));
+    const next = Math.max(10, Math.min(9990, this.decadeStart() + delta));
     this.movedDecade.set(next);
     this.movedYear.set(next);
   }
@@ -2330,8 +2425,15 @@ export class FastYearPickerComponent {
   protected pick(year: number, inDecade: boolean, allowed: boolean): void {
     this.movedYear.set(year);
     if (!inDecade) this.movedDecade.set(decadeStartOf(year));
-    if (this.disabled() || !allowed) return;
+    if (this.disabled() || this.readonly() || !allowed) return;
     this.value.set(year);
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    if (!this.rootEl()?.nativeElement.contains(event.relatedTarget as Node | null)) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 
   protected onKeyDown(year: number, event: KeyboardEvent): void {

@@ -22,7 +22,7 @@ import {
   ɵIconX as X,
 } from "@primecoderin/fast-ui-angular/core";
 import { joinPhone, readInternationalPhone, splitPhone } from "./helpers/phone-value";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
+import { FastIconComponent, FastIdService } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import {
@@ -81,8 +81,6 @@ export interface PhoneFieldLabels {
   noMatches?: string | undefined;
 }
 
-let choiceUid = 0;
-
 /**
  * Accessible custom select dropdown portaled via CDK Overlay with start-edge checkmarks, click-outside & Escape
  * dismissal, disabled-skipping arrow navigation, Home/End, typeahead search, and full ARIA wiring.
@@ -114,7 +112,7 @@ let choiceUid = 0;
       [errorId]="resolvedError() ? errorId : undefined"
       [className]="className()"
     >
-      <div class="contents">
+      <div class="relative flex w-full items-center">
         <button
           #triggerBtn
           cdkOverlayOrigin
@@ -143,6 +141,7 @@ let choiceUid = 0;
             cn(
               controlClass(),
               'cursor-pointer justify-between data-popup-open:border-primary-active',
+              clearable() && value() && !disabled() && !readonly() && 'pe-12',
               globalSlots()?.trigger,
               slotClasses().trigger
             )
@@ -151,24 +150,21 @@ let choiceUid = 0;
           <span [attr.class]="cn('min-w-0 flex-1 truncate text-start', !selectedOption() && 'text-fg-tertiary')">
             {{ selectedOption()?.label ?? placeholder() ?? "" }}
           </span>
-          <span class="inline-flex shrink-0 items-center gap-1">
-            @if (clearable() && value() && !disabled()) {
-              <span
-                role="button"
-                tabindex="-1"
-                aria-label="Clear selection"
-                (click)="$event.stopPropagation(); value.set('')"
-                class="inline-flex size-4 items-center justify-center rounded-full text-fg-tertiary hover:bg-subtle hover:text-fg"
-              >
-                <fast-icon [icon]="closeIcon" className="size-3" />
-              </span>
-            }
-            <fast-icon
-              [icon]="chevronDown"
-              [className]="cn('size-4 shrink-0 text-fg-tertiary transition-transform', isOpen() && 'rotate-180')"
-            />
-          </span>
+          <fast-icon
+            [icon]="chevronDown"
+            [className]="cn('size-4 shrink-0 text-fg-tertiary transition-transform', isOpen() && 'rotate-180')"
+          />
         </button>
+        @if (clearable() && value() && !disabled() && !readonly()) {
+          <button
+            type="button"
+            aria-label="Clear selection"
+            (click)="clearValue()"
+            class="absolute inset-e-8 inline-flex size-5 cursor-pointer items-center justify-center rounded-full text-fg-tertiary hover:bg-subtle hover:text-fg focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+          >
+            <fast-icon [icon]="closeIcon" className="size-3" />
+          </button>
+        }
 
         <ng-template
           cdkConnectedOverlay
@@ -178,6 +174,8 @@ let choiceUid = 0;
           [cdkConnectedOverlayMinWidth]="panelMinWidth()"
           [cdkConnectedOverlayViewportMargin]="8"
           [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="onDetach()"
           (overlayOutsideClick)="onOutsideClick($event)"
           (overlayKeydown)="onOverlayKeydown($event)"
         >
@@ -230,6 +228,7 @@ let choiceUid = 0;
 })
 export class FastSelectFieldComponent {
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly cn = cn;
   protected readonly popup = popup;
@@ -239,12 +238,12 @@ export class FastSelectFieldComponent {
   protected readonly positions = DROPDOWN_POSITIONS;
   protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.select);
 
-  private readonly uid = ++choiceUid;
-  protected readonly controlId = `fast-sel-${this.uid}`;
-  protected readonly labelId = `fast-sel-lbl-${this.uid}`;
-  protected readonly listboxId = `fast-sel-lb-${this.uid}`;
-  protected readonly errorId = `fast-sel-err-${this.uid}`;
-  protected readonly hintId = `fast-sel-hint-${this.uid}`;
+  private readonly uid = this.ids.next("fast-sel");
+  protected readonly controlId = this.uid;
+  protected readonly labelId = `${this.uid}-lbl`;
+  protected readonly listboxId = `${this.uid}-lb`;
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
 
   private readonly triggerBtn = viewChild<ElementRef<HTMLButtonElement>>("triggerBtn");
   protected readonly open = signal(false);
@@ -356,8 +355,18 @@ export class FastSelectFieldComponent {
     }
   }
 
+  protected clearValue(): void {
+    if (this.disabled() || this.readonly()) return;
+    this.value.set("");
+    restoreFocus(this.triggerBtn()?.nativeElement);
+  }
+
+  protected onDetach(): void {
+    if (this.open()) this.open.set(false);
+  }
+
   protected choose(opt: SelectOption): void {
-    if (opt.disabled) return;
+    if (opt.disabled || this.disabled() || this.readonly()) return;
     this.value.set(opt.value);
     this.close(true);
   }
@@ -390,7 +399,7 @@ export class FastSelectFieldComponent {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const opts = this.options();
     if (event.key === "Escape") {
       event.preventDefault();
@@ -503,11 +512,12 @@ export class FastSelectFieldComponent {
   `,
 })
 export class FastCheckboxFieldComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly fieldChoice = fieldChoice;
-  private readonly uid = ++choiceUid;
-  protected readonly errorId = `fast-chk-err-${this.uid}`;
-  protected readonly hintId = `fast-chk-hint-${this.uid}`;
+  private readonly uid = this.ids.next("fast-chk");
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
 
   readonly checked = model<boolean>(false);
   readonly indeterminate = input(false, { transform: booleanAttribute });
@@ -602,7 +612,7 @@ export class FastCheckboxFieldComponent {
                 [checked]="isChecked(opt.value)"
                 [disabled]="disabled() || (opt.disabled ?? false)"
                 [attr.aria-invalid]="isInvalid() ? 'true' : null"
-                (change)="toggleOption(opt)"
+                (change)="toggleOption(opt, $event)"
               />
               <fast-checkbox-box
                 className="mt-0.5 peer-focus-visible:ring-2 peer-focus-visible:ring-focus peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-page"
@@ -624,6 +634,10 @@ export class FastCheckboxFieldComponent {
           <p [attr.id]="errorId" role="alert" class="mt-1 text-caption font-normal text-error-text">
             {{ resolvedError() }}
           </p>
+        } @else if (successMessage()) {
+          <p [attr.id]="successId" class="mt-1 text-caption font-normal text-success-text">
+            {{ successMessage() }}
+          </p>
         }
         @if (hint()) {
           <p [attr.id]="hintId" class="mt-1 text-caption font-normal text-fg-secondary">{{ hint() }}</p>
@@ -633,11 +647,13 @@ export class FastCheckboxFieldComponent {
   `,
 })
 export class FastCheckboxGroupFieldComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly fieldChoice = fieldChoice;
-  private readonly uid = ++choiceUid;
-  protected readonly errorId = `fast-cg-err-${this.uid}`;
-  protected readonly hintId = `fast-cg-hint-${this.uid}`;
+  private readonly uid = this.ids.next("fast-cg");
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
+  protected readonly successId = `${this.uid}-ok`;
   private readonly groupEl = viewChild<ElementRef<HTMLFieldSetElement>>("groupEl");
 
   readonly value = model<string[]>([]);
@@ -676,6 +692,7 @@ export class FastCheckboxGroupFieldComponent {
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
     if (this.resolvedError()) ids.push(this.errorId);
+    else if (this.successMessage()) ids.push(this.successId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
@@ -684,8 +701,13 @@ export class FastCheckboxGroupFieldComponent {
     return this.value().includes(val);
   }
 
-  protected toggleOption(opt: CheckboxOption): void {
-    if (this.disabled() || this.readonly() || opt.disabled) return;
+  protected toggleOption(opt: CheckboxOption, event?: Event): void {
+    if (this.disabled() || this.readonly() || opt.disabled) {
+      if (event?.target instanceof HTMLInputElement) {
+        event.target.checked = this.isChecked(opt.value);
+      }
+      return;
+    }
     const current = this.value();
     this.value.set(current.includes(opt.value) ? current.filter((v) => v !== opt.value) : [...current, opt.value]);
   }
@@ -771,11 +793,12 @@ export class FastCheckboxGroupFieldComponent {
   `,
 })
 export class FastSwitchFieldComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
-  private readonly uid = ++choiceUid;
-  protected readonly switchId = `fast-sw-${this.uid}`;
-  protected readonly errorId = `fast-sw-err-${this.uid}`;
-  protected readonly hintId = `fast-sw-hint-${this.uid}`;
+  private readonly uid = this.ids.next("fast-sw");
+  protected readonly switchId = this.uid;
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
 
   readonly checked = model<boolean>(false);
   readonly label = input.required<string>();
@@ -864,7 +887,7 @@ export class FastSwitchFieldComponent {
                 [attr.value]="opt.value"
                 [checked]="value() === opt.value"
                 [disabled]="disabled() || (opt.disabled ?? false)"
-                (change)="select(opt)"
+                (change)="select(opt, $event)"
               />
               <span
                 aria-hidden="true"
@@ -894,6 +917,10 @@ export class FastSwitchFieldComponent {
           <p [attr.id]="errorId" role="alert" class="mt-1 text-caption font-normal text-error-text">
             {{ resolvedError() }}
           </p>
+        } @else if (successMessage()) {
+          <p [attr.id]="successId" class="mt-1 text-caption font-normal text-success-text">
+            {{ successMessage() }}
+          </p>
         }
         @if (hint()) {
           <p [attr.id]="hintId" class="mt-1 text-caption font-normal text-fg-secondary">{{ hint() }}</p>
@@ -903,12 +930,14 @@ export class FastSwitchFieldComponent {
   `,
 })
 export class FastRadioGroupFieldComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly fieldChoice = fieldChoice;
-  private readonly uid = ++choiceUid;
-  protected readonly groupName = `fast-rg-${this.uid}`;
-  protected readonly errorId = `fast-rg-err-${this.uid}`;
-  protected readonly hintId = `fast-rg-hint-${this.uid}`;
+  private readonly uid = this.ids.next("fast-rg");
+  protected readonly groupName = this.uid;
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
+  protected readonly successId = `${this.uid}-ok`;
   private readonly groupEl = viewChild<ElementRef<HTMLFieldSetElement>>("groupEl");
 
   readonly value = model<string>("");
@@ -946,12 +975,23 @@ export class FastRadioGroupFieldComponent {
   protected readonly describedBy = computed(() => {
     const ids: string[] = [];
     if (this.resolvedError()) ids.push(this.errorId);
+    else if (this.successMessage()) ids.push(this.successId);
     if (this.hint()) ids.push(this.hintId);
     return ids.length > 0 ? ids.join(" ") : null;
   });
 
-  protected select(opt: RadioOption): void {
-    if (!this.disabled() && !this.readonly() && !opt.disabled) this.value.set(opt.value);
+  protected select(opt: RadioOption, event?: Event): void {
+    if (this.disabled() || this.readonly() || opt.disabled) {
+      if (event?.target instanceof HTMLInputElement) {
+        const currentVal = this.value();
+        const inputs = this.groupEl()?.nativeElement.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+        inputs?.forEach((inp) => {
+          inp.checked = inp.value === currentVal;
+        });
+      }
+      return;
+    }
+    this.value.set(opt.value);
   }
 
   protected onFocusOut(event: FocusEvent): void {
@@ -972,69 +1012,71 @@ export class FastRadioGroupFieldComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      #groupEl
-      [attr.role]="multiple() ? 'group' : 'radiogroup'"
-      [attr.aria-label]="ariaLabel() ?? null"
-      [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-      [attr.aria-describedby]="ariaDescribedBy() ?? null"
-      [attr.aria-invalid]="invalid() ? 'true' : null"
-      [attr.aria-required]="required() ? 'true' : null"
-      (keydown)="onKeydown($event)"
-      (focusout)="onFocusOut($event)"
-      [attr.class]="gridClass()"
-    >
-      @for (opt of options(); track opt.value; let i = $index) {
-        <button
-          type="button"
-          [attr.role]="multiple() ? 'checkbox' : 'radio'"
-          [attr.tabindex]="isTabStop(opt.value, i) ? 0 : -1"
-          [attr.aria-checked]="isSelected(opt.value)"
-          [disabled]="disabled() || (opt.disabled ?? false)"
-          [attr.data-selected]="isSelected(opt.value) ? '' : null"
-          [attr.data-invalid]="invalid() ? '' : null"
-          (click)="toggle(opt)"
-          class="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-surface p-4 text-start transition-[border-color,background-color,box-shadow] hover:border-line-strong hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-48 data-invalid:border-error-solid data-selected:border-primary data-selected:bg-primary-pale data-selected:ring-1 data-selected:ring-primary"
-        >
-          @if (multiple()) {
-            <fast-checkbox-box
-              className="mt-0.5"
-              [checked]="isSelected(opt.value)"
-              [disabled]="disabled() || (opt.disabled ?? false)"
-              [invalid]="invalid()"
-            />
-          } @else {
-            <span
-              aria-hidden="true"
-              [attr.data-checked]="isSelected(opt.value) ? '' : null"
-              class="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-surface transition-colors data-checked:border-primary"
-            >
-              @if (isSelected(opt.value)) {
-                <span class="size-2 rounded-full bg-primary"></span>
-              }
-            </span>
-          }
-          @if (opt.icon) {
-            <span aria-hidden="true" class="mt-0.5 inline-flex shrink-0 text-primary-text">
-              <fast-icon [icon]="opt.icon" className="size-4.5" />
-            </span>
-          }
-          <span class="min-w-0 flex-1">
-            <span class="flex items-center justify-between gap-2">
-              <span class="text-body-sm font-semibold text-fg">{{ opt.title }}</span>
-              @if (opt.badge) {
-                <span class="rounded-pill bg-primary-light px-2 py-0.5 text-micro font-semibold text-primary-text">{{
-                  opt.badge
-                }}</span>
-              }
-            </span>
-            @if (opt.description) {
-              <span class="mt-1 block text-caption text-fg-secondary">{{ opt.description }}</span>
+    @if (!hidden()) {
+      <div
+        #groupEl
+        [attr.role]="multiple() ? 'group' : 'radiogroup'"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+        [attr.aria-describedby]="ariaDescribedBy() ?? null"
+        [attr.aria-invalid]="invalid() ? 'true' : null"
+        [attr.aria-required]="required() ? 'true' : null"
+        (keydown)="onKeydown($event)"
+        (focusout)="onFocusOut($event)"
+        [attr.class]="gridClass()"
+      >
+        @for (opt of options(); track opt.value; let i = $index) {
+          <button
+            type="button"
+            [attr.role]="multiple() ? 'checkbox' : 'radio'"
+            [attr.tabindex]="isTabStop(opt.value, i) ? 0 : -1"
+            [attr.aria-checked]="isSelected(opt.value)"
+            [disabled]="disabled() || (opt.disabled ?? false)"
+            [attr.data-selected]="isSelected(opt.value) ? '' : null"
+            [attr.data-invalid]="invalid() ? '' : null"
+            (click)="toggle(opt)"
+            class="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-surface p-4 text-start transition-[border-color,background-color,box-shadow] hover:border-line-strong hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-48 data-invalid:border-error-solid data-selected:border-primary data-selected:bg-primary-pale data-selected:ring-1 data-selected:ring-primary"
+          >
+            @if (multiple()) {
+              <fast-checkbox-box
+                className="mt-0.5"
+                [checked]="isSelected(opt.value)"
+                [disabled]="disabled() || (opt.disabled ?? false)"
+                [invalid]="invalid()"
+              />
+            } @else {
+              <span
+                aria-hidden="true"
+                [attr.data-checked]="isSelected(opt.value) ? '' : null"
+                class="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full border-2 border-line-strong bg-surface transition-colors data-checked:border-primary"
+              >
+                @if (isSelected(opt.value)) {
+                  <span class="size-2 rounded-full bg-primary"></span>
+                }
+              </span>
             }
-          </span>
-        </button>
-      }
-    </div>
+            @if (opt.icon) {
+              <span aria-hidden="true" class="mt-0.5 inline-flex shrink-0 text-primary-text">
+                <fast-icon [icon]="opt.icon" className="size-4.5" />
+              </span>
+            }
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center justify-between gap-2">
+                <span class="text-body-sm font-semibold text-fg">{{ opt.title }}</span>
+                @if (opt.badge) {
+                  <span class="rounded-pill bg-primary-light px-2 py-0.5 text-micro font-semibold text-primary-text">{{
+                    opt.badge
+                  }}</span>
+                }
+              </span>
+              @if (opt.description) {
+                <span class="mt-1 block text-caption text-fg-secondary">{{ opt.description }}</span>
+              }
+            </span>
+          </button>
+        }
+      </div>
+    }
   `,
 })
 export class FastCardChoiceComponent {
@@ -1104,15 +1146,16 @@ export class FastCardChoiceComponent {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (this.disabled() || this.multiple()) return;
+    if (this.disabled() || this.readonly() || this.multiple()) return;
     const buttons = Array.from(this.groupEl()?.nativeElement.querySelectorAll<HTMLElement>('[role="radio"]') ?? []);
     const idx = buttons.indexOf(event.target as HTMLElement);
     if (idx === -1) return;
     const forward: 1 | -1 = this.theme.direction() === "rtl" ? -1 : 1;
     let next = -1;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = moveFocusInList(buttons, idx, forward);
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
-      next = moveFocusInList(buttons, idx, (forward * -1) as 1 | -1);
+    if (event.key === "ArrowRight") next = moveFocusInList(buttons, idx, forward);
+    else if (event.key === "ArrowLeft") next = moveFocusInList(buttons, idx, (forward * -1) as 1 | -1);
+    else if (event.key === "ArrowDown") next = moveFocusInList(buttons, idx, 1);
+    else if (event.key === "ArrowUp") next = moveFocusInList(buttons, idx, -1);
     else if (event.key === "Home") next = moveFocusInList(buttons, idx, "first");
     else if (event.key === "End") next = moveFocusInList(buttons, idx, "last");
     if (next !== -1) {
@@ -1205,6 +1248,7 @@ export class FastCardChoiceComponent {
           [attr.aria-required]="required() ? 'true' : null"
           [attr.aria-describedby]="describedBy()"
           [disabled]="disabled()"
+          [readOnly]="readonly()"
           [value]="parts().digits"
           (input)="onDigitsInput($event)"
           (paste)="onPaste($event)"
@@ -1214,10 +1258,12 @@ export class FastCardChoiceComponent {
         <ng-template
           cdkConnectedOverlay
           [cdkConnectedOverlayOrigin]="origin"
-          [cdkConnectedOverlayOpen]="countryOpen() && !disabled()"
+          [cdkConnectedOverlayOpen]="countryOpen() && !disabled() && !readonly()"
           [cdkConnectedOverlayPositions]="positions"
           [cdkConnectedOverlayViewportMargin]="8"
           [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="closeCountry(false)"
           (overlayOutsideClick)="onOutsideClick($event)"
           (overlayKeydown)="onOverlayKeydown($event)"
         >
@@ -1267,6 +1313,7 @@ export class FastCardChoiceComponent {
   `,
 })
 export class FastPhoneFieldComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly fieldInput = fieldInput;
@@ -1275,10 +1322,10 @@ export class FastPhoneFieldComponent {
   protected readonly searchIcon = Search;
   protected readonly positions = DROPDOWN_POSITIONS;
 
-  private readonly uid = ++choiceUid;
-  protected readonly controlId = `fast-ph-${this.uid}`;
-  protected readonly errorId = `fast-ph-err-${this.uid}`;
-  protected readonly hintId = `fast-ph-hint-${this.uid}`;
+  private readonly uid = this.ids.next("fast-ph");
+  protected readonly controlId = this.uid;
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
 
   private readonly boxEl = viewChild<ElementRef<HTMLDivElement>>("boxEl");
   private readonly countryBtn = viewChild<ElementRef<HTMLButtonElement>>("countryBtn");
@@ -1394,6 +1441,8 @@ export class FastPhoneFieldComponent {
   protected onOutsideClick(event: MouseEvent): void {
     if (this.boxEl()?.nativeElement.contains(event.target as Node)) return;
     this.closeCountry(false);
+    this.blurred.emit();
+    this.touch.emit();
   }
 
   protected onOverlayKeydown(event: KeyboardEvent): void {
@@ -1425,6 +1474,10 @@ export class FastPhoneFieldComponent {
   }
 
   protected onPaste(event: ClipboardEvent): void {
+    if (this.disabled() || this.readonly()) {
+      event.preventDefault();
+      return;
+    }
     const pasted = event.clipboardData?.getData("text") ?? "";
     const intl = readInternationalPhone(pasted, this.dialCodes());
     if (intl) {

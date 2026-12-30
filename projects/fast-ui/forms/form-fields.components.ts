@@ -494,6 +494,8 @@ export class FastFormCardChoiceFieldComponent {
         [invalid]="bound.invalid()"
         [required]="required()"
         [aria-label]="label()"
+        [aria-labelledby]="label() ? bound.labelId : undefined"
+        [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event); bound.touch()"
         (blurred)="bound.touch()"
       />
@@ -521,6 +523,17 @@ export class FastFormChipGroupFieldComponent {
     this.formatError,
     this.errorMessage,
     this.disabled,
+  );
+
+  protected readonly describedBy = computed(() =>
+    buildDescribedBy(
+      this.bound.errorId,
+      Boolean(this.bound.errorMessage()),
+      this.bound.hintId,
+      Boolean(this.hint()),
+      this.bound.successId,
+      Boolean(this.successMessage()),
+    ),
   );
 }
 

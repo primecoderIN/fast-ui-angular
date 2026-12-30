@@ -39,5 +39,9 @@ export const addFiles = (current: readonly File[], incoming: readonly File[], li
     else if (files.length >= room) rejected.push({ file, reason: "count" });
     else files.push(file);
   }
+  // In single-file mode, keep the previously selected valid file if all incoming files were rejected.
+  if (!multiple && files.length === 0 && rejected.length > 0 && current.length > 0) {
+    return { files: [...current], rejected };
+  }
   return { files, rejected };
 };

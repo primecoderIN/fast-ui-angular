@@ -8,9 +8,17 @@ import {
   input,
   signal,
 } from "@angular/core";
-import { NgControl, type AbstractControl, type ControlValueAccessor } from "@angular/forms";
+import {
+  FormResetEvent,
+  NgControl,
+  ValueChangeEvent,
+  type AbstractControl,
+  type ControlEvent,
+  type ControlValueAccessor,
+} from "@angular/forms";
 import {
   FastFieldFrameComponent,
+  FastIdService,
   toErrorText,
   type FieldOrientation,
   type FieldSize,
@@ -20,8 +28,6 @@ import {
   FastRichTextEditorComponent,
   type RichTextEditorLabels,
 } from "@primecoderin/fast-ui-angular/editor";
-
-let editorFieldUid = 0;
 
 /**
  * TipTap rich text editor bound to Angular Reactive Forms via BOTH explicit `[control]`
@@ -72,11 +78,12 @@ let editorFieldUid = 0;
 })
 export class FastFormRichTextFieldComponent implements ControlValueAccessor {
   private readonly ngControl = inject(NgControl, { self: true, optional: true });
-  private readonly uid = ++editorFieldUid;
-  protected readonly labelId = `fast-frte-${this.uid}-label`;
-  protected readonly hintId = `fast-frte-${this.uid}-hint`;
-  protected readonly errorId = `fast-frte-${this.uid}-error`;
-  protected readonly successId = `fast-frte-${this.uid}-success`;
+  private readonly ids = inject(FastIdService);
+  private readonly uid = this.ids.next("fast-frte");
+  protected readonly labelId = `${this.uid}-label`;
+  protected readonly hintId = `${this.uid}-hint`;
+  protected readonly errorId = `${this.uid}-error`;
+  protected readonly successId = `${this.uid}-success`;
 
   readonly control = input<AbstractControl<string | null> | null | undefined>(undefined);
   readonly label = input<string | undefined>(undefined);
@@ -105,6 +112,7 @@ export class FastFormRichTextFieldComponent implements ControlValueAccessor {
 
   private onChange: ((val: string) => void) | null = null;
   private onTouched: (() => void) | null = null;
+  private viewDirty = false;
 
   protected readonly isDisabled = computed(() => this.disabled() || this.controlDisabled() || this.cvaDisabled());
   protected readonly isInvalid = computed(() => this.controlInvalid() || Boolean(this.errorMessage()));
@@ -142,8 +150,7 @@ export class FastFormRichTextFieldComponent implements ControlValueAccessor {
         this.controlError.set(undefined);
         return;
       }
-      const sync = () => {
-        this.currentValue.set((ctrl.value as string | null | undefined) ?? "");
+      const syncStatus = () => {
         this.controlDisabled.set(ctrl.disabled);
         this.controlTouched.set(ctrl.touched);
         this.controlDirty.set(ctrl.dirty);
@@ -153,13 +160,24 @@ export class FastFormRichTextFieldComponent implements ControlValueAccessor {
         const firstVal = firstKey ? ctrl.errors?.[firstKey] : undefined;
         this.controlError.set(showErr ? (typeof firstVal === "string" ? firstVal : firstKey) : undefined);
       };
-      sync();
-      const sub = ctrl.events.subscribe(sync);
+      const syncValue = () => {
+        this.viewDirty = false;
+        this.currentValue.set((ctrl.value as string | null | undefined) ?? "");
+      };
+      if (!this.viewDirty) syncValue();
+      syncStatus();
+      const sub = ctrl.events.subscribe((event: ControlEvent<unknown>) => {
+        if (event instanceof ValueChangeEvent || event instanceof FormResetEvent) {
+          syncValue();
+        }
+        syncStatus();
+      });
       onCleanup(() => sub.unsubscribe());
     });
   }
 
   writeValue(val: string | null): void {
+    this.viewDirty = false;
     this.currentValue.set(val ?? "");
     this.ngControlVersion.update((v) => v + 1);
   }
@@ -179,6 +197,7 @@ export class FastFormRichTextFieldComponent implements ControlValueAccessor {
   }
 
   protected onEditorChange(next: string): void {
+    this.viewDirty = true;
     this.currentValue.set(next);
     if (this.onChange) {
       this.onChange(next);
@@ -192,7 +211,10 @@ export class FastFormRichTextFieldComponent implements ControlValueAccessor {
   }
 
   protected onEditorBlur(): void {
-    this.onTouched?.();
-    this.activeControl()?.markAsTouched();
+    if (this.onTouched) {
+      this.onTouched();
+    } else {
+      this.activeControl()?.markAsTouched();
+    }
   }
 }

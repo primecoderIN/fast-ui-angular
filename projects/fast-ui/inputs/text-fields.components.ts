@@ -25,6 +25,7 @@ import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import {
   cn,
+  FastIdService,
   firstSignalFormError,
   type SignalFormDisabledReason,
   type SignalFormValidationError,
@@ -34,8 +35,6 @@ import type { FieldOrientation, FieldSize } from "@primecoderin/fast-ui-angular/
 import { focusSoon, restoreFocus } from "@primecoderin/fast-ui-angular/core";
 import { FastButtonComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastFieldFrameComponent } from "@primecoderin/fast-ui-angular/core";
-
-let nextFieldUid = 0;
 
 /** Single-line text input with full ARIA description wiring, validation state, icons, prefix/suffix, and password reveal. */
 @Component({
@@ -112,8 +111,10 @@ let nextFieldUid = 0;
             [iconOnly]="true"
             className="-me-1.5"
             [disabled]="disabled()"
+            [attr.aria-pressed]="revealed()"
             [aria-label]="revealed() ? hidePasswordLabel() : showPasswordLabel()"
             [icon]="revealed() ? eyeOffIcon : eyeIcon"
+            (mousedown)="$event.preventDefault()"
             (clicked)="revealed.set(!revealed())"
           />
         } @else if (trailingIcon()) {
@@ -124,15 +125,16 @@ let nextFieldUid = 0;
   `,
 })
 export class FastTextFieldComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly fieldInput = fieldInput;
   protected readonly checkCircleIcon = CircleCheck;
   protected readonly eyeIcon = Eye;
   protected readonly eyeOffIcon = EyeOff;
-  private readonly uid = ++nextFieldUid;
-  protected readonly controlId = `fast-tf-${this.uid}`;
-  protected readonly errorId = `fast-tf-err-${this.uid}`;
-  protected readonly hintId = `fast-tf-hint-${this.uid}`;
-  protected readonly successId = `fast-tf-ok-${this.uid}`;
+  private readonly uid = this.ids.next("fast-tf");
+  protected readonly controlId = this.uid;
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
+  protected readonly successId = `${this.uid}-ok`;
   protected readonly revealed = signal(false);
 
   private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
@@ -207,7 +209,17 @@ export class FastTextFieldComponent {
     const el = event.target as HTMLInputElement;
     const filter = this.acceptInput();
     if (filter && !filter(el.value)) {
-      el.value = this.value();
+      const prev = this.value();
+      const pos = Math.max(
+        0,
+        Math.min(prev.length, (el.selectionStart ?? prev.length) - (el.value.length - prev.length)),
+      );
+      el.value = prev;
+      try {
+        el.setSelectionRange(pos, pos);
+      } catch {
+        // Ignore inputs where selectionRange is unsupported.
+      }
       return;
     }
     this.value.set(el.value);
@@ -284,13 +296,14 @@ const RESIZE_CLS: Record<"none" | "vertical" | "horizontal" | "both", string> = 
   `,
 })
 export class FastTextAreaFieldComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly fieldInput = fieldInput;
-  private readonly uid = ++nextFieldUid;
-  protected readonly controlId = `fast-ta-${this.uid}`;
-  protected readonly errorId = `fast-ta-err-${this.uid}`;
-  protected readonly hintId = `fast-ta-hint-${this.uid}`;
-  protected readonly successId = `fast-ta-ok-${this.uid}`;
+  private readonly uid = this.ids.next("fast-ta");
+  protected readonly controlId = this.uid;
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
+  protected readonly successId = `${this.uid}-ok`;
 
   private readonly textareaEl = viewChild<ElementRef<HTMLTextAreaElement>>("textareaEl");
 
@@ -406,6 +419,7 @@ export class FastTextAreaFieldComponent {
           [disabled]="disabled()"
           [readOnly]="readonly()"
           [value]="displayValue()"
+          (keydown)="onKeydown($event)"
           (input)="onInput($event)"
           (blur)="onBlur($event)"
           [attr.class]="fieldInput"
@@ -420,14 +434,15 @@ export class FastTextAreaFieldComponent {
   `,
 })
 export class FastMaskedTextFieldComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly fieldInput = fieldInput;
   protected readonly checkCircleIcon = CircleCheck;
-  private readonly uid = ++nextFieldUid;
-  protected readonly controlId = `fast-mask-${this.uid}`;
-  protected readonly errorId = `fast-mask-err-${this.uid}`;
-  protected readonly hintId = `fast-mask-hint-${this.uid}`;
-  protected readonly successId = `fast-mask-ok-${this.uid}`;
+  private readonly uid = this.ids.next("fast-mask");
+  protected readonly controlId = this.uid;
+  protected readonly errorId = `${this.uid}-err`;
+  protected readonly hintId = `${this.uid}-hint`;
+  protected readonly successId = `${this.uid}-ok`;
 
   private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
 
@@ -488,6 +503,34 @@ export class FastMaskedTextFieldComponent {
     this.touch.emit();
   }
 
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key !== "Backspace" || this.disabled() || this.readonly()) return;
+    const inputEl = event.target as HTMLInputElement;
+    const start = inputEl.selectionStart ?? 0;
+    const end = inputEl.selectionEnd ?? start;
+    if (start !== end || start <= 0) return;
+    const pattern = this.mask();
+    const curDisplay = inputEl.value;
+    const slotsBefore = countSlotsBefore(curDisplay, start, pattern);
+    const slotsBeforePrev = countSlotsBefore(curDisplay, start - 1, pattern);
+    // When caret sits immediately after a literal separator (e.g. `12-|`), skip over the literal and delete the preceding slot character.
+    if (slotsBefore === slotsBeforePrev && slotsBefore > 0) {
+      event.preventDefault();
+      const unmasked = applyMask(curDisplay, pattern).unmasked;
+      const nextUnmasked = unmasked.slice(0, slotsBefore - 1) + unmasked.slice(slotsBefore);
+      const result = applyMask(nextUnmasked, pattern);
+      inputEl.value = result.masked;
+      const nextCaret = caretAfterSlots(result.masked, slotsBefore - 1, pattern);
+      try {
+        inputEl.setSelectionRange(nextCaret, nextCaret);
+      } catch {
+        // Ignore environments where selectionRange is unsupported.
+      }
+      const nextVal = this.valueMode() === "unmasked" ? result.unmasked : result.masked;
+      this.value.set(nextVal);
+    }
+  }
+
   protected onInput(event: Event): void {
     const inputEl = event.target as HTMLInputElement;
     const raw = inputEl.value;
@@ -518,39 +561,41 @@ export class FastMaskedTextFieldComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      [attr.data-disabled]="disabled() ? '' : null"
-      [attr.data-invalid]="invalid() ? '' : null"
-      [attr.class]="cn(controlClass(), className())"
-    >
-      <fast-icon [icon]="searchIcon" className="size-4 text-fg-tertiary" />
-      <input
-        #inputEl
-        type="search"
-        [attr.placeholder]="placeholder() ?? null"
-        [attr.aria-label]="ariaLabel() ?? null"
-        [attr.aria-invalid]="invalid() ? 'true' : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        [disabled]="disabled()"
-        [readOnly]="readonly()"
-        [value]="value()"
-        (input)="onInput($event)"
-        (blur)="onBlur($event)"
-        (keydown.enter)="submitted.emit(value())"
-        [attr.class]="cn(fieldInput, '[&::-webkit-search-cancel-button]:appearance-none')"
-      />
-      @if (value().length > 0 && !disabled() && !readonly()) {
-        <fast-button
-          variant="subtle"
-          size="small"
-          [iconOnly]="true"
-          className="-me-1.5"
-          [aria-label]="clearLabel()"
-          [icon]="closeIcon"
-          (clicked)="clear()"
+    @if (!hidden()) {
+      <div
+        [attr.data-disabled]="disabled() ? '' : null"
+        [attr.data-invalid]="invalid() ? '' : null"
+        [attr.class]="cn(controlClass(), className())"
+      >
+        <fast-icon [icon]="searchIcon" className="size-4 text-fg-tertiary" />
+        <input
+          #inputEl
+          type="search"
+          [attr.placeholder]="placeholder() ?? null"
+          [attr.aria-label]="ariaLabel() ?? null"
+          [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [disabled]="disabled()"
+          [readOnly]="readonly()"
+          [value]="value()"
+          (input)="onInput($event)"
+          (blur)="onBlur($event)"
+          (keydown)="onKeydown($event)"
+          [attr.class]="cn(fieldInput, '[&::-webkit-search-cancel-button]:appearance-none')"
         />
-      }
-    </div>
+        @if (value().length > 0 && !disabled() && !readonly()) {
+          <fast-button
+            variant="subtle"
+            size="small"
+            [iconOnly]="true"
+            className="-me-1.5"
+            [aria-label]="clearLabel()"
+            [icon]="closeIcon"
+            (clicked)="clear()"
+          />
+        }
+      </div>
+    }
   `,
 })
 export class FastSearchInputComponent {
@@ -589,8 +634,13 @@ export class FastSearchInputComponent {
 
   protected readonly controlClass = computed(() => fieldControl({ size: this.size() }));
 
-  focus(): void {
-    this.inputEl()?.nativeElement.focus();
+  focus(options?: FocusOptions): void {
+    this.inputEl()?.nativeElement.focus(options);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Enter") this.submitted.emit(this.value());
   }
 
   protected onBlur(event: FocusEvent): void {
@@ -715,6 +765,7 @@ export class FastEditableTextComponent {
       if (el) {
         el.focus();
         el.select();
+        return el;
       }
       return null;
     });
@@ -738,13 +789,13 @@ export class FastEditableTextComponent {
       this.value.set(this.draft());
     }
     this.editing.set(false);
-    if (restore) restoreFocus(this.displayBtn()?.nativeElement);
+    if (restore) focusSoon(() => this.displayBtn()?.nativeElement);
   }
 
   protected cancel(): void {
     this.cancelled = true;
     this.editing.set(false);
-    restoreFocus(this.displayBtn()?.nativeElement);
+    focusSoon(() => this.displayBtn()?.nativeElement);
   }
 }
 
@@ -756,7 +807,7 @@ export class FastEditableTextComponent {
 @Directive({
   selector: "input[fastInput], textarea[fastInput]",
   host: {
-    "[attr.class]": "hostClass()",
+    "[class]": "hostClass()",
     "[attr.aria-invalid]": "invalid() ? 'true' : null",
     "[attr.data-invalid]": "invalid() ? '' : null",
     "[attr.data-success]": "success() && !invalid() ? '' : null",

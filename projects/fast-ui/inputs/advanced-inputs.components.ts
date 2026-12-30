@@ -25,7 +25,7 @@ import {
 import { addFiles, type FileUploadRejection, type FileUploadRejectionReason } from "./helpers/add-files";
 import { formatFileSize } from "./helpers/file-size";
 import { applyMention, findMention, type ActiveMention } from "./helpers/mention-text";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
+import { FastIconComponent, FastIdService } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { cn, type SignalFormDisabledReason, type SignalFormValidationError } from "@primecoderin/fast-ui-angular/core";
 import {
@@ -97,8 +97,6 @@ export interface MentionSuggestion {
   description?: string | undefined;
 }
 
-let advUid = 0;
-
 /**
  * Filterable single-choice combobox portaled via CDK Overlay with Arrow/Home/End/Enter/Escape keyboard nav,
  * start-edge checkmark indicator, click-outside & blur dismissal, select-on-focus, and live result count.
@@ -109,120 +107,129 @@ let advUid = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div #boxEl cdkOverlayOrigin #origin="cdkOverlayOrigin" class="contents">
-      <div
-        data-slot="trigger"
-        [attr.data-invalid]="invalid() ? '' : null"
-        [attr.data-disabled]="disabled() ? '' : null"
-        [attr.data-popup-open]="isOpen() ? '' : null"
-        [attr.class]="
-          cn(
-            fieldControl({ size: size() }),
-            'data-popup-open:border-primary-active',
-            globalSlots()?.trigger,
-            slotClasses().trigger,
-            className()
-          )
-        "
-      >
-        <input
-          #inputEl
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          [attr.id]="id() ?? null"
-          [attr.aria-expanded]="isOpen()"
-          [attr.aria-controls]="isOpen() ? listboxId : null"
-          [attr.aria-activedescendant]="isOpen() && highlighted() >= 0 ? optId(highlighted()) : null"
-          [attr.aria-autocomplete]="'list'"
-          [attr.aria-invalid]="invalid() ? 'true' : null"
-          [attr.aria-required]="required() ? 'true' : null"
-          [attr.aria-label]="ariaLabel() ?? null"
-          [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-          [attr.aria-describedby]="ariaDescribedBy() ?? null"
-          [attr.placeholder]="placeholder() ?? null"
-          [disabled]="disabled()"
-          [value]="query() !== null ? query()! : selectedLabel()"
-          (focus)="onFocus($event)"
-          (input)="onInput($event)"
-          (keydown)="onKeydown($event)"
-          (blur)="onBlur($event)"
-          [attr.class]="fieldInput"
-        />
-        <button
-          type="button"
-          tabindex="-1"
-          aria-hidden="true"
-          [disabled]="disabled()"
-          (mousedown)="$event.preventDefault()"
-          (click)="toggle()"
-          class="-me-1 inline-flex w-6 shrink-0 cursor-pointer items-center justify-center self-stretch text-fg-secondary disabled:cursor-not-allowed"
-        >
-          <fast-icon [icon]="chevronDown" className="size-3.5" />
-        </button>
-      </div>
-      @if (resultsLabel() && isOpen()) {
-        <span role="status" class="sr-only">{{ resultsLabel()!(filtered().length) }}</span>
-      }
-
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="isOpen()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayMinWidth]="panelMinWidth()"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-      >
+    @if (!hidden()) {
+      <div class="contents">
         <div
-          #popupEl
-          data-slot="popup"
-          role="listbox"
-          [attr.id]="listboxId"
-          [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Options'"
-          [attr.class]="cn(popup.popup, 'w-full', globalSlots()?.popup, slotClasses().popup)"
+          #boxEl
+          cdkOverlayOrigin
+          #origin="cdkOverlayOrigin"
+          data-slot="trigger"
+          [attr.data-invalid]="invalid() ? '' : null"
+          [attr.data-disabled]="disabled() ? '' : null"
+          [attr.data-popup-open]="isOpen() ? '' : null"
+          [attr.class]="
+            cn(
+              fieldControl({ size: size() }),
+              'data-popup-open:border-primary-active',
+              globalSlots()?.trigger,
+              slotClasses().trigger,
+              className()
+            )
+          "
         >
-          @if (filtered().length === 0) {
-            <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ emptyText() }}</div>
-          } @else {
-            @for (opt of filtered(); track opt.value; let i = $index) {
-              <button
-                type="button"
-                data-slot="option"
-                role="option"
-                tabindex="-1"
-                [attr.id]="optId(i)"
-                [attr.aria-selected]="value() === opt.value"
-                [attr.aria-disabled]="opt.disabled ? 'true' : null"
-                [attr.data-highlighted]="highlighted() === i ? '' : null"
-                [attr.data-disabled]="opt.disabled ? '' : null"
-                (mousedown)="$event.preventDefault()"
-                (mouseenter)="!opt.disabled && highlighted.set(i)"
-                (click)="pick(opt)"
-                [attr.class]="cn(popup.item, 'w-full text-start', globalSlots()?.option, slotClasses().option)"
-              >
-                <span [attr.class]="popup.indicator">
-                  @if (value() === opt.value) {
-                    <fast-icon [icon]="checkIcon" className="size-4" />
-                  }
-                </span>
-                @if (optionTemplate()) {
-                  <span class="min-w-0 flex-1">
-                    <ng-container
-                      [ngTemplateOutlet]="optionTemplate()!"
-                      [ngTemplateOutletContext]="{ $implicit: opt, selected: value() === opt.value }"
-                    />
-                  </span>
-                } @else {
-                  <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
-                }
-              </button>
-            }
-          }
+          <input
+            #inputEl
+            type="text"
+            role="combobox"
+            autocomplete="off"
+            [attr.id]="id() ?? null"
+            [attr.aria-expanded]="isOpen()"
+            [attr.aria-controls]="isOpen() ? listboxId : null"
+            [attr.aria-activedescendant]="isOpen() && highlighted() >= 0 ? optId(highlighted()) : null"
+            [attr.aria-autocomplete]="'list'"
+            [attr.aria-invalid]="invalid() ? 'true' : null"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-label]="ariaLabel() ?? null"
+            [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+            [attr.aria-describedby]="ariaDescribedBy() ?? null"
+            [attr.placeholder]="placeholder() ?? null"
+            [disabled]="disabled()"
+            [readOnly]="readonly()"
+            [value]="query() !== null ? query()! : selectedLabel()"
+            (focus)="onFocus($event)"
+            (input)="onInput($event)"
+            (keydown)="onKeydown($event)"
+            (blur)="onBlur($event)"
+            [attr.class]="fieldInput"
+          />
+          <button
+            type="button"
+            tabindex="-1"
+            aria-hidden="true"
+            [disabled]="disabled() || readonly()"
+            (mousedown)="$event.preventDefault()"
+            (click)="toggle()"
+            class="-me-1 inline-flex w-6 shrink-0 cursor-pointer items-center justify-center self-stretch text-fg-secondary disabled:cursor-not-allowed"
+          >
+            <fast-icon [icon]="chevronDown" className="size-3.5" />
+          </button>
         </div>
-      </ng-template>
-    </div>
+        @if (resultsLabel() && isOpen()) {
+          <span role="status" class="sr-only">{{ resultsLabel()!(filtered().length) }}</span>
+        }
+
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayMinWidth]="panelMinWidth()"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="close()"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
+        >
+          <div
+            #popupEl
+            data-slot="popup"
+            role="listbox"
+            [attr.id]="listboxId"
+            [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Options'"
+            [attr.class]="cn(popup.popup, 'w-full', globalSlots()?.popup, slotClasses().popup)"
+          >
+            @if (filtered().length === 0) {
+              <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ emptyText() }}</div>
+            } @else {
+              @for (opt of filtered(); track opt.value; let i = $index) {
+                <button
+                  type="button"
+                  data-slot="option"
+                  role="option"
+                  tabindex="-1"
+                  [attr.id]="optId(i)"
+                  [attr.aria-selected]="value() === opt.value"
+                  [attr.aria-disabled]="opt.disabled ? 'true' : null"
+                  [attr.data-highlighted]="highlighted() === i ? '' : null"
+                  [attr.data-disabled]="opt.disabled ? '' : null"
+                  (mousedown)="$event.preventDefault()"
+                  (mouseenter)="!opt.disabled && highlighted.set(i)"
+                  (click)="pick(opt)"
+                  [attr.class]="cn(popup.item, 'w-full text-start', globalSlots()?.option, slotClasses().option)"
+                >
+                  <span [attr.class]="popup.indicator">
+                    @if (value() === opt.value) {
+                      <fast-icon [icon]="checkIcon" className="size-4" />
+                    }
+                  </span>
+                  @if (optionTemplate()) {
+                    <span class="min-w-0 flex-1">
+                      <ng-container
+                        [ngTemplateOutlet]="optionTemplate()!"
+                        [ngTemplateOutletContext]="{ $implicit: opt, selected: value() === opt.value }"
+                      />
+                    </span>
+                  } @else {
+                    <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
+                  }
+                </button>
+              }
+            }
+          </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastComboboxComponent {
@@ -234,7 +241,7 @@ export class FastComboboxComponent {
   protected readonly chevronDown = ChevronDown;
   protected readonly checkIcon = Check;
   protected readonly positions = DROPDOWN_POSITIONS;
-  protected readonly listboxId = `fast-cb-lb-${++advUid}`;
+  protected readonly listboxId = inject(FastIdService).next("fast-cb-lb");
   protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.combobox);
 
   private readonly boxEl = viewChild<ElementRef<HTMLDivElement>>("boxEl");
@@ -292,8 +299,8 @@ export class FastComboboxComponent {
   }
 
   private openPopup(): void {
-    if (this.disabled()) return;
-    const width = this.inputEl()?.nativeElement.parentElement?.getBoundingClientRect().width;
+    if (this.disabled() || this.readonly()) return;
+    const width = this.boxEl()?.nativeElement.getBoundingClientRect().width;
     if (width && width > 0) this.panelMinWidth.set(Math.round(width));
     const list = this.filtered();
     const sel = list.findIndex((o) => o.value === this.value() && !o.disabled);
@@ -303,6 +310,7 @@ export class FastComboboxComponent {
   }
 
   protected toggle(): void {
+    if (this.disabled() || this.readonly()) return;
     if (this.open()) this.close();
     else {
       this.openPopup();
@@ -311,18 +319,31 @@ export class FastComboboxComponent {
   }
 
   protected onFocus(event: FocusEvent): void {
+    if (this.disabled() || this.readonly()) return;
     (event.target as HTMLInputElement).select();
     this.openPopup();
   }
 
   protected onInput(event: Event): void {
+    if (this.disabled() || this.readonly()) {
+      (event.target as HTMLInputElement).value = this.selectedLabel();
+      return;
+    }
     this.query.set((event.target as HTMLInputElement).value);
     if (!this.open()) this.openPopup();
     const first = this.filtered().findIndex((o) => !o.disabled);
     this.highlighted.set(first);
   }
 
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.close();
+    }
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
+    if (this.disabled() || this.readonly()) return;
     const list = this.filtered();
     if (event.key === "Escape") {
       event.preventDefault();
@@ -391,10 +412,13 @@ export class FastComboboxComponent {
 
   protected onOutsideClick(event: MouseEvent): void {
     const target = event.target as Node;
-    if (this.inputEl()?.nativeElement.parentElement?.contains(target)) return;
+    if (this.boxEl()?.nativeElement.contains(target)) return;
+    const wasOpen = this.open();
     this.close();
-    this.blurred.emit();
-    this.touch.emit();
+    if (wasOpen && document.activeElement !== this.inputEl()?.nativeElement) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 }
 
@@ -405,78 +429,87 @@ export class FastComboboxComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div cdkOverlayOrigin #origin="cdkOverlayOrigin" class="contents">
-      <div
-        [attr.data-invalid]="invalid() ? '' : null"
-        [attr.data-disabled]="disabled() ? '' : null"
-        [attr.class]="cn(fieldControl({ size: size() }), className())"
-      >
-        <input
-          #inputEl
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          [attr.id]="id() ?? null"
-          [attr.aria-expanded]="showPopup()"
-          [attr.aria-controls]="showPopup() ? listboxId : null"
-          [attr.aria-activedescendant]="showPopup() && highlighted() >= 0 ? optId(highlighted()) : null"
-          aria-autocomplete="list"
-          [attr.aria-invalid]="invalid() ? 'true' : null"
-          [attr.aria-required]="required() ? 'true' : null"
-          [attr.aria-label]="ariaLabel() ?? null"
-          [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-          [attr.aria-describedby]="ariaDescribedBy() ?? null"
-          [attr.placeholder]="placeholder() ?? null"
-          [disabled]="disabled()"
-          [value]="value()"
-          (focus)="openPopup()"
-          (input)="onInput($event)"
-          (keydown)="onKeydown($event)"
-          (blur)="onBlur($event)"
-          [attr.class]="fieldInput"
-        />
-      </div>
-
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="showPopup()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayMinWidth]="panelMinWidth()"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-      >
+    @if (!hidden()) {
+      <div class="contents">
         <div
-          #popupEl
-          role="listbox"
-          [attr.id]="listboxId"
-          [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Suggestions'"
-          [attr.class]="cn(popup.popup, 'w-full')"
+          #boxEl
+          cdkOverlayOrigin
+          #origin="cdkOverlayOrigin"
+          [attr.data-invalid]="invalid() ? '' : null"
+          [attr.data-disabled]="disabled() ? '' : null"
+          [attr.class]="cn(fieldControl({ size: size() }), className())"
         >
-          @if (filtered().length === 0 && noMatchesLabel()) {
-            <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ noMatchesLabel() }}</div>
-          } @else {
-            @for (item of filtered(); track item; let i = $index) {
-              <button
-                type="button"
-                role="option"
-                tabindex="-1"
-                [attr.id]="optId(i)"
-                [attr.aria-selected]="highlighted() === i"
-                [attr.data-highlighted]="highlighted() === i ? '' : null"
-                (mousedown)="$event.preventDefault()"
-                (mouseenter)="highlighted.set(i)"
-                (click)="pick(item)"
-                [attr.class]="cn(popup.item, 'w-full text-start')"
-              >
-                {{ item }}
-              </button>
-            }
-          }
+          <input
+            #inputEl
+            type="text"
+            role="combobox"
+            autocomplete="off"
+            [attr.id]="id() ?? null"
+            [attr.aria-expanded]="showPopup()"
+            [attr.aria-controls]="showPopup() ? listboxId : null"
+            [attr.aria-activedescendant]="showPopup() && highlighted() >= 0 ? optId(highlighted()) : null"
+            aria-autocomplete="list"
+            [attr.aria-invalid]="invalid() ? 'true' : null"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-label]="ariaLabel() ?? null"
+            [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+            [attr.aria-describedby]="ariaDescribedBy() ?? null"
+            [attr.placeholder]="placeholder() ?? null"
+            [disabled]="disabled()"
+            [readOnly]="readonly()"
+            [value]="value()"
+            (focus)="openPopup()"
+            (input)="onInput($event)"
+            (keydown)="onKeydown($event)"
+            (blur)="onBlur($event)"
+            [attr.class]="fieldInput"
+          />
         </div>
-      </ng-template>
-    </div>
+
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="showPopup()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayMinWidth]="panelMinWidth()"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="open.set(false)"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
+        >
+          <div
+            #popupEl
+            role="listbox"
+            [attr.id]="listboxId"
+            [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Suggestions'"
+            [attr.class]="cn(popup.popup, 'w-full')"
+          >
+            @if (filtered().length === 0 && noMatchesLabel()) {
+              <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ noMatchesLabel() }}</div>
+            } @else {
+              @for (item of filtered(); track item; let i = $index) {
+                <button
+                  type="button"
+                  role="option"
+                  tabindex="-1"
+                  [attr.id]="optId(i)"
+                  [attr.aria-selected]="highlighted() === i"
+                  [attr.data-highlighted]="highlighted() === i ? '' : null"
+                  (mousedown)="$event.preventDefault()"
+                  (mouseenter)="highlighted.set(i)"
+                  (click)="pick(item)"
+                  [attr.class]="cn(popup.item, 'w-full text-start')"
+                >
+                  {{ item }}
+                </button>
+              }
+            }
+          </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastAutocompleteComponent {
@@ -485,8 +518,9 @@ export class FastAutocompleteComponent {
   protected readonly fieldControl = fieldControl;
   protected readonly fieldInput = fieldInput;
   protected readonly positions = DROPDOWN_POSITIONS;
-  protected readonly listboxId = `fast-ac-lb-${++advUid}`;
+  protected readonly listboxId = inject(FastIdService).next("fast-ac-lb");
 
+  private readonly boxEl = viewChild<ElementRef<HTMLDivElement>>("boxEl");
   private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>("inputEl");
   private readonly popupEl = viewChild<ElementRef<HTMLDivElement>>("popupEl");
   protected readonly open = signal(false);
@@ -527,7 +561,11 @@ export class FastAutocompleteComponent {
   });
 
   protected readonly showPopup = computed(
-    () => this.open() && !this.disabled() && (this.filtered().length > 0 || Boolean(this.noMatchesLabel())),
+    () =>
+      this.open() &&
+      !this.disabled() &&
+      !this.readonly() &&
+      (this.filtered().length > 0 || Boolean(this.noMatchesLabel())),
   );
 
   protected optId(index: number): string {
@@ -535,19 +573,31 @@ export class FastAutocompleteComponent {
   }
 
   protected openPopup(): void {
-    if (this.disabled()) return;
-    const width = this.inputEl()?.nativeElement.parentElement?.getBoundingClientRect().width;
+    if (this.disabled() || this.readonly()) return;
+    const width = this.boxEl()?.nativeElement.getBoundingClientRect().width;
     if (width && width > 0) this.panelMinWidth.set(Math.round(width));
     this.open.set(true);
   }
 
   protected onInput(event: Event): void {
+    if (this.disabled() || this.readonly()) {
+      (event.target as HTMLInputElement).value = this.value();
+      return;
+    }
     this.value.set((event.target as HTMLInputElement).value);
     this.highlighted.set(0);
     this.openPopup();
   }
 
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.open.set(false);
+    }
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
+    if (this.disabled() || this.readonly()) return;
     const list = this.filtered();
     if (event.key === "Escape") {
       event.preventDefault();
@@ -570,6 +620,7 @@ export class FastAutocompleteComponent {
   }
 
   protected pick(item: string): void {
+    if (this.disabled() || this.readonly()) return;
     this.value.set(item);
     this.open.set(false);
     this.highlighted.set(-1);
@@ -583,10 +634,13 @@ export class FastAutocompleteComponent {
   }
 
   protected onOutsideClick(event: MouseEvent): void {
-    if (this.inputEl()?.nativeElement.parentElement?.contains(event.target as Node)) return;
+    if (this.boxEl()?.nativeElement.contains(event.target as Node)) return;
+    const wasOpen = this.open();
     this.open.set(false);
-    this.blurred.emit();
-    this.touch.emit();
+    if (wasOpen && document.activeElement !== this.inputEl()?.nativeElement) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 }
 
@@ -600,116 +654,135 @@ export class FastAutocompleteComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div cdkOverlayOrigin #origin="cdkOverlayOrigin" class="contents">
-      <div
-        #boxEl
-        data-slot="trigger"
-        [attr.data-invalid]="invalid() ? '' : null"
-        [attr.data-disabled]="disabled() ? '' : null"
-        [attr.class]="
-          cn(fieldControl({ size: size() }), fieldChipsBox, globalSlots()?.trigger, slotClasses().trigger, className())
-        "
-        (click)="focusInput()"
-      >
-        @for (val of value(); track val) {
-          <span [attr.data-disabled]="disabled() ? '' : null" [attr.class]="fieldChip">
-            <span class="min-w-0 truncate">{{ labelFor(val) }}</span>
-            <button
-              type="button"
-              [disabled]="disabled()"
-              [attr.aria-label]="removeLabelFor(labelFor(val))"
-              (click)="$event.stopPropagation(); remove(val)"
-              [attr.class]="fieldChipRemove"
-            >
-              <fast-icon [icon]="closeIcon" className="size-3" />
-            </button>
-          </span>
-        }
-        <input
-          #inputEl
-          type="text"
-          role="combobox"
-          autocomplete="off"
-          [attr.id]="id() ?? null"
-          [attr.aria-expanded]="isOpen()"
-          [attr.aria-controls]="isOpen() ? listboxId : null"
-          [attr.aria-activedescendant]="isOpen() && highlighted() >= 0 ? optId(highlighted()) : null"
-          aria-autocomplete="list"
-          [attr.aria-invalid]="invalid() ? 'true' : null"
-          [attr.aria-required]="required() ? 'true' : null"
-          [disabled]="disabled()"
-          [attr.placeholder]="value().length === 0 ? (placeholder() ?? '') : ''"
-          [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Filter options'"
-          [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-          [attr.aria-describedby]="ariaDescribedBy() ?? null"
-          [value]="query()"
-          (focus)="openPopup()"
-          (input)="onInput($event)"
-          (keydown)="onKeydown($event)"
-          (blur)="onBlur($event)"
-          [attr.class]="cn(fieldInput, 'min-w-20 flex-1 self-auto')"
-        />
-      </div>
-
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="isOpen()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayMinWidth]="panelMinWidth()"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-      >
+    @if (!hidden()) {
+      <div class="contents">
         <div
-          #popupEl
-          data-slot="popup"
-          role="listbox"
-          aria-multiselectable="true"
-          [attr.id]="listboxId"
-          [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Options'"
-          [attr.class]="cn(popup.popup, 'w-full', globalSlots()?.popup, slotClasses().popup)"
+          #boxEl
+          cdkOverlayOrigin
+          #origin="cdkOverlayOrigin"
+          data-slot="trigger"
+          [attr.data-invalid]="invalid() ? '' : null"
+          [attr.data-disabled]="disabled() ? '' : null"
+          [attr.class]="
+            cn(
+              fieldControl({ size: size() }),
+              fieldChipsBox,
+              globalSlots()?.trigger,
+              slotClasses().trigger,
+              className()
+            )
+          "
+          (click)="focusInput()"
         >
-          @if (filtered().length === 0) {
-            <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ labels().empty }}</div>
-          } @else {
-            @for (opt of filtered(); track opt.value; let i = $index) {
-              <button
-                type="button"
-                data-slot="option"
-                role="option"
-                tabindex="-1"
-                [attr.id]="optId(i)"
-                [attr.aria-selected]="value().includes(opt.value)"
-                [attr.aria-disabled]="opt.disabled ? 'true' : null"
-                [attr.data-highlighted]="highlighted() === i ? '' : null"
-                [attr.data-disabled]="opt.disabled ? '' : null"
-                (mousedown)="$event.preventDefault()"
-                (mouseenter)="!opt.disabled && highlighted.set(i)"
-                (click)="toggle(opt)"
-                [attr.class]="cn(popup.item, 'w-full text-start', globalSlots()?.option, slotClasses().option)"
-              >
-                <span [attr.class]="popup.indicator">
-                  @if (value().includes(opt.value)) {
-                    <fast-icon [icon]="checkIcon" className="size-4" />
-                  }
-                </span>
-                @if (optionTemplate()) {
-                  <span class="min-w-0 flex-1">
-                    <ng-container
-                      [ngTemplateOutlet]="optionTemplate()!"
-                      [ngTemplateOutletContext]="{ $implicit: opt, selected: value().includes(opt.value) }"
-                    />
-                  </span>
-                } @else {
-                  <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
-                }
-              </button>
-            }
+          @for (val of value(); track val) {
+            <span [attr.data-disabled]="disabled() ? '' : null" [attr.class]="fieldChip">
+              <span class="min-w-0 truncate">{{ labelFor(val) }}</span>
+              @if (!readonly()) {
+                <button
+                  type="button"
+                  [disabled]="disabled()"
+                  [attr.aria-label]="removeLabelFor(labelFor(val))"
+                  (click)="$event.stopPropagation(); remove(val)"
+                  [attr.class]="fieldChipRemove"
+                >
+                  <fast-icon [icon]="closeIcon" className="size-3" />
+                </button>
+              }
+            </span>
           }
+          <input
+            #inputEl
+            type="text"
+            role="combobox"
+            autocomplete="off"
+            [attr.id]="id() ?? null"
+            [attr.aria-expanded]="isOpen()"
+            [attr.aria-controls]="isOpen() ? listboxId : null"
+            [attr.aria-activedescendant]="isOpen() && highlighted() >= 0 ? optId(highlighted()) : null"
+            aria-autocomplete="list"
+            [attr.aria-invalid]="invalid() ? 'true' : null"
+            [attr.aria-required]="required() ? 'true' : null"
+            [disabled]="disabled()"
+            [readOnly]="readonly()"
+            [attr.placeholder]="value().length === 0 ? (placeholder() ?? '') : ''"
+            [attr.aria-label]="ariaLabelledBy() ? null : (ariaLabel() ?? placeholder() ?? 'Filter options')"
+            [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+            [attr.aria-describedby]="ariaDescribedBy() ?? null"
+            [value]="query()"
+            (focus)="openPopup()"
+            (input)="onInput($event)"
+            (keydown)="onKeydown($event)"
+            (blur)="onBlur($event)"
+            [attr.class]="cn(fieldInput, 'min-w-20 flex-1 self-auto')"
+          />
         </div>
-      </ng-template>
-    </div>
+        @if (labels().results && isOpen()) {
+          <span role="status" class="sr-only">{{ labels().results!(filtered().length) }}</span>
+        }
+
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayMinWidth]="panelMinWidth()"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="open.set(false)"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
+        >
+          <div
+            #popupEl
+            data-slot="popup"
+            role="listbox"
+            aria-multiselectable="true"
+            [attr.id]="listboxId"
+            [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Options'"
+            [attr.class]="cn(popup.popup, 'w-full', globalSlots()?.popup, slotClasses().popup)"
+          >
+            @if (filtered().length === 0) {
+              <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ labels().empty }}</div>
+            } @else {
+              @for (opt of filtered(); track opt.value; let i = $index) {
+                <button
+                  type="button"
+                  data-slot="option"
+                  role="option"
+                  tabindex="-1"
+                  [attr.id]="optId(i)"
+                  [attr.aria-selected]="value().includes(opt.value)"
+                  [attr.aria-disabled]="opt.disabled ? 'true' : null"
+                  [attr.data-highlighted]="highlighted() === i ? '' : null"
+                  [attr.data-disabled]="opt.disabled ? '' : null"
+                  (mousedown)="$event.preventDefault()"
+                  (mouseenter)="!opt.disabled && highlighted.set(i)"
+                  (click)="toggle(opt)"
+                  [attr.class]="cn(popup.item, 'w-full text-start', globalSlots()?.option, slotClasses().option)"
+                >
+                  <span [attr.class]="popup.indicator">
+                    @if (value().includes(opt.value)) {
+                      <fast-icon [icon]="checkIcon" className="size-4" />
+                    }
+                  </span>
+                  @if (optionTemplate()) {
+                    <span class="min-w-0 flex-1">
+                      <ng-container
+                        [ngTemplateOutlet]="optionTemplate()!"
+                        [ngTemplateOutletContext]="{ $implicit: opt, selected: value().includes(opt.value) }"
+                      />
+                    </span>
+                  } @else {
+                    <span class="min-w-0 flex-1 truncate">{{ opt.label }}</span>
+                  }
+                </button>
+              }
+            }
+          </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastMultiSelectComponent {
@@ -724,7 +797,7 @@ export class FastMultiSelectComponent {
   protected readonly closeIcon = X;
   protected readonly checkIcon = Check;
   protected readonly positions = DROPDOWN_POSITIONS;
-  protected readonly listboxId = `fast-ms-lb-${++advUid}`;
+  protected readonly listboxId = inject(FastIdService).next("fast-ms-lb");
   protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.multiSelect);
 
   private readonly boxEl = viewChild<ElementRef<HTMLDivElement>>("boxEl");
@@ -768,7 +841,7 @@ export class FastMultiSelectComponent {
   /** Angular 22 Signal Forms `FormValueControl` touch signal emitted on blur. */
   readonly touch = output<void>();
 
-  protected readonly isOpen = computed(() => this.open() && !this.disabled());
+  protected readonly isOpen = computed(() => this.open() && !this.disabled() && !this.readonly());
   protected readonly filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
     return this.options().filter((o) => !q || o.label.toLowerCase().includes(q));
@@ -792,7 +865,7 @@ export class FastMultiSelectComponent {
   }
 
   protected openPopup(): void {
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     const width = this.boxEl()?.nativeElement.getBoundingClientRect().width;
     if (width && width > 0) this.panelMinWidth.set(Math.round(width));
     this.highlighted.set(this.filtered().findIndex((o) => !o.disabled));
@@ -800,12 +873,25 @@ export class FastMultiSelectComponent {
   }
 
   protected onInput(event: Event): void {
+    if (this.disabled() || this.readonly()) {
+      (event.target as HTMLInputElement).value = "";
+      return;
+    }
     this.query.set((event.target as HTMLInputElement).value);
     if (!this.open()) this.openPopup();
     this.highlighted.set(this.filtered().findIndex((o) => !o.disabled));
   }
 
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.open.set(false);
+      this.query.set("");
+    }
+  }
+
   protected onKeydown(event: KeyboardEvent): void {
+    if (this.disabled() || this.readonly()) return;
     const list = this.filtered();
     if (event.key === "Escape") {
       event.preventDefault();
@@ -847,13 +933,14 @@ export class FastMultiSelectComponent {
   }
 
   protected toggle(opt: ComboboxOption): void {
-    if (opt.disabled) return;
+    if (opt.disabled || this.disabled() || this.readonly()) return;
     const current = this.value();
     this.value.set(current.includes(opt.value) ? current.filter((v) => v !== opt.value) : [...current, opt.value]);
     this.query.set("");
   }
 
   protected remove(val: string): void {
+    if (this.disabled() || this.readonly()) return;
     this.value.set(this.value().filter((v) => v !== val));
     this.focusInput();
   }
@@ -864,13 +951,18 @@ export class FastMultiSelectComponent {
     this.open.set(false);
     this.query.set("");
     this.blurred.emit();
+    this.touch.emit();
   }
 
   protected onOutsideClick(event: MouseEvent): void {
     if (this.boxEl()?.nativeElement.contains(event.target as Node)) return;
+    const wasOpen = this.open();
     this.open.set(false);
     this.query.set("");
-    this.blurred.emit();
+    if (wasOpen && document.activeElement !== this.inputEl()?.nativeElement) {
+      this.blurred.emit();
+      this.touch.emit();
+    }
   }
 }
 
@@ -884,47 +976,52 @@ export class FastMultiSelectComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div
-      #boxEl
-      [attr.data-invalid]="invalid() ? '' : null"
-      [attr.data-disabled]="disabled() ? '' : null"
-      [attr.class]="cn(fieldControl({ size: size() }), fieldChipsBox, className())"
-      (click)="focusInput()"
-    >
-      @for (tag of value(); track tag + $index; let i = $index) {
-        <span [attr.data-disabled]="disabled() ? '' : null" [attr.class]="fieldChip">
-          <span class="min-w-0 truncate">{{ tag }}</span>
-          <button
-            type="button"
-            [disabled]="disabled()"
-            [attr.aria-label]="removeLabelFor(tag)"
-            (click)="$event.stopPropagation(); removeAt(i)"
-            [attr.class]="fieldChipRemove"
-          >
-            <fast-icon [icon]="closeIcon" className="size-3" />
-          </button>
-        </span>
-      }
-      <input
-        #inputEl
-        type="text"
-        autocomplete="off"
-        [attr.id]="id() ?? null"
-        [disabled]="disabled()"
-        [attr.placeholder]="value().length === 0 ? (placeholder() ?? '') : ''"
-        [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Add tags'"
-        [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-        [attr.aria-describedby]="ariaDescribedBy() ?? null"
-        [attr.aria-invalid]="invalid() ? 'true' : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        [value]="draft()"
-        (input)="onDraftInput($event)"
-        (keydown)="onKeydown($event)"
-        (paste)="onPaste($event)"
-        (blur)="onBlur()"
-        [attr.class]="cn(fieldInput, 'min-w-20 flex-1 self-auto')"
-      />
-    </div>
+    @if (!hidden()) {
+      <div
+        #boxEl
+        [attr.data-invalid]="invalid() ? '' : null"
+        [attr.data-disabled]="disabled() ? '' : null"
+        [attr.class]="cn(fieldControl({ size: size() }), fieldChipsBox, className())"
+        (click)="focusInput()"
+      >
+        @for (tag of value(); track tag + $index; let i = $index) {
+          <span [attr.data-disabled]="disabled() ? '' : null" [attr.class]="fieldChip">
+            <span class="min-w-0 truncate">{{ tag }}</span>
+            @if (!readonly()) {
+              <button
+                type="button"
+                [disabled]="disabled()"
+                [attr.aria-label]="removeLabelFor(tag)"
+                (click)="$event.stopPropagation(); removeAt(i)"
+                [attr.class]="fieldChipRemove"
+              >
+                <fast-icon [icon]="closeIcon" className="size-3" />
+              </button>
+            }
+          </span>
+        }
+        <input
+          #inputEl
+          type="text"
+          autocomplete="off"
+          [attr.id]="id() ?? null"
+          [disabled]="disabled()"
+          [readOnly]="readonly()"
+          [attr.placeholder]="value().length === 0 ? (placeholder() ?? '') : ''"
+          [attr.aria-label]="ariaLabelledBy() ? null : (ariaLabel() ?? placeholder() ?? 'Add tags')"
+          [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+          [attr.aria-describedby]="ariaDescribedBy() ?? null"
+          [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [value]="draft()"
+          (input)="onDraftInput($event)"
+          (keydown)="onKeydown($event)"
+          (paste)="onPaste($event)"
+          (blur)="onBlur()"
+          [attr.class]="cn(fieldInput, 'min-w-20 flex-1 self-auto')"
+        />
+      </div>
+    }
   `,
 })
 export class FastTagsInputComponent {
@@ -938,6 +1035,10 @@ export class FastTagsInputComponent {
   protected readonly draft = signal("");
 
   protected onDraftInput(event: Event): void {
+    if (this.disabled() || this.readonly()) {
+      (event.target as HTMLInputElement).value = "";
+      return;
+    }
     this.draft.set((event.target as HTMLInputElement).value);
   }
 
@@ -984,6 +1085,7 @@ export class FastTagsInputComponent {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (this.disabled() || this.readonly()) return;
     if (event.isComposing || event.keyCode === 229) return;
     if (event.key === "Enter") {
       if (this.draft().trim() !== "") {
@@ -999,21 +1101,28 @@ export class FastTagsInputComponent {
   }
 
   protected onPaste(event: ClipboardEvent): void {
+    if (this.disabled() || this.readonly()) {
+      event.preventDefault();
+      return;
+    }
     const text = event.clipboardData?.getData("text") ?? "";
     const seps = this.separators();
-    if (!seps.some((s) => text.includes(s))) return;
+    if (!seps.some((s) => text.includes(s)) && !text.includes("\n")) return;
     event.preventDefault();
-    const pattern = new RegExp(`[${seps.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("")}\\n]+`);
+    const pattern = new RegExp(`[${seps.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("")}\\r\\n]+`);
     this.commitMany(text.split(pattern));
   }
 
   protected onBlur(): void {
-    if (this.draft().trim() !== "") this.commitMany([this.draft()]);
+    if (!this.disabled() && !this.readonly() && this.draft().trim() !== "") {
+      this.commitMany([this.draft()]);
+    }
     this.blurred.emit();
     this.touch.emit();
   }
 
   protected removeAt(index: number): void {
+    if (this.disabled() || this.readonly()) return;
     this.value.set(this.value().filter((_, i) => i !== index));
     this.focusInput();
   }
@@ -1041,130 +1150,165 @@ export class FastTagsInputComponent {
  */
 @Component({
   selector: "fast-tree-select",
-  imports: [OverlayModule, FastIconComponent],
+  imports: [OverlayModule, NgTemplateOutlet, FastIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div class="contents">
-      <button
-        #triggerBtn
-        cdkOverlayOrigin
-        #origin="cdkOverlayOrigin"
-        type="button"
-        [attr.id]="id() ?? null"
-        [disabled]="disabled()"
-        [attr.aria-label]="
-          ariaLabelledBy() ? null : ariaLabel() ? ariaLabel() + ': ' + (selectedLabel() || placeholder() || '') : null
-        "
-        [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
-        [attr.aria-describedby]="ariaDescribedBy() ?? null"
-        [attr.aria-invalid]="invalid() ? 'true' : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        [attr.aria-expanded]="isOpen()"
-        aria-haspopup="listbox"
-        [attr.data-popup-open]="isOpen() ? '' : null"
-        [attr.data-invalid]="invalid() ? '' : null"
-        [attr.data-disabled]="disabled() ? '' : null"
-        (click)="toggle()"
-        (blur)="onTriggerBlur()"
-        [attr.class]="
-          cn(
-            fieldControl({ size: size() }),
-            'cursor-pointer justify-between data-popup-open:border-primary-active',
-            className()
-          )
-        "
-      >
-        <span
-          [attr.id]="valueId"
-          [attr.class]="cn('min-w-0 flex-1 truncate text-start', !selectedLabel() && 'text-fg-tertiary')"
+    @if (!hidden()) {
+      <div class="contents">
+        <button
+          #triggerBtn
+          cdkOverlayOrigin
+          #origin="cdkOverlayOrigin"
+          type="button"
+          data-slot="trigger"
+          [attr.id]="id() ?? null"
+          [disabled]="disabled()"
+          [attr.aria-label]="
+            ariaLabelledBy() ? null : ariaLabel() ? ariaLabel() + ': ' + (selectedLabel() || placeholder() || '') : null
+          "
+          [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
+          [attr.aria-describedby]="ariaDescribedBy() ?? null"
+          [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-expanded]="isOpen()"
+          aria-haspopup="listbox"
+          [attr.data-popup-open]="isOpen() ? '' : null"
+          [attr.data-invalid]="invalid() ? '' : null"
+          [attr.data-disabled]="disabled() ? '' : null"
+          (click)="toggle()"
+          (blur)="onTriggerBlur()"
+          [attr.class]="
+            cn(
+              fieldControl({ size: size() }),
+              'cursor-pointer justify-between data-popup-open:border-primary-active',
+              slotClasses().trigger,
+              className()
+            )
+          "
         >
-          {{ selectedLabel() || placeholder() || "" }}
-        </span>
-        <fast-icon [icon]="chevronDown" className="size-3.5 shrink-0 text-fg-secondary" />
-      </button>
+          <span
+            [attr.id]="valueId"
+            [attr.class]="cn('min-w-0 flex-1 truncate text-start', !selectedLabel() && 'text-fg-tertiary')"
+          >
+            {{ selectedLabel() || placeholder() || "" }}
+          </span>
+          <fast-icon [icon]="chevronDown" className="size-3.5 shrink-0 text-fg-secondary" />
+        </button>
 
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="isOpen()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayMinWidth]="panelMinWidth()"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-        (overlayKeydown)="onOverlayKeydown($event)"
-      >
-        <div
-          #popupEl
-          role="dialog"
-          [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Tree options'"
-          [attr.class]="cn(popup.popup, 'w-full p-1.5')"
-          (keydown)="onPopupKeydown($event)"
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayMinWidth]="panelMinWidth()"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="open.set(false)"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
         >
-          <input
-            #searchEl
-            type="text"
-            autocomplete="off"
-            [attr.aria-label]="'Filter ' + (ariaLabel() ?? 'options')"
-            placeholder="Filter..."
-            [value]="query()"
-            (input)="onQueryInput($event)"
-            class="mb-1.5 w-full rounded-sm border border-line bg-surface px-2 py-1 text-caption text-fg outline-none placeholder:text-fg-tertiary focus:border-primary-active"
-          />
-          <div role="listbox" [attr.aria-label]="ariaLabel() ?? 'Options'" class="max-h-60 overflow-y-auto">
-            @if (flattened().length === 0) {
-              <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ emptyText() }}</div>
-            } @else {
-              @for (node of flattened(); track node.option.value; let i = $index) {
-                <div class="flex items-center" [style.paddingInlineStart.px]="node.depth * 16">
-                  @if (node.hasChildren) {
+          <div
+            #popupEl
+            data-slot="popup"
+            role="dialog"
+            [attr.aria-label]="ariaLabel() ?? placeholder() ?? 'Tree options'"
+            [attr.class]="cn(popup.popup, 'w-full p-1.5', slotClasses().popup)"
+            (keydown)="onPopupKeydown($event)"
+          >
+            <input
+              #searchEl
+              type="text"
+              role="combobox"
+              autocomplete="off"
+              [attr.aria-expanded]="true"
+              [attr.aria-controls]="listboxId"
+              [attr.aria-activedescendant]="
+                highlighted() >= 0 && flattened()[highlighted()] ? optId(highlighted()) : null
+              "
+              [attr.aria-label]="'Filter ' + (ariaLabel() ?? 'options')"
+              placeholder="Filter..."
+              [value]="query()"
+              (input)="onQueryInput($event)"
+              class="mb-1.5 w-full rounded-sm border border-line bg-surface px-2 py-1 text-caption text-fg outline-none placeholder:text-fg-tertiary focus:border-primary-active"
+            />
+            <div
+              [attr.id]="listboxId"
+              role="listbox"
+              [attr.aria-label]="ariaLabel() ?? 'Options'"
+              class="max-h-60 overflow-y-auto"
+            >
+              @if (flattened().length === 0) {
+                <div class="px-2 py-1.5 text-body-sm text-fg-secondary">{{ emptyText() }}</div>
+              } @else {
+                @for (node of flattened(); track node.option.value; let i = $index) {
+                  <div class="flex items-center" [style.paddingInlineStart.px]="node.depth * 16">
+                    @if (node.hasChildren) {
+                      <button
+                        type="button"
+                        [attr.aria-label]="
+                          (isExpanded(node.option.value) ? 'Collapse ' : 'Expand ') + node.option.label
+                        "
+                        [attr.aria-expanded]="isExpanded(node.option.value)"
+                        (click)="toggleExpand(node.option.value)"
+                        class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-fg-tertiary hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                      >
+                        <fast-icon
+                          [icon]="isExpanded(node.option.value) ? chevronDown : chevronRight"
+                          [className]="cn('size-3.5', !isExpanded(node.option.value) && 'rtl:rotate-180')"
+                        />
+                      </button>
+                    } @else {
+                      <span class="inline-block w-6 shrink-0"></span>
+                    }
                     <button
                       type="button"
-                      [attr.aria-label]="(isExpanded(node.option.value) ? 'Collapse ' : 'Expand ') + node.option.label"
-                      [attr.aria-expanded]="isExpanded(node.option.value)"
-                      (click)="toggleExpand(node.option.value)"
-                      class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-fg-tertiary hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
+                      data-slot="option"
+                      role="option"
+                      [attr.id]="optId(i)"
+                      [disabled]="node.option.disabled ?? false"
+                      [attr.aria-disabled]="node.option.disabled ? 'true' : null"
+                      [attr.aria-selected]="value() === node.option.value"
+                      [attr.data-highlighted]="highlighted() === i ? '' : null"
+                      [attr.data-disabled]="node.option.disabled ? '' : null"
+                      (mouseenter)="!node.option.disabled && highlighted.set(i)"
+                      (click)="choose(node.option)"
+                      [attr.class]="cn(popup.item, 'flex-1 text-start', slotClasses().option)"
                     >
-                      <fast-icon
-                        [icon]="isExpanded(node.option.value) ? chevronDown : chevronRight"
-                        [className]="cn('size-3.5', !isExpanded(node.option.value) && 'rtl:rotate-180')"
-                      />
-                    </button>
-                  } @else {
-                    <span class="inline-block w-6 shrink-0"></span>
-                  }
-                  <button
-                    type="button"
-                    role="option"
-                    [disabled]="node.option.disabled ?? false"
-                    [attr.aria-disabled]="node.option.disabled ? 'true' : null"
-                    [attr.aria-selected]="value() === node.option.value"
-                    [attr.data-highlighted]="highlighted() === i ? '' : null"
-                    [attr.data-disabled]="node.option.disabled ? '' : null"
-                    (mouseenter)="!node.option.disabled && highlighted.set(i)"
-                    (click)="choose(node.option)"
-                    [attr.class]="cn(popup.item, 'flex-1 text-start')"
-                  >
-                    <span [attr.class]="popup.indicator">
-                      @if (value() === node.option.value) {
-                        <fast-icon [icon]="checkIcon" className="size-4" />
+                      <span [attr.class]="popup.indicator">
+                        @if (value() === node.option.value) {
+                          <fast-icon [icon]="checkIcon" className="size-4" />
+                        }
+                      </span>
+                      @if (optionTemplate()) {
+                        <span class="min-w-0 flex-1">
+                          <ng-container
+                            [ngTemplateOutlet]="optionTemplate()!"
+                            [ngTemplateOutletContext]="{
+                              $implicit: node.option,
+                              selected: value() === node.option.value,
+                            }"
+                          />
+                        </span>
+                      } @else {
+                        <span class="min-w-0 flex-1 truncate">{{ node.option.label }}</span>
                       }
-                    </span>
-                    <span class="min-w-0 flex-1 truncate">{{ node.option.label }}</span>
-                  </button>
-                </div>
+                    </button>
+                  </div>
+                }
               }
-            }
+            </div>
           </div>
-        </div>
-      </ng-template>
-    </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastTreeSelectComponent {
-  private static nextUid = 0;
-  protected readonly valueId = `fast-ts-val-${++FastTreeSelectComponent.nextUid}`;
+  private readonly ids = inject(FastIdService);
+  protected readonly valueId = this.ids.next("fast-ts-val");
+  protected readonly listboxId = this.ids.next("fast-ts-lb");
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly fieldControl = fieldControl;
@@ -1200,7 +1344,9 @@ export class FastTreeSelectComponent {
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   /** Optional custom template for rendering each option (`let-opt let-selected="selected"`). */
-  readonly optionTemplate = input<TemplateRef<{ $implicit: ComboboxOption; selected: boolean }> | undefined>(undefined);
+  readonly optionTemplate = input<TemplateRef<{ $implicit: TreeSelectOption; selected: boolean }> | undefined>(
+    undefined,
+  );
   /** Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). */
   readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
@@ -1308,15 +1454,24 @@ export class FastTreeSelectComponent {
     }
   }
 
+  protected optId(index: number): string {
+    return `${this.listboxId}-o-${index}`;
+  }
+
   protected onPopupKeydown(event: KeyboardEvent): void {
     const list = this.flattened();
     if (list.length === 0) return;
-    if (event.key === "ArrowDown") {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      this.highlighted.set((this.highlighted() + 1) % list.length);
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      this.highlighted.set((this.highlighted() - 1 + list.length) % list.length);
+      const delta = event.key === "ArrowDown" ? 1 : -1;
+      const start = this.highlighted();
+      for (let step = 1; step <= list.length; step++) {
+        const idx = (start + step * delta + list.length) % list.length;
+        if (!list[idx]!.option.disabled) {
+          this.highlighted.set(idx);
+          return;
+        }
+      }
     } else if (event.key === "Enter") {
       const target = list[this.highlighted()];
       if (target && !target.option.disabled) {
@@ -1339,112 +1494,132 @@ export class FastTreeSelectComponent {
  */
 @Component({
   selector: "fast-cascader",
-  imports: [OverlayModule, FastIconComponent],
+  imports: [OverlayModule, NgTemplateOutlet, FastIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div class="contents">
-      <button
-        #triggerBtn
-        cdkOverlayOrigin
-        #origin="cdkOverlayOrigin"
-        type="button"
-        [attr.id]="id() ?? null"
-        [disabled]="disabled()"
-        [attr.aria-label]="
-          ariaLabelledBy() ? null : ariaLabel() ? ariaLabel() + ': ' + (displayPath() || placeholder() || '') : null
-        "
-        [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
-        [attr.aria-describedby]="ariaDescribedBy() ?? null"
-        [attr.aria-invalid]="invalid() ? 'true' : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        [attr.aria-expanded]="isOpen()"
-        aria-haspopup="dialog"
-        [attr.data-popup-open]="isOpen() ? '' : null"
-        [attr.data-invalid]="invalid() ? '' : null"
-        [attr.data-disabled]="disabled() ? '' : null"
-        (click)="toggle()"
-        (blur)="onTriggerBlur()"
-        [attr.class]="
-          cn(
-            fieldControl({ size: size() }),
-            'cursor-pointer justify-between data-popup-open:border-primary-active',
-            className()
-          )
-        "
-      >
-        <span
-          [attr.id]="valueId"
-          [attr.class]="cn('min-w-0 flex-1 truncate text-start', displayPath() === '' && 'text-fg-tertiary')"
+    @if (!hidden()) {
+      <div class="contents">
+        <button
+          #triggerBtn
+          cdkOverlayOrigin
+          #origin="cdkOverlayOrigin"
+          type="button"
+          data-slot="trigger"
+          [attr.id]="id() ?? null"
+          [disabled]="disabled()"
+          [attr.aria-label]="
+            ariaLabelledBy() ? null : ariaLabel() ? ariaLabel() + ': ' + (displayPath() || placeholder() || '') : null
+          "
+          [attr.aria-labelledby]="ariaLabelledBy() ? ariaLabelledBy() + ' ' + valueId : null"
+          [attr.aria-describedby]="ariaDescribedBy() ?? null"
+          [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          [attr.aria-expanded]="isOpen()"
+          aria-haspopup="dialog"
+          [attr.data-popup-open]="isOpen() ? '' : null"
+          [attr.data-invalid]="invalid() ? '' : null"
+          [attr.data-disabled]="disabled() ? '' : null"
+          (click)="toggle()"
+          (blur)="onTriggerBlur()"
+          [attr.class]="
+            cn(
+              fieldControl({ size: size() }),
+              'cursor-pointer justify-between data-popup-open:border-primary-active',
+              slotClasses().trigger,
+              className()
+            )
+          "
         >
-          {{ displayPath() || placeholder() || "" }}
-        </span>
-        <fast-icon [icon]="chevronDown" className="size-3.5 shrink-0 text-fg-secondary" />
-      </button>
+          <span
+            [attr.id]="valueId"
+            [attr.class]="cn('min-w-0 flex-1 truncate text-start', displayPath() === '' && 'text-fg-tertiary')"
+          >
+            {{ displayPath() || placeholder() || "" }}
+          </span>
+          <fast-icon [icon]="chevronDown" className="size-3.5 shrink-0 text-fg-secondary" />
+        </button>
 
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="isOpen()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-        (overlayKeydown)="onOverlayKeydown($event)"
-      >
-        <div
-          #popupEl
-          role="dialog"
-          [attr.aria-label]="labels().choose ?? ariaLabel() ?? 'Choose path'"
-          [attr.class]="cn(popup.popup, 'flex divide-x divide-line overflow-hidden p-0')"
-          (keydown)="onPanelKeydown($event)"
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="isOpen()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="open.set(false)"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
         >
-          @if (options().length === 0) {
-            <div class="px-3 py-2 text-body-sm text-fg-secondary">{{ labels().empty }}</div>
-          } @else {
-            @for (col of columns(); track $index; let level = $index) {
-              <div
-                role="listbox"
-                [attr.aria-label]="columnLabel(level)"
-                class="max-h-64 min-w-44 overflow-y-auto p-1.5"
-              >
-                @for (opt of col; track opt.value; let rowIdx = $index) {
-                  <button
-                    type="button"
-                    role="option"
-                    [attr.data-level]="level"
-                    [attr.data-row]="rowIdx"
-                    [disabled]="opt.disabled ?? false"
-                    [attr.aria-disabled]="opt.disabled ? 'true' : null"
-                    [attr.aria-selected]="effectivePath()[level] === opt.value"
-                    [attr.data-highlighted]="effectivePath()[level] === opt.value ? '' : null"
-                    [attr.data-disabled]="opt.disabled ? '' : null"
-                    (click)="selectAt(level, opt)"
-                    [attr.class]="
-                      cn(
-                        popup.item,
-                        'w-full justify-between text-start',
-                        effectivePath()[level] === opt.value && 'font-medium'
-                      )
-                    "
-                  >
-                    <span class="truncate">{{ opt.label }}</span>
-                    @if (opt.children && opt.children.length > 0) {
-                      <fast-icon [icon]="chevronRight" className="size-3.5 text-fg-tertiary rtl:rotate-180" />
-                    }
-                  </button>
-                }
-              </div>
+          <div
+            #popupEl
+            data-slot="popup"
+            role="dialog"
+            [attr.aria-label]="labels().choose ?? ariaLabel() ?? 'Choose path'"
+            [attr.class]="cn(popup.popup, 'flex divide-x divide-line overflow-hidden p-0', slotClasses().popup)"
+            (keydown)="onPanelKeydown($event)"
+          >
+            @if (options().length === 0) {
+              <div class="px-3 py-2 text-body-sm text-fg-secondary">{{ labels().empty }}</div>
+            } @else {
+              @for (col of columns(); track $index; let level = $index) {
+                <div
+                  role="listbox"
+                  [attr.aria-label]="columnLabel(level)"
+                  class="max-h-64 min-w-44 overflow-y-auto p-1.5"
+                >
+                  @for (opt of col; track opt.value; let rowIdx = $index) {
+                    <button
+                      type="button"
+                      data-slot="option"
+                      role="option"
+                      [attr.data-level]="level"
+                      [attr.data-row]="rowIdx"
+                      [disabled]="opt.disabled ?? false"
+                      [attr.aria-disabled]="opt.disabled ? 'true' : null"
+                      [attr.aria-selected]="effectivePath()[level] === opt.value"
+                      [attr.data-highlighted]="effectivePath()[level] === opt.value ? '' : null"
+                      [attr.data-disabled]="opt.disabled ? '' : null"
+                      (click)="selectAt(level, opt)"
+                      [attr.class]="
+                        cn(
+                          popup.item,
+                          'w-full justify-between text-start',
+                          effectivePath()[level] === opt.value && 'font-medium',
+                          slotClasses().option
+                        )
+                      "
+                    >
+                      @if (optionTemplate()) {
+                        <span class="min-w-0 flex-1">
+                          <ng-container
+                            [ngTemplateOutlet]="optionTemplate()!"
+                            [ngTemplateOutletContext]="{
+                              $implicit: opt,
+                              selected: effectivePath()[level] === opt.value,
+                            }"
+                          />
+                        </span>
+                      } @else {
+                        <span class="truncate">{{ opt.label }}</span>
+                      }
+                      @if (opt.children && opt.children.length > 0) {
+                        <fast-icon [icon]="chevronRight" className="size-3.5 text-fg-tertiary rtl:rotate-180" />
+                      }
+                    </button>
+                  }
+                </div>
+              }
             }
-          }
-        </div>
-      </ng-template>
-    </div>
+          </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastCascaderComponent {
-  private static nextUid = 0;
-  protected readonly valueId = `fast-cas-val-${++FastCascaderComponent.nextUid}`;
+  protected readonly valueId = inject(FastIdService).next("fast-cas-val");
   private readonly theme = inject(FastUiThemeService);
   protected readonly cn = cn;
   protected readonly popup = popup;
@@ -1474,7 +1649,7 @@ export class FastCascaderComponent {
   readonly ariaLabelledBy = input<string | undefined>(undefined, { alias: "aria-labelledby" });
   readonly ariaDescribedBy = input<string | undefined>(undefined, { alias: "aria-describedby" });
   /** Optional custom template for rendering each option (`let-opt let-selected="selected"`). */
-  readonly optionTemplate = input<TemplateRef<{ $implicit: ComboboxOption; selected: boolean }> | undefined>(undefined);
+  readonly optionTemplate = input<TemplateRef<{ $implicit: CascaderOption; selected: boolean }> | undefined>(undefined);
   /** Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). */
   readonly slotClasses = input<Partial<Record<"trigger" | "popup" | "option", string>>>({});
   readonly className = input<string>("");
@@ -1607,7 +1782,8 @@ export class FastCascaderComponent {
       if (opt && !opt.disabled && opt.children && opt.children.length > 0) {
         event.preventDefault();
         this.activePath.set([...this.effectivePath().slice(0, level), opt.value]);
-        focusCell(level + 1, 0);
+        const firstEnabled = opt.children.findIndex((c) => !c.disabled);
+        focusCell(level + 1, firstEnabled === -1 ? 0 : firstEnabled);
       }
     } else if (event.key === drillOutKey && level > 0) {
       event.preventDefault();
@@ -1643,86 +1819,98 @@ export class FastCascaderComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div #rootEl [attr.class]="cn('flex flex-col gap-3', className())">
-      <div
-        role="group"
-        [attr.aria-label]="ariaLabel() ?? labels().dropzone"
-        [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-        [attr.aria-describedby]="ariaDescribedBy() ?? null"
-        [attr.aria-invalid]="invalid() ? 'true' : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        [attr.data-dragging]="dragging() ? '' : null"
-        [attr.data-invalid]="invalid() ? '' : null"
-        [attr.data-disabled]="disabled() ? '' : null"
-        (dragover)="onDragOver($event)"
-        (dragleave)="onDragLeave($event)"
-        (drop)="onDrop($event)"
-        class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center transition-colors data-disabled:cursor-not-allowed data-disabled:bg-subtle data-disabled:opacity-60 data-dragging:border-primary data-dragging:bg-primary-light data-invalid:border-error-solid"
-      >
-        <input
-          #fileInput
-          type="file"
-          class="hidden"
-          [attr.id]="id() ?? null"
-          [attr.name]="name() ?? null"
-          [attr.accept]="accept() ?? null"
-          [multiple]="multiple()"
-          [disabled]="disabled()"
-          (change)="onFileInput($event)"
-        />
-        <fast-icon [icon]="uploadIcon" className="size-6 text-fg-tertiary" />
-        <span class="text-body-sm font-medium text-fg">{{ labels().dropzone }}</span>
-        @if (description()) {
-          <span class="text-caption text-fg-secondary">{{ description() }}</span>
-        }
-        <fast-button #browseBtn variant="secondary" size="small" [disabled]="disabled()" (clicked)="openFilePicker()">
-          {{ labels().browse }}
-        </fast-button>
-      </div>
-
-      @if (files().length > 0) {
-        <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
-          @for (file of files(); track file.name + file.size + file.lastModified + $index; let i = $index) {
-            <li class="flex flex-col gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-body-sm">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex min-w-0 items-center gap-2">
-                  <fast-icon [icon]="fileIcon" className="size-4 shrink-0 text-fg-tertiary" />
-                  <span class="truncate font-medium text-fg">{{ file.name }}</span>
-                  <span class="shrink-0 text-caption text-fg-tertiary tabular-nums">
-                    {{ formatFileSize(file.size, locale()) }}
-                  </span>
-                </div>
-                <fast-button
-                  variant="subtle"
-                  size="small"
-                  [iconOnly]="true"
-                  [disabled]="disabled()"
-                  [aria-label]="removeLabelFor(file.name)"
-                  [icon]="closeIcon"
-                  (clicked)="removeAt(i)"
-                />
-              </div>
-              @if (statusFor(file); as st) {
-                @if (st.progress !== undefined && !st.error) {
-                  <div
-                    role="progressbar"
-                    [attr.aria-valuenow]="st.progress"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    class="h-1.5 w-full overflow-hidden rounded-pill bg-primary-light"
-                  >
-                    <div class="h-full rounded-pill bg-primary transition-[width]" [style.width.%]="st.progress"></div>
-                  </div>
-                }
-                @if (st.error) {
-                  <p role="alert" class="m-0 text-caption text-error-text">{{ st.error }}</p>
-                }
-              }
-            </li>
+    @if (!hidden()) {
+      <div #rootEl [attr.class]="cn('flex flex-col gap-3', className())">
+        <div
+          role="group"
+          [attr.aria-label]="ariaLabel() ?? labels().dropzone"
+          [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+          [attr.aria-describedby]="ariaDescribedBy() ?? null"
+          [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.data-dragging]="dragging() ? '' : null"
+          [attr.data-invalid]="invalid() ? '' : null"
+          [attr.data-disabled]="disabled() ? '' : null"
+          (dragover)="onDragOver($event)"
+          (dragleave)="onDragLeave($event)"
+          (drop)="onDrop($event)"
+          class="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface p-6 text-center transition-colors data-disabled:cursor-not-allowed data-disabled:bg-subtle data-disabled:opacity-60 data-dragging:border-primary data-dragging:bg-primary-light data-invalid:border-error-solid"
+        >
+          <input
+            #fileInput
+            type="file"
+            class="hidden"
+            [attr.id]="id() ?? null"
+            [attr.name]="name() ?? null"
+            [attr.accept]="accept() ?? null"
+            [multiple]="multiple()"
+            [disabled]="disabled() || readonly()"
+            (change)="onFileInput($event)"
+          />
+          <fast-icon [icon]="uploadIcon" className="size-6 text-fg-tertiary" />
+          <span class="text-body-sm font-medium text-fg">{{ labels().dropzone }}</span>
+          @if (description()) {
+            <span class="text-caption text-fg-secondary">{{ description() }}</span>
           }
-        </ul>
-      }
-    </div>
+          <fast-button
+            #browseBtn
+            variant="secondary"
+            size="small"
+            [disabled]="disabled() || readonly()"
+            (clicked)="openFilePicker()"
+          >
+            {{ labels().browse }}
+          </fast-button>
+        </div>
+
+        @if (files().length > 0) {
+          <ul class="m-0 flex list-none flex-col gap-1.5 p-0">
+            @for (file of files(); track file.name + file.size + file.lastModified + $index; let i = $index) {
+              <li class="flex flex-col gap-1.5 rounded-md border border-line bg-surface px-3 py-2 text-body-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <fast-icon [icon]="fileIcon" className="size-4 shrink-0 text-fg-tertiary" />
+                    <span class="truncate font-medium text-fg">{{ file.name }}</span>
+                    <span class="shrink-0 text-caption text-fg-tertiary tabular-nums">
+                      {{ formatFileSize(file.size, locale()) }}
+                    </span>
+                  </div>
+                  @if (!readonly()) {
+                    <fast-button
+                      variant="subtle"
+                      size="small"
+                      [iconOnly]="true"
+                      [disabled]="disabled()"
+                      [aria-label]="removeLabelFor(file.name)"
+                      [icon]="closeIcon"
+                      (clicked)="removeAt(i)"
+                    />
+                  }
+                </div>
+                @if (statusFor(file); as st) {
+                  @if (st.progress !== undefined && !st.error) {
+                    <div
+                      role="progressbar"
+                      [attr.aria-valuenow]="st.progress"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      class="h-1.5 w-full overflow-hidden rounded-pill bg-primary-light"
+                    >
+                      <div
+                        class="h-full rounded-pill bg-primary transition-[width]"
+                        [style.width.%]="st.progress"
+                      ></div>
+                    </div>
+                  }
+                  @if (st.error) {
+                    <p role="alert" class="m-0 text-caption text-error-text">{{ st.error }}</p>
+                  }
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
   `,
 })
 export class FastFileUploadComponent {
@@ -1785,12 +1973,12 @@ export class FastFileUploadComponent {
   }
 
   protected openFilePicker(): void {
-    if (!this.disabled()) this.fileInput()?.nativeElement.click();
+    if (!this.disabled() && !this.readonly()) this.fileInput()?.nativeElement.click();
   }
 
   protected onDragOver(event: DragEvent): void {
     event.preventDefault();
-    if (!this.disabled()) this.dragging.set(true);
+    if (!this.disabled() && !this.readonly()) this.dragging.set(true);
   }
 
   protected onDragLeave(event: DragEvent): void {
@@ -1802,17 +1990,19 @@ export class FastFileUploadComponent {
   protected onDrop(event: DragEvent): void {
     event.preventDefault();
     this.dragging.set(false);
-    if (this.disabled()) return;
+    if (this.disabled() || this.readonly()) return;
     this.processFiles(Array.from(event.dataTransfer?.files ?? []));
   }
 
   protected onFileInput(event: Event): void {
+    if (this.disabled() || this.readonly()) return;
     const inputEl = event.target as HTMLInputElement;
     this.processFiles(Array.from(inputEl.files ?? []));
     inputEl.value = "";
   }
 
   protected removeAt(index: number): void {
+    if (this.disabled() || this.readonly()) return;
     this.files.set(this.files().filter((_, i) => i !== index));
     focusSoon(() => {
       const root = this.rootEl()?.nativeElement;
@@ -1847,73 +2037,87 @@ export class FastFileUploadComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div cdkOverlayOrigin #origin="cdkOverlayOrigin" class="contents">
-      <textarea
-        #textareaEl
-        [attr.id]="id() ?? null"
-        [attr.rows]="rows()"
-        [attr.placeholder]="placeholder() ?? null"
-        [attr.aria-label]="ariaLabel() ?? null"
-        [attr.aria-labelledby]="ariaLabelledBy() ?? null"
-        [attr.aria-describedby]="ariaDescribedBy() ?? null"
-        [attr.aria-invalid]="invalid() ? 'true' : null"
-        [attr.aria-required]="required() ? 'true' : null"
-        aria-autocomplete="list"
-        [attr.aria-controls]="showPopup() ? listboxId : null"
-        [attr.aria-activedescendant]="showPopup() && highlighted() >= 0 ? optId(highlighted()) : null"
-        [attr.data-invalid]="invalid() ? '' : null"
-        [attr.data-disabled]="disabled() ? '' : null"
-        [disabled]="disabled()"
-        [value]="value()"
-        (input)="onInput($event)"
-        (click)="syncMention()"
-        (keyup)="onKeyup($event)"
-        (keydown)="onKeydown($event)"
-        (blur)="onBlur($event)"
-        [attr.class]="
-          cn(fieldControl({ size: size() }), 'block min-h-19 resize-y py-2.5 placeholder:text-fg-tertiary', className())
-        "
-      ></textarea>
+    @if (!hidden()) {
+      <div class="contents">
+        <textarea
+          #textareaEl
+          cdkOverlayOrigin
+          #origin="cdkOverlayOrigin"
+          role="combobox"
+          [attr.aria-expanded]="showPopup()"
+          [attr.id]="id() ?? null"
+          [attr.rows]="rows()"
+          [attr.placeholder]="placeholder() ?? null"
+          [attr.aria-label]="ariaLabel() ?? null"
+          [attr.aria-labelledby]="ariaLabelledBy() ?? null"
+          [attr.aria-describedby]="ariaDescribedBy() ?? null"
+          [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.aria-required]="required() ? 'true' : null"
+          aria-autocomplete="list"
+          [attr.aria-controls]="showPopup() ? listboxId : null"
+          [attr.aria-activedescendant]="showPopup() && highlighted() >= 0 ? optId(highlighted()) : null"
+          [attr.data-invalid]="invalid() ? '' : null"
+          [attr.data-disabled]="disabled() ? '' : null"
+          [disabled]="disabled()"
+          [readOnly]="readonly()"
+          [value]="value()"
+          (input)="onInput($event)"
+          (click)="syncMention()"
+          (keyup)="onKeyup($event)"
+          (keydown)="onKeydown($event)"
+          (blur)="onBlur($event)"
+          [attr.class]="
+            cn(
+              fieldControl({ size: size() }),
+              'block min-h-19 resize-y py-2.5 placeholder:text-fg-tertiary',
+              className()
+            )
+          "
+        ></textarea>
 
-      <ng-template
-        cdkConnectedOverlay
-        [cdkConnectedOverlayOrigin]="origin"
-        [cdkConnectedOverlayOpen]="showPopup()"
-        [cdkConnectedOverlayPositions]="positions"
-        [cdkConnectedOverlayMinWidth]="panelMinWidth()"
-        [cdkConnectedOverlayViewportMargin]="8"
-        [cdkConnectedOverlayPush]="true"
-        (overlayOutsideClick)="onOutsideClick($event)"
-      >
-        <div
-          #popupEl
-          role="listbox"
-          [attr.id]="listboxId"
-          [attr.aria-label]="ariaLabel() ?? 'Mention suggestions'"
-          [attr.class]="cn(popup.popup, 'w-full')"
+        <ng-template
+          cdkConnectedOverlay
+          [cdkConnectedOverlayOrigin]="origin"
+          [cdkConnectedOverlayOpen]="showPopup()"
+          [cdkConnectedOverlayPositions]="positions"
+          [cdkConnectedOverlayMinWidth]="panelMinWidth()"
+          [cdkConnectedOverlayViewportMargin]="8"
+          [cdkConnectedOverlayPush]="true"
+          [cdkConnectedOverlayDisableClose]="true"
+          (detach)="activeMention.set(null)"
+          (overlayOutsideClick)="onOutsideClick($event)"
+          (overlayKeydown)="onOverlayKeydown($event)"
         >
-          @for (item of filtered(); track item.id; let i = $index) {
-            <button
-              type="button"
-              role="option"
-              tabindex="-1"
-              [attr.id]="optId(i)"
-              [attr.aria-selected]="highlighted() === i"
-              [attr.data-highlighted]="highlighted() === i ? '' : null"
-              (mousedown)="$event.preventDefault()"
-              (mouseenter)="highlighted.set(i)"
-              (click)="insertMention(item)"
-              [attr.class]="cn(popup.item, 'w-full flex-col items-start gap-0 text-start')"
-            >
-              <span class="text-body-sm text-fg">{{ item.label }}</span>
-              @if (item.description ?? item.subtitle) {
-                <span class="text-caption text-fg-secondary">{{ item.description ?? item.subtitle }}</span>
-              }
-            </button>
-          }
-        </div>
-      </ng-template>
-    </div>
+          <div
+            #popupEl
+            role="listbox"
+            [attr.id]="listboxId"
+            [attr.aria-label]="ariaLabel() ?? 'Mention suggestions'"
+            [attr.class]="cn(popup.popup, 'w-full')"
+          >
+            @for (item of filtered(); track item.id; let i = $index) {
+              <button
+                type="button"
+                role="option"
+                tabindex="-1"
+                [attr.id]="optId(i)"
+                [attr.aria-selected]="highlighted() === i"
+                [attr.data-highlighted]="highlighted() === i ? '' : null"
+                (mousedown)="$event.preventDefault()"
+                (mouseenter)="highlighted.set(i)"
+                (click)="insertMention(item)"
+                [attr.class]="cn(popup.item, 'w-full flex-col items-start gap-0 text-start')"
+              >
+                <span class="text-body-sm text-fg">{{ item.label }}</span>
+                @if (item.description ?? item.subtitle) {
+                  <span class="text-caption text-fg-secondary">{{ item.description ?? item.subtitle }}</span>
+                }
+              </button>
+            }
+          </div>
+        </ng-template>
+      </div>
+    }
   `,
 })
 export class FastMentionsInputComponent {
@@ -1921,7 +2125,7 @@ export class FastMentionsInputComponent {
   protected readonly popup = popup;
   protected readonly fieldControl = fieldControl;
   protected readonly positions = DROPDOWN_POSITIONS;
-  protected readonly listboxId = `fast-mn-lb-${++advUid}`;
+  protected readonly listboxId = inject(FastIdService).next("fast-mn-lb");
 
   private readonly textareaEl = viewChild<ElementRef<HTMLTextAreaElement>>("textareaEl");
   private readonly popupEl = viewChild<ElementRef<HTMLDivElement>>("popupEl");
@@ -1977,7 +2181,7 @@ export class FastMentionsInputComponent {
   });
 
   protected readonly showPopup = computed(
-    () => !this.disabled() && this.activeMention() !== null && this.filtered().length > 0,
+    () => !this.disabled() && !this.readonly() && this.activeMention() !== null && this.filtered().length > 0,
   );
 
   protected optId(index: number): string {
@@ -1985,9 +2189,21 @@ export class FastMentionsInputComponent {
   }
 
   protected onInput(event: Event): void {
+    if (this.disabled() || this.readonly()) {
+      (event.target as HTMLTextAreaElement).value = this.value();
+      return;
+    }
     const el = event.target as HTMLTextAreaElement;
     this.value.set(el.value);
     this.syncMention(el);
+  }
+
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.dismissedStart = this.activeMention()?.start ?? null;
+      this.activeMention.set(null);
+    }
   }
 
   protected onKeyup(event: KeyboardEvent): void {
@@ -2039,6 +2255,7 @@ export class FastMentionsInputComponent {
   }
 
   protected insertMention(item: MentionSuggestion): void {
+    if (this.disabled() || this.readonly()) return;
     const el = this.textareaEl()?.nativeElement;
     const mention = this.activeMention();
     if (!mention) return;

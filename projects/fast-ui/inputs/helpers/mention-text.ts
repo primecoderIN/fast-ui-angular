@@ -12,6 +12,7 @@ export interface ActiveMention {
  * whitespace (so emails like `"me@example.com"` never trigger) and contain no whitespace up to `caret`.
  */
 export const findMention = (text: string, caret: number, trigger = "@"): ActiveMention | null => {
+  if (!trigger) return null;
   const before = text.slice(0, caret);
   const start = before.lastIndexOf(trigger);
   if (start === -1) return null;

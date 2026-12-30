@@ -649,6 +649,7 @@ export class FastFormFileUploadFieldComponent {
         [aria-labelledby]="label() ? bound.labelId : undefined"
         [aria-describedby]="describedBy()"
         (valueChange)="bound.write($event); bound.touch()"
+        (blurred)="bound.touch()"
       />
     </fast-field-frame>
   `,

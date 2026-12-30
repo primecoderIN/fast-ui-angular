@@ -175,12 +175,21 @@ export const monthWeeks = (month: string, locale?: Locale): CalendarCell[][] => 
 
 export const monthOf = (day: string): string => day.slice(0, 7);
 
+const clampYearDate = (d: Date): Date => {
+  const y = d.getFullYear();
+  if (y < 1) return toDate("0001-01-01");
+  if (y > 9999) return toDate("9999-12-31");
+  return d;
+};
+
 export const shiftMonth = (month: string, by: number): string =>
-  format(addMonths(toDate(`${month}-01`), by), MONTH_FORMAT);
+  format(clampYearDate(addMonths(toDate(`${month}-01`), by)), MONTH_FORMAT);
 
-export const shiftDay = (day: string, by: number): string => format(addDays(toDate(day), by), DAY_FORMAT);
+export const shiftDay = (day: string, by: number): string =>
+  format(clampYearDate(addDays(toDate(day), by)), DAY_FORMAT);
 
-export const shiftDayByMonths = (day: string, by: number): string => format(addMonths(toDate(day), by), DAY_FORMAT);
+export const shiftDayByMonths = (day: string, by: number): string =>
+  format(clampYearDate(addMonths(toDate(day), by)), DAY_FORMAT);
 
 export const weekEdge = (day: string, edge: "start" | "end", locale?: Locale): string =>
   format((edge === "start" ? startOfWeek : endOfWeek)(toDate(day), weekOf(locale)), DAY_FORMAT);

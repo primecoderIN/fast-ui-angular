@@ -1,6 +1,13 @@
 import { computed, effect, inject, signal, type Signal } from "@angular/core";
-import { NgControl, type AbstractControl, type ControlValueAccessor } from "@angular/forms";
-import { toErrorText } from "@primecoderin/fast-ui-angular/core";
+import {
+  FormResetEvent,
+  NgControl,
+  ValueChangeEvent,
+  type AbstractControl,
+  type ControlEvent,
+  type ControlValueAccessor,
+} from "@angular/forms";
+import { FastIdService, toErrorText } from "@primecoderin/fast-ui-angular/core";
 
 export interface BoundFormControl<T> {
   readonly value: Signal<T>;
@@ -16,8 +23,6 @@ export interface BoundFormControl<T> {
   readonly write: (next: T) => void;
   readonly touch: () => void;
 }
-
-let formFieldUid = 0;
 
 /**
  * Computes an `aria-describedby` attribute string joining active error, success, and hint element IDs.
@@ -50,15 +55,22 @@ export const bindFormControl = <T>(
   explicitDisabledInput: Signal<boolean>,
 ): BoundFormControl<T> => {
   const ngControl = inject(NgControl, { self: true, optional: true });
-  const uid = ++formFieldUid;
-  const labelId = `fast-ff-${uid}-label`;
-  const hintId = `fast-ff-${uid}-hint`;
-  const errorId = `fast-ff-${uid}-error`;
-  const successId = `fast-ff-${uid}-success`;
+  const ids = inject(FastIdService);
+  const uid = ids.next("fast-ff");
+  const labelId = `${uid}-label`;
+  const hintId = `${uid}-hint`;
+  const errorId = `${uid}-error`;
+  const successId = `${uid}-success`;
 
   const resolveFallback = (): T => (typeof fallback === "function" ? (fallback as () => T)() : fallback);
 
-  const value = signal<T>(resolveFallback());
+  const hasValue = signal(false);
+  const innerValue = signal<T>(undefined as T);
+  const value = computed<T>(() => (hasValue() ? innerValue() : resolveFallback()));
+  const setInnerValue = (next: T): void => {
+    innerValue.set(next);
+    hasValue.set(true);
+  };
   const ctrlInvalid = signal<boolean>(false);
   const ctrlDisabled = signal<boolean>(false);
   const ctrlTouched = signal<boolean>(false);
@@ -69,11 +81,13 @@ export const bindFormControl = <T>(
 
   let cvaOnChange: ((val: T) => void) | null = null;
   let cvaOnTouched: (() => void) | null = null;
+  let viewDirty = false;
 
   if (ngControl) {
     const accessor: ControlValueAccessor = {
       writeValue: (raw: unknown) => {
-        value.set(raw === null || raw === undefined ? resolveFallback() : (raw as T));
+        viewDirty = false;
+        setInnerValue(raw === null || raw === undefined ? resolveFallback() : (raw as T));
         ngControlVersion.update((v) => v + 1);
       },
       registerOnChange: (fn: (val: T) => void) => {
@@ -108,9 +122,7 @@ export const bindFormControl = <T>(
       return;
     }
 
-    const sync = (): void => {
-      const raw = ctrl.value;
-      value.set(raw === null || raw === undefined ? resolveFallback() : (raw as T));
+    const syncStatus = (): void => {
       ctrlDisabled.set(ctrl.disabled);
       ctrlTouched.set(ctrl.touched);
       ctrlDirty.set(ctrl.dirty);
@@ -125,8 +137,23 @@ export const bindFormControl = <T>(
       }
     };
 
-    sync();
-    const sub = ctrl.events.subscribe(sync);
+    const syncValue = (): void => {
+      viewDirty = false;
+      const raw = ctrl.value;
+      setInnerValue(raw === null || raw === undefined ? resolveFallback() : (raw as T));
+    };
+
+    if (!viewDirty) syncValue();
+    syncStatus();
+
+    const sub = ctrl.events.subscribe((event: ControlEvent<unknown>) => {
+      // Only overwrite local view value on explicit ValueChange/Reset events so `updateOn: 'blur'` and
+      // `updateOn: 'submit'` never wipe uncommitted user edits on touch/status events.
+      if (event instanceof ValueChangeEvent || event instanceof FormResetEvent) {
+        syncValue();
+      }
+      syncStatus();
+    });
     onCleanup(() => sub.unsubscribe());
   });
 
@@ -135,7 +162,8 @@ export const bindFormControl = <T>(
   const errorMessage = computed(() => toErrorText(explicitErrorInput() ?? ctrlError(), formatErrorInput()));
 
   const write = (next: T): void => {
-    value.set(next);
+    viewDirty = true;
+    setInnerValue(next);
     if (cvaOnChange) {
       cvaOnChange(next);
     } else {
@@ -150,12 +178,13 @@ export const bindFormControl = <T>(
   const touch = (): void => {
     if (cvaOnTouched) {
       cvaOnTouched();
+    } else {
+      activeControl()?.markAsTouched();
     }
-    activeControl()?.markAsTouched();
   };
 
   return {
-    value: value.asReadonly(),
+    value,
     invalid,
     disabled,
     touched: ctrlTouched.asReadonly(),
