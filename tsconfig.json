@@ -36,7 +36,7 @@
       "@primecoderin/fast-ui-angular/testing": ["./projects/fast-ui/testing/public-api.ts"]
     }
   },
-  "exclude": ["node_modules", "dist", "site-dist", "out-tsc", "mcp/dist"],
+  "exclude": ["node_modules", "dist", "site-dist", "e2e-dist", "out-tsc", "mcp/dist"],
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,

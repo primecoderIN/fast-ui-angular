@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/e2e",
+    "types": []
+  },
+  "files": ["e2e-harness/main.ts"],
+  "include": ["e2e-harness/**/*.ts"]
+}

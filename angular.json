@@ -51,6 +51,32 @@
           "defaultConfiguration": "development"
         }
       }
+    },
+    "e2e-harness": {
+      "projectType": "application",
+      "root": "e2e-harness",
+      "sourceRoot": "e2e-harness",
+      "prefix": "e2e",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "e2e-dist",
+            "index": "e2e-harness/index.html",
+            "browser": "e2e-harness/main.ts",
+            "tsConfig": "tsconfig.e2e.json",
+            "styles": ["e2e-harness/styles.css"]
+          },
+          "configurations": {
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": false
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
     }
   }
 }
