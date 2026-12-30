@@ -1,3 +1,4 @@
+import { A11yModule } from "@angular/cdk/a11y";
 import { DOCUMENT, isPlatformBrowser, NgTemplateOutlet } from "@angular/common";
 import {
   booleanAttribute,
@@ -14,6 +15,7 @@ import {
   PLATFORM_ID,
   signal,
   TemplateRef,
+  untracked,
   viewChild,
 } from "@angular/core";
 import {
@@ -25,10 +27,10 @@ import {
   ɵIconZoomIn as ZoomIn,
   ɵIconZoomOut as ZoomOut,
 } from "@primecoderin/fast-ui-angular/core";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
+import { FastIconComponent, FastIdService, FastOverlayStackService } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
-import { acquireScrollLock, focusSoon } from "@primecoderin/fast-ui-angular/core";
+import { acquireScrollLock, focusSoon, restoreFocus } from "@primecoderin/fast-ui-angular/core";
 import { FastSkeletonItemComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastCheckboxBoxComponent } from "@primecoderin/fast-ui-angular/core";
 import type { DataTableColumn } from "./table.components";
@@ -327,6 +329,8 @@ export class FastTreeTableComponent<T extends Record<string, unknown> = Record<s
   }
 
   protected onRowKeydown(event: KeyboardEvent, entry: FlattenedTreeRow<T>): void {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
     const expandKey = this.theme.direction() === "rtl" ? "ArrowLeft" : "ArrowRight";
     const collapseKey = this.theme.direction() === "rtl" ? "ArrowRight" : "ArrowLeft";
     if (event.key === expandKey && entry.hasChildren && !entry.expanded) {
@@ -421,8 +425,9 @@ export class FastVirtualListComponent<T = unknown> {
     const rowH = Math.max(16, this.itemHeight());
     const viewH = Math.max(rowH, this.height());
     const buffer = Math.max(0, this.overscan());
-    const start = Math.max(0, Math.floor(this.scrollTop() / rowH) - buffer);
     const count = Math.ceil(viewH / rowH) + buffer * 2;
+    const maxStart = Math.max(0, list.length - count);
+    const start = Math.max(0, Math.min(maxStart, Math.floor(this.scrollTop() / rowH) - buffer));
     const end = Math.min(list.length, start + count);
     const visible: { item: T; index: number }[] = [];
     for (let i = start; i < end; i++) visible.push({ item: list[i]!, index: i });
@@ -483,22 +488,24 @@ export const ENGLISH_LIGHTBOX_LABELS: ImageLightboxLabels = {
  */
 @Component({
   selector: "fast-image-lightbox",
-  imports: [FastIconComponent],
+  imports: [A11yModule, FastIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
     @if (open() && activeImage(); as img) {
       <div
         #dialogEl
+        cdkTrapFocus
         role="dialog"
         aria-modal="true"
         tabindex="-1"
+        [style.z-index]="stackZIndex()"
         [attr.aria-label]="labels().dialog"
         (keydown)="onKeydown($event)"
         (click)="onBackdropClick($event)"
         [attr.class]="
           cn(
-            'fixed inset-0 z-(--fast-z-modal) flex flex-col bg-overlay-backdrop/90 p-4 text-white backdrop-blur-xs outline-none',
+            'fixed inset-0 z-1150 flex flex-col bg-overlay/90 p-4 text-white backdrop-blur-xs outline-none',
             className()
           )
         "
@@ -506,7 +513,7 @@ export const ENGLISH_LIGHTBOX_LABELS: ImageLightboxLabels = {
         <!-- Top toolbar -->
         <div class="flex items-center justify-between gap-2 pb-3" (click)="$event.stopPropagation()">
           <span class="text-caption font-medium tabular-nums">
-            {{ activeIndex() + 1 }} / {{ images().length }}
+            {{ clampedIndex() + 1 }} / {{ images().length }}
             @if (img.caption) {
               <span class="ms-2 text-white/80">{{ img.caption }}</span>
             }
@@ -598,12 +605,12 @@ export const ENGLISH_LIGHTBOX_LABELS: ImageLightboxLabels = {
               <button
                 type="button"
                 [attr.aria-label]="thumb.alt"
-                [attr.aria-current]="activeIndex() === i ? 'true' : null"
+                [attr.aria-current]="clampedIndex() === i ? 'true' : null"
                 (click)="goTo(i)"
                 [attr.class]="
                   cn(
                     'size-14 shrink-0 cursor-pointer overflow-hidden rounded-sm border-2 transition-opacity focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none',
-                    activeIndex() === i
+                    clampedIndex() === i
                       ? 'border-primary opacity-100'
                       : 'border-transparent opacity-60 hover:opacity-90'
                   )
@@ -621,6 +628,9 @@ export const ENGLISH_LIGHTBOX_LABELS: ImageLightboxLabels = {
 export class FastImageLightboxComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
+  private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly Math = Math;
   protected readonly closeIcon = X;
@@ -630,8 +640,11 @@ export class FastImageLightboxComponent {
   protected readonly zoomOutIcon = ZoomOut;
   protected readonly rotateLeftIcon = RotateCcw;
   protected readonly rotateRightIcon = RotateCw;
+  private readonly overlayId = this.ids.next("fast-lbx");
 
   private readonly dialogEl = viewChild<ElementRef<HTMLDivElement>>("dialogEl");
+  private openerEl: HTMLElement | null = null;
+  private readonly handledEvents = new WeakSet<KeyboardEvent>();
 
   readonly open = model<boolean>(false);
   readonly images = input<readonly LightboxImage[]>([]);
@@ -643,30 +656,60 @@ export class FastImageLightboxComponent {
 
   protected readonly zoom = signal(1);
   protected readonly rotation = signal(0);
+  protected readonly stackZIndex = computed(() => this.overlayStack.zIndexOf(this.overlayId, 1150));
+
+  protected readonly clampedIndex = computed(() => {
+    const list = this.images();
+    if (list.length === 0) return 0;
+    const raw = Number.isFinite(this.activeIndex()) ? Math.trunc(this.activeIndex()) : 0;
+    return Math.max(0, Math.min(list.length - 1, raw));
+  });
 
   protected readonly activeImage = computed<LightboxImage | null>(() => {
     const list = this.images();
     if (list.length === 0) return null;
-    const idx = Math.max(0, Math.min(list.length - 1, this.activeIndex()));
-    return list[idx] ?? null;
+    return list[this.clampedIndex()] ?? null;
   });
 
-  protected readonly canPrev = computed(() => this.loop() || this.activeIndex() > 0);
-  protected readonly canNext = computed(() => this.loop() || this.activeIndex() < this.images().length - 1);
+  protected readonly canPrev = computed(() => this.loop() || this.clampedIndex() > 0);
+  protected readonly canNext = computed(() => this.loop() || this.clampedIndex() < this.images().length - 1);
 
   constructor() {
     effect((onCleanup) => {
       if (!this.open() || !isPlatformBrowser(this.platformId)) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
+      this.openerEl = this.doc.activeElement as HTMLElement | null;
       const unlock = acquireScrollLock(this.doc);
       this.zoom.set(1);
       this.rotation.set(0);
       focusSoon(() => this.dialogEl()?.nativeElement);
-      onCleanup(() => unlock());
+
+      const onDocKeydown = (event: KeyboardEvent) => {
+        if (event.defaultPrevented || !this.overlayStack.isTop(this.overlayId)) return;
+        this.handleKey(event);
+      };
+      this.doc.addEventListener("keydown", onDocKeydown);
+
+      onCleanup(() => {
+        this.doc.removeEventListener("keydown", onDocKeydown);
+        unlock();
+        untracked(() => this.overlayStack.remove(this.overlayId));
+        if (this.openerEl) {
+          const prev = this.openerEl;
+          this.openerEl = null;
+          restoreFocus(prev);
+        }
+      });
     });
   }
 
   protected close(): void {
     this.open.set(false);
+    if (this.openerEl) {
+      const prev = this.openerEl;
+      this.openerEl = null;
+      restoreFocus(prev);
+    }
   }
 
   protected onBackdropClick(event: MouseEvent): void {
@@ -692,21 +735,29 @@ export class FastImageLightboxComponent {
   protected step(delta: -1 | 1): void {
     const len = this.images().length;
     if (len <= 1) return;
-    const cur = this.activeIndex();
+    const cur = this.clampedIndex();
     const next = this.loop() ? (cur + delta + len) % len : Math.max(0, Math.min(len - 1, cur + delta));
     this.goTo(next);
   }
 
   protected onKeydown(event: KeyboardEvent): void {
+    if (event.defaultPrevented || !this.overlayStack.isTop(this.overlayId)) return;
+    this.handleKey(event);
+  }
+
+  private handleKey(event: KeyboardEvent): void {
+    if (this.handledEvents.has(event)) return;
+    this.handledEvents.add(event);
+    const forward: -1 | 1 = this.theme.direction() === "rtl" ? -1 : 1;
     if (event.key === "Escape") {
       event.preventDefault();
       this.close();
     } else if (event.key === "ArrowLeft") {
       event.preventDefault();
-      this.step(-1);
+      this.step(-forward as -1 | 1);
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
-      this.step(1);
+      this.step(forward);
     } else if (event.key === "+" || event.key === "=") {
       event.preventDefault();
       this.adjustZoom(0.25);

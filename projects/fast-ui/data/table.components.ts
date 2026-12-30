@@ -7,12 +7,14 @@ import {
   computed,
   contentChild,
   contentChildren,
+  ElementRef,
   inject,
   input,
   model,
   output,
   signal,
   TemplateRef,
+  viewChild,
 } from "@angular/core";
 import {
   ɵIconArrowDown as ArrowDown,
@@ -25,9 +27,13 @@ import {
   cn,
   FastCheckboxBoxComponent,
   FastIconComponent,
+  FastIdService,
   FastSkeletonItemComponent,
   FastUiThemeService,
+  focusSoon,
+  moveFocusInList,
   POPOVER_END_POSITIONS,
+  restoreFocus,
 } from "@primecoderin/fast-ui-angular/core";
 
 import {
@@ -90,7 +96,6 @@ export class FastColumnComponent<T = Record<string, unknown>> {
 }
 
 const ROW_CONTROLS = "a, button, input, select, textarea, label, [role=checkbox], [role=button], [role=link]";
-let tableUid = 0;
 
 /**
  * Semantic HTML table wrapper styled with foundation borders, `group/table` dense & striped propagation,
@@ -307,12 +312,13 @@ export class FastTableCaptionComponent {
           <div class="ms-auto flex items-center gap-2">
             @if (columnToggleable()) {
               <button
+                #columnTriggerBtn
                 type="button"
                 cdkOverlayOrigin
                 #columnsOrigin="cdkOverlayOrigin"
                 aria-haspopup="menu"
                 [attr.aria-expanded]="columnMenuOpen()"
-                (click)="columnMenuOpen.set(!columnMenuOpen())"
+                (click)="toggleColumnMenu()"
                 class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 text-caption font-medium text-fg-body transition-colors hover:border-primary hover:text-primary-text focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
               >
                 <fast-icon [icon]="columnsIcon" className="size-3.5" />
@@ -323,13 +329,16 @@ export class FastTableCaptionComponent {
                 [cdkConnectedOverlayOrigin]="columnsOrigin"
                 [cdkConnectedOverlayOpen]="columnMenuOpen()"
                 [cdkConnectedOverlayPositions]="columnMenuPositions"
-                (overlayOutsideClick)="columnMenuOpen.set(false)"
+                [cdkConnectedOverlayDisableClose]="true"
+                (overlayOutsideClick)="onColumnMenuOutsideClick($event)"
+                (overlayKeydown)="onColumnMenuOverlayKeydown($event)"
                 (detach)="columnMenuOpen.set(false)"
               >
                 <div
+                  #columnMenuEl
                   role="menu"
                   [attr.aria-label]="columnsLabel()"
-                  (keydown.escape)="columnMenuOpen.set(false)"
+                  (keydown)="onColumnMenuKeydown($event)"
                   class="fast-popup-enter z-1200 mt-1 max-w-64 min-w-48 rounded-md border border-line bg-surface p-1.5 text-fg shadow-md"
                 >
                   @for (col of resolvedColumns(); track col.key) {
@@ -611,6 +620,7 @@ export class FastTableCaptionComponent {
 })
 export class FastDataTableComponent<T extends Record<string, unknown> = Record<string, unknown>> {
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly arrowUp = ArrowUp;
   protected readonly arrowDown = ArrowDown;
@@ -620,8 +630,10 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
   protected readonly searchIcon = Search;
   protected readonly downloadIcon = Download;
   protected readonly columnMenuPositions = POPOVER_END_POSITIONS;
-  private readonly uid = ++tableUid;
+  private readonly uid = this.ids.next("fast-dt");
   private readonly projectedColumns = contentChildren(FastColumnComponent);
+  private readonly columnTriggerBtn = viewChild<ElementRef<HTMLButtonElement>>("columnTriggerBtn");
+  private readonly columnMenuEl = viewChild<ElementRef<HTMLDivElement>>("columnMenuEl");
   private readonly scrollTop = signal(0);
   protected readonly columnMenuOpen = signal(false);
 
@@ -786,7 +798,7 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
     link.href = url;
     link.download = filename ?? this.exportFilename();
     link.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   protected pinnedHeaderClass(col: DataTableColumn<T>): string {
@@ -849,7 +861,7 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
   }
 
   protected panelId(index: number): string {
-    return `fast-dt-${this.uid}-panel-${index}`;
+    return `${this.uid}-panel-${index}`;
   }
 
   protected keyOf(row: T, index: number): string {
@@ -874,6 +886,52 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
 
   protected isColumnHidden(key: string): boolean {
     return this.hiddenColumns().includes(key);
+  }
+
+  protected toggleColumnMenu(): void {
+    const next = !this.columnMenuOpen();
+    this.columnMenuOpen.set(next);
+    if (next) {
+      focusSoon(() => this.columnMenuEl()?.nativeElement.querySelector<HTMLElement>('[role="menuitemcheckbox"]'));
+    }
+  }
+
+  protected onColumnMenuOutsideClick(event: MouseEvent): void {
+    if (this.columnTriggerBtn()?.nativeElement.contains(event.target as Node)) return;
+    this.columnMenuOpen.set(false);
+  }
+
+  protected onColumnMenuOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.columnMenuOpen.set(false);
+      restoreFocus(this.columnTriggerBtn()?.nativeElement);
+    }
+  }
+
+  protected onColumnMenuKeydown(event: KeyboardEvent): void {
+    const menu = this.columnMenuEl()?.nativeElement;
+    if (!menu) return;
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]'));
+    if (items.length === 0) return;
+    const idx = items.indexOf(event.target as HTMLElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      moveFocusInList(items, idx, 1);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      moveFocusInList(items, idx, -1);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      moveFocusInList(items, idx, "first");
+    } else if (event.key === "End") {
+      event.preventDefault();
+      moveFocusInList(items, idx, "last");
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      this.columnMenuOpen.set(false);
+      restoreFocus(this.columnTriggerBtn()?.nativeElement);
+    }
   }
 
   protected toggleColumnVisibility(key: string): void {
@@ -922,7 +980,7 @@ export class FastDataTableComponent<T extends Record<string, unknown> = Record<s
       this.emitState();
       return;
     }
-    const cur = this.sort();
+    const cur = this.activeSorts()[0] ?? null;
     const next: DataTableSort | null =
       !cur || cur.key !== key ? { key, direction: "asc" } : cur.direction === "asc" ? { key, direction: "desc" } : null;
     this.sort.set(next);

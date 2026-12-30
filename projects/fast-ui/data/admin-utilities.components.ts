@@ -20,8 +20,7 @@ import {
   ɵIconArrowUp as ArrowUp,
   ɵIconGripVertical as GripVertical,
 } from "@primecoderin/fast-ui-angular/core";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
-import { cn } from "@primecoderin/fast-ui-angular/core";
+import { FastIconComponent, FastIdService, cn } from "@primecoderin/fast-ui-angular/core";
 
 export interface ReorderItem {
   id: string;
@@ -136,6 +135,7 @@ export class FastReorderListComponent {
     if (this.disabled()) return;
     const list = [...this.items()];
     if (from < 0 || from >= list.length || to < 0 || to >= list.length || from === to) return;
+    if (list[from]?.disabled) return;
     const [moved] = list.splice(from, 1);
     if (!moved) return;
     list.splice(to, 0, moved);
@@ -175,7 +175,7 @@ export class FastReorderListComponent {
   }
 
   protected onKeydown(event: KeyboardEvent, index: number): void {
-    if (!event.altKey || this.disabled()) return;
+    if (!event.altKey || this.disabled() || this.items()[index]?.disabled) return;
     if (event.key === "ArrowUp") {
       event.preventDefault();
       this.move(index, index - 1);
@@ -185,8 +185,6 @@ export class FastReorderListComponent {
     }
   }
 }
-
-let watermarkUid = 0;
 
 /**
  * SSR-safe, CSP-friendly tiled SVG diagonal watermark overlay wrapping projected confidential content
@@ -218,7 +216,7 @@ let watermarkUid = 0;
               fill="currentColor"
               [attr.font-size]="fontSize()"
               font-weight="600"
-              font-family="var(--fast-font-sans)"
+              font-family="var(--fast-font-family)"
             >
               {{ text() }}
             </text>
@@ -228,7 +226,7 @@ let watermarkUid = 0;
                 [attr.y]="fontSize() * 2 + 22"
                 fill="currentColor"
                 [attr.font-size]="Math.max(10, fontSize() - 2)"
-                font-family="var(--fast-font-sans)"
+                font-family="var(--fast-font-family)"
               >
                 {{ subtext() }}
               </text>
@@ -241,9 +239,10 @@ let watermarkUid = 0;
   `,
 })
 export class FastWatermarkComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly Math = Math;
-  protected readonly patternId = `fast-wm-${++watermarkUid}`;
+  protected readonly patternId = this.ids.next("fast-wm");
 
   readonly text = input.required<string>();
   readonly subtext = input<string | undefined>(undefined);
@@ -268,7 +267,7 @@ export class FastWatermarkComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "contents" },
   template: `
-    <div #sentinel aria-hidden="true" class="h-px w-full"></div>
+    <div #sentinelTop aria-hidden="true" class="h-px w-full"></div>
     <div
       [attr.data-affixed]="affixed() ? '' : null"
       [style.top.px]="offsetBottom() === undefined ? offsetTop() : null"
@@ -277,14 +276,15 @@ export class FastWatermarkComponent {
     >
       <ng-content />
     </div>
+    <div #sentinelBottom aria-hidden="true" class="h-px w-full"></div>
   `,
 })
 export class FastAffixComponent {
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly destroyRef = inject(DestroyRef);
   protected readonly cn = cn;
 
-  private readonly sentinel = viewChild<ElementRef<HTMLDivElement>>("sentinel");
+  private readonly sentinelTop = viewChild<ElementRef<HTMLDivElement>>("sentinelTop");
+  private readonly sentinelBottom = viewChild<ElementRef<HTMLDivElement>>("sentinelBottom");
 
   readonly offsetTop = input<number>(0);
   readonly offsetBottom = input<number | undefined>(undefined);
@@ -294,24 +294,30 @@ export class FastAffixComponent {
   readonly affixedChange = output<boolean>();
 
   constructor() {
-    effect(() => {
-      const el = this.sentinel()?.nativeElement;
-      if (!el || !isPlatformBrowser(this.platformId) || typeof IntersectionObserver === "undefined") return;
+    effect((onCleanup) => {
+      if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === "undefined") return;
+      const bottom = this.offsetBottom();
+      const isBottom = bottom !== undefined;
+      const el = isBottom ? this.sentinelBottom()?.nativeElement : this.sentinelTop()?.nativeElement;
+      if (!el) return;
       const top = this.offsetTop();
+      const rootMargin = isBottom ? `0px 0px -${bottom}px 0px` : `-${top}px 0px 0px 0px`;
       const observer = new IntersectionObserver(
         (entries) => {
-          const entry = entries[0];
+          const entry = entries[entries.length - 1];
           if (!entry) return;
-          const next = !entry.isIntersecting && entry.boundingClientRect.top <= top;
+          const next = isBottom
+            ? !entry.isIntersecting && entry.boundingClientRect.bottom >= window.innerHeight - bottom
+            : !entry.isIntersecting && entry.boundingClientRect.top <= top;
           if (next !== this.affixed()) {
             this.affixed.set(next);
             this.affixedChange.emit(next);
           }
         },
-        { rootMargin: `-${top}px 0px 0px 0px`, threshold: 0 },
+        { rootMargin, threshold: 0 },
       );
       observer.observe(el);
-      this.destroyRef.onDestroy(() => observer.disconnect());
+      onCleanup(() => observer.disconnect());
     });
   }
 }
@@ -361,12 +367,14 @@ export class FastBackToTopComponent {
   );
 
   constructor() {
-    if (isPlatformBrowser(this.platformId) && typeof window !== "undefined") {
-      const update = () => this.visible.set(window.scrollY >= this.visibilityHeight());
+    effect((onCleanup) => {
+      if (!isPlatformBrowser(this.platformId) || typeof window === "undefined") return;
+      const threshold = this.visibilityHeight();
+      const update = () => this.visible.set(window.scrollY >= threshold);
       update();
       window.addEventListener("scroll", update, { passive: true });
-      this.destroyRef.onDestroy(() => window.removeEventListener("scroll", update));
-    }
+      onCleanup(() => window.removeEventListener("scroll", update));
+    });
   }
 
   /** Scrolls the page smoothly back to the top (instant when `prefers-reduced-motion` is enabled). */

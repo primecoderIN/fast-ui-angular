@@ -16,10 +16,13 @@ export class FastAutoFocusDirective {
       if (!this.enabled() || !isPlatformBrowser(this.platformId)) return;
       queueMicrotask(() => {
         const host = this.el.nativeElement;
+        const hostDisabled = "disabled" in host && Boolean((host as HTMLButtonElement).disabled);
         const focusable =
-          host.tabIndex >= 0
+          host.tabIndex >= 0 && !hostDisabled
             ? host
-            : host.querySelector<HTMLElement>("input, textarea, select, button, [tabindex]:not([tabindex='-1'])");
+            : host.querySelector<HTMLElement>(
+                "input:not(:disabled):not([type='hidden']), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), a[href], [tabindex]:not([tabindex='-1'])",
+              );
         focusable?.focus();
       });
     });
@@ -35,24 +38,39 @@ export class FastAutoFocusDirective {
     "[class.blur-xs]": "isMasked()",
     "[class.select-none]": "isMasked()",
     "[class.transition-[filter]]": "true",
-    "[class.cursor-pointer]": "revealOnClick()",
+    "[class.cursor-pointer]": "interactive()",
     "[attr.data-sensitive]": "isMasked() ? '' : null",
+    "[attr.tabindex]": "interactive() ? '0' : null",
+    "[attr.role]": "interactive() ? 'button' : null",
+    "[attr.aria-pressed]": "interactive() ? (revealed() ? 'true' : 'false') : null",
     "(click)": "onToggle()",
+    "(keydown.enter)": "onKeyToggle($event)",
+    "(keydown.space)": "onKeyToggle($event)",
   },
 })
 export class FastSensitiveDirective {
   readonly sensitive = input(true, { alias: "fastSensitive", transform: booleanAttribute });
   readonly revealOnClick = input(false, { transform: booleanAttribute });
-  private readonly revealed = signal(false);
+  protected readonly revealed = signal(false);
+
+  protected interactive(): boolean {
+    return this.sensitive() && this.revealOnClick();
+  }
 
   protected isMasked(): boolean {
     return this.sensitive() && !this.revealed();
   }
 
   protected onToggle(): void {
-    if (this.sensitive() && this.revealOnClick()) {
+    if (this.interactive()) {
       this.revealed.update((v) => !v);
     }
+  }
+
+  protected onKeyToggle(event: Event): void {
+    if (!this.interactive()) return;
+    event.preventDefault();
+    this.onToggle();
   }
 }
 
@@ -133,8 +151,10 @@ export class FastKeyFilterDirective {
 
   protected onKeydown(rawEvent: Event): void {
     const event = rawEvent as KeyboardEvent;
-    if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
-    if (!this.pattern().test(event.key)) {
+    if (!event.key || event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+    const re = this.pattern();
+    re.lastIndex = 0;
+    if (!re.test(event.key)) {
       event.preventDefault();
     }
   }
@@ -145,6 +165,7 @@ export class FastKeyFilterDirective {
     if (!pasted) return;
     const re = this.pattern();
     for (const ch of pasted) {
+      re.lastIndex = 0;
       if (!re.test(ch)) {
         event.preventDefault();
         return;

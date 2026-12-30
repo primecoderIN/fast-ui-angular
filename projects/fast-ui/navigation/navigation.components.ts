@@ -1,5 +1,5 @@
 import { OverlayModule } from "@angular/cdk/overlay";
-import { NgTemplateOutlet, isPlatformBrowser } from "@angular/common";
+import { NgTemplateOutlet } from "@angular/common";
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -15,7 +15,6 @@ import {
   input,
   model,
   output,
-  PLATFORM_ID,
   signal,
   TemplateRef,
   untracked,
@@ -31,7 +30,7 @@ import {
   ɵIconCircleAlert as CircleAlert,
 } from "@primecoderin/fast-ui-angular/core";
 import { getPageItems } from "./helpers/page-items";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
+import { FastIconComponent, FastIdService } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import {
   FastRouterBridgeService,
@@ -146,8 +145,6 @@ export interface SideNavSection {
   items: readonly SideNavItem[];
 }
 
-let navUid = 0;
-
 /**
  * Accessible tablist with underline or pills style, `small`/`medium`/`large` sizing,
  * roving tabindex, RTL-aware Arrow/Home/End focus movement, and linked `role="tabpanel"`.
@@ -190,7 +187,7 @@ let navUid = 0;
             [attr.aria-disabled]="item.disabled ? 'true' : null"
             [attr.aria-selected]="activeId() === item.id"
             [attr.aria-controls]="activeId() === item.id ? panelId : null"
-            [attr.tabindex]="activeId() === item.id ? 0 : -1"
+            [attr.tabindex]="tabStopId() === item.id ? 0 : -1"
             [attr.data-active]="activeId() === item.id ? '' : null"
             [attr.data-disabled]="item.disabled ? '' : null"
             (click)="select(item)"
@@ -235,9 +232,10 @@ let navUid = 0;
 })
 export class FastTabsComponent {
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
-  private readonly uid = ++navUid;
-  protected readonly panelId = `fast-tabs-panel-${this.uid}`;
+  private readonly uid = this.ids.next("fast-tabs");
+  protected readonly panelId = `${this.uid}-panel`;
   private readonly tablistEl = viewChild<ElementRef<HTMLDivElement>>("tablistEl");
   private readonly projectedTabs = contentChildren(FastTabComponent);
   protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.tabs);
@@ -268,6 +266,12 @@ export class FastTabsComponent {
   });
 
   protected readonly activeId = computed(() => this.value() || this.resolvedItems()[0]?.id || "");
+  protected readonly tabStopId = computed(() => {
+    const items = this.resolvedItems();
+    const active = this.activeId();
+    if (active && items.some((i) => i.id === active && !i.disabled)) return active;
+    return items.find((i) => !i.disabled)?.id ?? items[0]?.id ?? "";
+  });
   protected readonly activeTab = computed(() => this.resolvedItems().find((i) => i.id === this.activeId()));
   protected readonly activeTabId = computed(() => {
     const idx = this.resolvedItems().findIndex((i) => i.id === this.activeId());
@@ -275,7 +279,7 @@ export class FastTabsComponent {
   });
 
   protected tabId(index: number): string {
-    return `fast-tabs-${this.uid}-tab-${index}`;
+    return `${this.uid}-tab-${index}`;
   }
 
   protected readonly tabClass = computed(() => {
@@ -449,6 +453,8 @@ export class FastBreadcrumbsComponent {
               [cdkConnectedOverlayPositions]="pageSizePositions"
               [cdkConnectedOverlayViewportMargin]="8"
               [cdkConnectedOverlayPush]="true"
+              [cdkConnectedOverlayDisableClose]="true"
+              (detach)="closePageSizeMenu(false)"
               (overlayOutsideClick)="onPageSizeOutsideClick($event)"
               (overlayKeydown)="onPageSizeOverlayKeydown($event)"
             >
@@ -599,6 +605,7 @@ export class FastBreadcrumbsComponent {
 })
 export class FastPaginationComponent {
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly chevronDown = ChevronDown;
@@ -606,7 +613,7 @@ export class FastPaginationComponent {
   protected readonly chevronRight = ChevronRight;
   protected readonly checkIcon = Check;
   protected readonly pageSizePositions = placementPositions("bottom-start", 4);
-  protected readonly pageSizeListboxId = `fast-pag-size-${++navUid}`;
+  protected readonly pageSizeListboxId = this.ids.next("fast-pag-size");
   protected readonly pageSizeMenuOpen = signal(false);
   protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.pagination);
 
@@ -659,7 +666,7 @@ export class FastPaginationComponent {
 
   protected readonly isFirst = computed(() => this.currentPage() <= 1);
   protected readonly isLast = computed(() => this.currentPage() >= this.pageCount());
-  protected readonly entries = computed(() => getPageItems(this.currentPage(), this.pageCount()));
+  protected readonly entries = computed(() => getPageItems(this.currentPage(), this.pageCount(), this.siblingCount()));
 
   protected readonly summaryText = computed(() => {
     const total = this.safeTotalItems();
@@ -705,7 +712,14 @@ export class FastPaginationComponent {
   }
 
   protected selectPageSize(opt: number): void {
-    if (Number.isFinite(opt) && opt >= 1) this.pageSize.set(opt);
+    if (Number.isFinite(opt) && opt >= 1) {
+      const nextSize = Math.floor(opt);
+      this.pageSize.set(nextSize);
+      if (this.totalItems() !== undefined) {
+        const nextTotalPages = Math.max(1, Math.ceil(this.safeTotalItems() / nextSize));
+        if (this.page() > nextTotalPages) this.page.set(nextTotalPages);
+      }
+    }
     this.closePageSizeMenu(true);
   }
 
@@ -1284,6 +1298,8 @@ export class FastMenubarComponent implements FastMenubarContext {
       [cdkConnectedOverlayPositions]="positions"
       [cdkConnectedOverlayFlexibleDimensions]="true"
       [cdkConnectedOverlayPush]="true"
+      [cdkConnectedOverlayDisableClose]="true"
+      (overlayKeydown)="onOverlayKeydown($event)"
       (overlayOutsideClick)="onOutsideClick($event)"
       (detach)="close(false)"
     >
@@ -1300,12 +1316,13 @@ export class FastMenubarComponent implements FastMenubarContext {
 })
 export class FastMenubarMenuComponent implements FastMenuController {
   private readonly menubar = inject(FAST_MENUBAR_CONTEXT, { optional: true });
+  private readonly ids = inject(FastIdService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly positions = placementPositions("bottom-start");
 
-  private readonly uid = `fast-mb-${++navUid}`;
+  private readonly uid = this.ids.next("fast-mb");
   private readonly triggerBtn = viewChild<ElementRef<HTMLButtonElement>>("triggerBtn");
   private readonly menuPanel = viewChild<ElementRef<HTMLDivElement>>("menuPanel");
 
@@ -1361,6 +1378,13 @@ export class FastMenubarMenuComponent implements FastMenuController {
     const trigger = this.triggerBtn()?.nativeElement;
     if (trigger && trigger.contains(event.target as Node)) return;
     this.close(false);
+  }
+
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.close(true);
+    }
   }
 
   protected onTriggerKeydown(event: KeyboardEvent): void {
@@ -1429,7 +1453,7 @@ export class FastMenubarMenuComponent implements FastMenuController {
       const panel = this.menuPanel()?.nativeElement;
       if (!panel) return null;
       return panel.querySelector<HTMLElement>(
-        '[role="menuitem"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled]), [role="menuitemradio"]:not([disabled])',
+        '[role="menuitem"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemradio"]:not([disabled]):not([aria-disabled="true"])',
       );
     });
   }
@@ -1483,6 +1507,8 @@ export class FastMenubarMenuComponent implements FastMenuController {
                 [cdkConnectedOverlayPositions]="positions"
                 [cdkConnectedOverlayFlexibleDimensions]="true"
                 [cdkConnectedOverlayPush]="true"
+                [cdkConnectedOverlayDisableClose]="true"
+                (overlayKeydown)="onOverlayKeydown($event, itemKey(item, i))"
                 (overlayOutsideClick)="close(false)"
                 (detach)="openKey() === itemKey(item, i) && close(false)"
               >
@@ -1627,6 +1653,13 @@ export class FastNavigationMenuComponent {
     }
   }
 
+  protected onOverlayKeydown(event: KeyboardEvent, key: string): void {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      this.close(true, key);
+    }
+  }
+
   protected onNavKeydown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement | null;
     if (!target?.hasAttribute("data-nav-top")) return;
@@ -1653,7 +1686,7 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
   "transition-colors duration-150 ease-standard hover:bg-subtle hover:text-fg hover:no-underline focus-visible:no-underline",
   "focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset",
   "aria-[current=page]:bg-primary-light aria-[current=page]:text-primary-text data-current:text-primary-text",
-  "disabled:cursor-not-allowed disabled:opacity-48 [&_svg]:size-4.5 [&_svg]:shrink-0",
+  "disabled:cursor-not-allowed disabled:opacity-48 aria-disabled:cursor-not-allowed aria-disabled:opacity-48 [&_svg]:size-4.5 [&_svg]:shrink-0",
 );
 
 /**
@@ -1881,10 +1914,11 @@ const SIDENAV_ROW = /* @__PURE__ */ cn(
 export class FastSideNavComponent {
   private readonly theme = inject(FastUiThemeService);
   private readonly routerBridge = inject(FastRouterBridgeService);
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly chevronDown = ChevronDown;
   protected readonly SIDENAV_ROW = SIDENAV_ROW;
-  private readonly uid = ++navUid;
+  private readonly uid = this.ids.next("fast-sidenav");
   protected readonly globalSlots = computed(() => this.theme.defaults().slotClasses?.sideNav);
 
   readonly sections = input<readonly SideNavSection[]>([]);
@@ -1934,6 +1968,7 @@ export class FastSideNavComponent {
   }
 
   protected leafHref(leaf: SideNavLeaf): string | null {
+    if (leaf.disabled) return null;
     return this.routerBridge.resolveHref(leaf.routerLink, leaf.href, {
       queryParams: leaf.queryParams,
       fragment: leaf.fragment,
@@ -1954,7 +1989,7 @@ export class FastSideNavComponent {
   }
 
   protected headingId(sectionId: string): string {
-    return `fast-sidenav-${this.uid}-${sectionId}`;
+    return `${this.uid}-${sectionId}`;
   }
 
   protected sectionLabel(section: SideNavSection): string | undefined {
@@ -1981,6 +2016,9 @@ export class FastSideNavComponent {
   protected selectLeaf(item: SideNavLeaf, event?: MouseEvent): void {
     if (item.disabled) {
       event?.preventDefault();
+      return;
+    }
+    if (event && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0)) {
       return;
     }
     if (event && item.routerLink !== undefined) {

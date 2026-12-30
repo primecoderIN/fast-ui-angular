@@ -77,7 +77,7 @@ const keyFromCode = (code: string): string | null => {
 };
 
 export const matchesHotkey = (parsed: ParsedHotkey, event: HotkeyKeyboardEventLike, isMac: boolean): boolean => {
-  if (!parsed.key) return false;
+  if (!parsed.key || !event.key) return false;
   const expectCtrl = parsed.ctrl || (parsed.mod && !isMac);
   const expectMeta = parsed.meta || (parsed.mod && isMac);
   if (event.ctrlKey !== expectCtrl) return false;

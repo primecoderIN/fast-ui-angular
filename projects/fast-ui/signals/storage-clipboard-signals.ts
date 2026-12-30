@@ -78,11 +78,18 @@ const createWebStorageSignal = <T>(
   // Start with SSR-safe defaultValue so server HTML matches first client render, then sync after hydration.
   const state: WritableSignal<T> = signal<T>(defaultValue);
   const rawSet = state.set.bind(state);
+  let hydrated = false;
+  let writtenBeforeHydration = false;
+  let storageWritable = true;
 
   if (isBrowser) {
     try {
-      afterNextRender(() => rawSet(readCurrent()));
+      afterNextRender(() => {
+        hydrated = true;
+        if (!writtenBeforeHydration) rawSet(readCurrent());
+      });
     } catch {
+      hydrated = true;
       rawSet(readCurrent());
     }
 
@@ -111,30 +118,42 @@ const createWebStorageSignal = <T>(
     window.dispatchEvent(new CustomEvent<StorageSyncDetail>(STORAGE_SYNC_EVENT, { detail: { area, key } }));
   };
 
+  const currentForUpdate = (): T => {
+    if (!isBrowser || hydrated || writtenBeforeHydration || !storageWritable) return state();
+    return readCurrent();
+  };
+
   const writeAndSync = (resolved: T): void => {
+    writtenBeforeHydration = true;
     rawSet(resolved);
     const storage = getStorage(area);
-    if (!storage) return;
+    if (!storage) {
+      storageWritable = false;
+      return;
+    }
     try {
       storage.setItem(key, serialize(resolved));
+      storageWritable = true;
       emitSync();
     } catch {
+      storageWritable = false;
       // Ignore quota / restricted storage errors.
     }
   };
 
   const set = (next: T | ((previous: T) => T)): void => {
-    const current = readCurrent();
+    const current = currentForUpdate();
     const resolved = typeof next === "function" ? (next as (previous: T) => T)(current) : next;
     writeAndSync(resolved);
   };
 
   const update = (updateFn: (previous: T) => T): void => {
-    const current = readCurrent();
+    const current = currentForUpdate();
     writeAndSync(updateFn(current));
   };
 
   const remove = (): void => {
+    writtenBeforeHydration = true;
     rawSet(defaultValue);
     const storage = getStorage(area);
     if (!storage) return;
@@ -188,6 +207,7 @@ export const createClipboard = (options: ClipboardOptions = {}): ClipboardContro
   const copied = signal(false);
   const error = signal<Error | null>(null);
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let destroyed = false;
 
   const clearTimer = (): void => {
     if (timer !== null) {
@@ -196,7 +216,10 @@ export const createClipboard = (options: ClipboardOptions = {}): ClipboardContro
     }
   };
 
-  destroyRef?.onDestroy(clearTimer);
+  destroyRef?.onDestroy(() => {
+    destroyed = true;
+    clearTimer();
+  });
 
   const reset = (): void => {
     clearTimer();
@@ -207,24 +230,29 @@ export const createClipboard = (options: ClipboardOptions = {}): ClipboardContro
   const copy = async (text: string): Promise<boolean> => {
     clearTimer();
     if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
-      copied.set(false);
-      error.set(new Error("Clipboard API is not available in this environment."));
+      if (!destroyed) {
+        copied.set(false);
+        error.set(new Error("Clipboard API is not available in this environment."));
+      }
       return false;
     }
     try {
       await navigator.clipboard.writeText(text);
+      if (destroyed) return true;
       error.set(null);
       copied.set(true);
       if (timeoutMs > 0) {
         timer = setTimeout(() => {
           timer = null;
-          copied.set(false);
+          if (!destroyed) copied.set(false);
         }, timeoutMs);
       }
       return true;
     } catch (caught) {
-      copied.set(false);
-      error.set(caught instanceof Error ? caught : new Error(String(caught)));
+      if (!destroyed) {
+        copied.set(false);
+        error.set(caught instanceof Error ? caught : new Error(String(caught)));
+      }
       return false;
     }
   };

@@ -112,7 +112,14 @@ export const clickOutside = (
   const destroyRef = inject(DestroyRef, { optional: true });
   if (!doc) return;
 
+  let lastTouchTime = 0;
+
   const onPointerDown = (event: MouseEvent | TouchEvent): void => {
+    if (event.type === "touchstart") {
+      lastTouchTime = Date.now();
+    } else if (event.type === "mousedown" && Date.now() - lastTouchTime < 500) {
+      return;
+    }
     const enabled = isSignal(options.enabled) ? options.enabled() : (options.enabled ?? true);
     if (!enabled) return;
     const host = unwrapElement(element);
@@ -241,7 +248,7 @@ export const intersectionSignal = (
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const latest = entries[0];
+        const latest = entries[entries.length - 1];
         if (latest) entry.set(latest);
       },
       { root, rootMargin, threshold: typeof threshold === "number" ? threshold : [...threshold] },

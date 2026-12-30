@@ -45,7 +45,8 @@ export class FastQrCodeComponent {
     if (!text) return null;
     try {
       const result = encode(text, { ecc: this.ecc(), border: 0 });
-      const qz = Math.max(0, this.margin());
+      const rawMargin = this.margin();
+      const qz = Number.isFinite(rawMargin) ? Math.max(0, Math.floor(rawMargin)) : 4;
       return {
         viewBox: result.data.length + qz * 2,
         path: qrPath(result.data, qz),

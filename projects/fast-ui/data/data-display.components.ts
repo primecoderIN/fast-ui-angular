@@ -25,7 +25,7 @@ import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/c
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import type { ToneName } from "@primecoderin/fast-ui-angular/core";
 import { cn, isSafeUrl } from "@primecoderin/fast-ui-angular/core";
-import { focusSoon, moveFocusInList } from "@primecoderin/fast-ui-angular/core";
+import { focusSoon } from "@primecoderin/fast-ui-angular/core";
 import { FastButtonComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastCheckboxBoxComponent } from "@primecoderin/fast-ui-angular/core";
 
@@ -73,8 +73,6 @@ export interface CarouselLabels {
   slide?: ((index: number, total?: number) => string) | undefined;
   goToSlide?: ((index: number) => string) | undefined;
 }
-
-let dataDisplayUid = 0;
 
 /**
  * Structured list of items supporting `selection="none" | "single" | "multiple"`,
@@ -215,7 +213,7 @@ let dataDisplayUid = 0;
                   }
                 }
               </label>
-            } @else if (safeHref(item.href); as hrefUrl) {
+            } @else if (!item.disabled && safeHref(item.href); as hrefUrl) {
               <a
                 data-slot="item"
                 [attr.href]="hrefUrl"
@@ -254,10 +252,12 @@ let dataDisplayUid = 0;
             } @else {
               <div
                 data-slot="item"
+                [attr.aria-disabled]="item.disabled ? 'true' : null"
                 [attr.class]="
                   cn(
                     'flex min-w-0 flex-1 items-center gap-3 text-start',
                     dense() ? 'min-h-11 px-3 py-2' : 'min-h-14 px-4 py-2.5',
+                    item.disabled && 'cursor-not-allowed opacity-48',
                     globalSlots()?.item,
                     slotClasses().item
                   )
@@ -343,9 +343,12 @@ export class FastListComponent {
   }
 
   protected radioTabIndex(id: string, index: number): number {
+    const items = this.items();
     const selected = this.selectedId() ?? this.value()[0] ?? null;
-    if (selected) return selected === id ? 0 : -1;
-    const firstEnabled = this.items().findIndex((i) => !i.disabled);
+    if (selected && items.some((i) => i.id === selected && !i.disabled)) {
+      return selected === id ? 0 : -1;
+    }
+    const firstEnabled = items.findIndex((i) => !i.disabled);
     return index === (firstEnabled >= 0 ? firstEnabled : 0) ? 0 : -1;
   }
 
@@ -424,7 +427,7 @@ const TREE_TYPEAHEAD_MS = 500;
             [attr.aria-setsize]="nodes.length"
             [attr.aria-selected]="selectedId() === item.id"
             [attr.aria-disabled]="item.disabled ? 'true' : null"
-            [attr.aria-expanded]="item.children ? isExpanded(item.id) : null"
+            [attr.aria-expanded]="hasChildren(item) ? isExpanded(item.id) : null"
             [attr.tabindex]="item.id === tabId() ? 0 : -1"
             [attr.data-selected]="selectedId() === item.id ? '' : null"
             [style.paddingInlineStart.px]="level * 12 - 4"
@@ -432,7 +435,7 @@ const TREE_TYPEAHEAD_MS = 500;
             class="flex min-h-8 cursor-pointer items-center gap-1.5 rounded-sm pe-2 text-body-sm text-fg-body outline-none hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset aria-disabled:cursor-not-allowed aria-disabled:opacity-48 data-selected:bg-primary-light data-selected:font-semibold data-selected:text-primary-text"
           >
             <span class="inline-flex size-4 shrink-0 items-center justify-center text-fg-secondary">
-              @if (item.children) {
+              @if (hasChildren(item)) {
                 <fast-icon
                   [icon]="chevronRight"
                   [className]="
@@ -449,7 +452,7 @@ const TREE_TYPEAHEAD_MS = 500;
             }
             <span class="min-w-0 truncate">{{ item.label }}</span>
           </div>
-          @if (item.children && isExpanded(item.id)) {
+          @if (hasChildren(item) && isExpanded(item.id)) {
             <ul role="group" class="m-0 list-none p-0">
               <ng-container *ngTemplateOutlet="branchTpl; context: { $implicit: item.children, level: level + 1 }" />
             </ul>
@@ -498,7 +501,7 @@ export class FastTreeViewComponent {
     const walk = (nodes: readonly TreeViewItem[], level: number, parent: string | null) => {
       nodes.forEach((item, at) => {
         out.push({ item, level, position: at + 1, size: nodes.length, parent });
-        if (item.children && exp.includes(item.id)) walk(item.children, level + 1, item.id);
+        if (this.hasChildren(item) && exp.includes(item.id)) walk(item.children!, level + 1, item.id);
       });
     };
     walk(this.items(), 1, null);
@@ -513,6 +516,10 @@ export class FastTreeViewComponent {
     if (sel && list.some((r) => r.item.id === sel)) return sel;
     return list[0]?.item.id ?? "";
   });
+
+  protected hasChildren(item: TreeViewItem): boolean {
+    return Boolean(item.children && item.children.length > 0);
+  }
 
   protected isExpanded(id: string): boolean {
     return this.expandedIds().includes(id);
@@ -538,7 +545,7 @@ export class FastTreeViewComponent {
     if (item.disabled) return;
     this.focusId.set(item.id);
     this.selectedId.set(item.id);
-    if (item.children !== undefined) {
+    if (this.hasChildren(item)) {
       this.setBranchOpen(item.id, !this.isExpanded(item.id));
     }
   }
@@ -571,7 +578,7 @@ export class FastTreeViewComponent {
     const isRtl = this.theme.direction() === "rtl";
     const endKey = isRtl ? "ArrowLeft" : "ArrowRight";
     const startKey = isRtl ? "ArrowRight" : "ArrowLeft";
-    const isBranch = row.item.children !== undefined;
+    const isBranch = this.hasChildren(row.item);
     const isOpen = this.isExpanded(row.item.id);
     const canToggle = isBranch && !row.item.disabled;
 
@@ -767,13 +774,7 @@ const SLIDE_BASIS: Record<1 | 2 | 3, string> = {
       [attr.class]="cn('flex min-w-0 flex-col gap-3', className())"
     >
       <div class="relative">
-        <div
-          #trackEl
-          tabindex="0"
-          (scroll)="onScroll()"
-          (keydown)="onTrackKeydown($event)"
-          class="flex snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain rounded-lg border border-line bg-surface outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page [&::-webkit-scrollbar]:hidden"
-        >
+        <div #trackEl tabindex="0" (scroll)="onScroll()" (keydown)="onTrackKeydown($event)" [attr.class]="trackClass()">
           @if (slides().length > 0 && slideTemplate()) {
             @for (slide of slides(); track $index; let i = $index) {
               <div
@@ -786,9 +787,7 @@ const SLIDE_BASIS: Record<1 | 2 | 3, string> = {
               </div>
             }
           } @else {
-            <div class="min-w-0 shrink-0 basis-full snap-start">
-              <ng-content />
-            </div>
+            <ng-content />
           }
         </div>
       </div>
@@ -876,6 +875,16 @@ export class FastCarouselComponent<T = unknown> {
   );
   protected readonly lastIndex = computed(() => Math.max(0, this.slideCount() - this.slidesPerView()));
   protected readonly slideBasisClass = computed(() => SLIDE_BASIS[this.slidesPerView()]);
+  protected readonly trackClass = computed(() =>
+    cn(
+      "flex snap-x snap-mandatory scrollbar-none overflow-x-auto overscroll-x-contain rounded-lg border border-line bg-surface outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-page [&::-webkit-scrollbar]:hidden",
+      !(this.slides().length > 0 && this.slideTemplate()) &&
+        cn(
+          "*:min-w-0 *:shrink-0 *:snap-start",
+          this.slidesPerView() === 1 ? "*:basis-full" : this.slidesPerView() === 2 ? "*:basis-1/2" : "*:basis-1/3",
+        ),
+    ),
+  );
   protected readonly pageIndices = computed(() => Array.from({ length: this.lastIndex() + 1 }, (_, i) => i));
 
   protected slideAriaLabel(index: number): string {
@@ -935,6 +944,16 @@ export class FastCarouselComponent<T = unknown> {
   }
 
   protected onTrackKeydown(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
     const isRtl = this.theme.direction() === "rtl";
     const nextKey = isRtl ? "ArrowLeft" : "ArrowRight";
     const prevKey = isRtl ? "ArrowRight" : "ArrowLeft";

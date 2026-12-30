@@ -4,13 +4,17 @@ export interface GaugeBand {
 }
 
 export const clampGaugeValue = (value: number, min: number, max: number): number => {
-  if (!Number.isFinite(value)) return min;
-  return Math.min(Math.max(value, min), max);
+  const safeMin = Number.isFinite(min) ? min : 0;
+  const safeMax = Number.isFinite(max) ? max : 100;
+  if (!Number.isFinite(value) || safeMax <= safeMin) return safeMin;
+  return Math.min(Math.max(value, safeMin), safeMax);
 };
 
 export const gaugeFraction = (value: number, min: number, max: number): number => {
-  if (max <= min) return 0;
-  return (clampGaugeValue(value, min, max) - min) / (max - min);
+  const safeMin = Number.isFinite(min) ? min : 0;
+  const safeMax = Number.isFinite(max) ? max : 100;
+  if (safeMax <= safeMin) return 0;
+  return (clampGaugeValue(value, safeMin, safeMax) - safeMin) / (safeMax - safeMin);
 };
 
 export const gaugeBandColor = (value: number, bands: readonly GaugeBand[]): string | undefined => {

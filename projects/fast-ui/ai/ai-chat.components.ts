@@ -33,7 +33,13 @@ import {
   type FastIconName,
   type FastIconNode,
 } from "@primecoderin/fast-ui-angular/core";
-import { cn, FastAvatarComponent, FastIconComponent, FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
+import {
+  cn,
+  FastAvatarComponent,
+  FastIconComponent,
+  FastIdService,
+  FastUiThemeService,
+} from "@primecoderin/fast-ui-angular/core";
 
 export type MessageRole = "user" | "assistant" | "system";
 
@@ -245,6 +251,7 @@ export class FastMessageScrollerComponent {
 
   private readonly scrollEl = viewChild<ElementRef<HTMLDivElement>>("scrollEl");
   protected readonly awayFromBottom = signal(false);
+  private scrollingToBottomUntil = 0;
 
   readonly height = input<number>(420);
   readonly threshold = input<number>(64);
@@ -259,15 +266,22 @@ export class FastMessageScrollerComponent {
     const el = this.scrollEl()?.nativeElement;
     if (!el || !isPlatformBrowser(this.platformId)) return;
     const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    el.scrollTo({ top: el.scrollHeight, behavior: reduced ? "auto" : "smooth" });
+    this.scrollingToBottomUntil = reduced ? 0 : Date.now() + 500;
     this.awayFromBottom.set(false);
+    el.scrollTo({ top: el.scrollHeight, behavior: reduced ? "auto" : "smooth" });
   }
 
   protected onScroll(): void {
     const el = this.scrollEl()?.nativeElement;
     if (!el) return;
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    this.awayFromBottom.set(distance > this.threshold());
+    if (distance <= this.threshold()) {
+      this.scrollingToBottomUntil = 0;
+      this.awayFromBottom.set(false);
+      return;
+    }
+    if (Date.now() < this.scrollingToBottomUntil) return;
+    this.awayFromBottom.set(true);
   }
 }
 
@@ -376,9 +390,14 @@ export class FastCodeBlockComponent {
   protected readonly copied = signal(false);
   protected readonly wrapped = signal(false);
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
+  private destroyed = false;
 
   constructor() {
+    effect(() => {
+      this.wrapped.set(this.wrap());
+    });
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       if (this.resetTimer !== null) {
         clearTimeout(this.resetTimer);
         this.resetTimer = null;
@@ -393,12 +412,20 @@ export class FastCodeBlockComponent {
     return this.highlightedSet().has(lineNum);
   }
 
-  protected copyCode(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-    navigator.clipboard?.writeText(this.code()).catch(() => {});
-    this.copied.set(true);
-    if (this.resetTimer !== null) clearTimeout(this.resetTimer);
-    this.resetTimer = setTimeout(() => this.copied.set(false), 2000);
+  protected async copyCode(): Promise<void> {
+    if (!isPlatformBrowser(this.platformId) || !navigator.clipboard?.writeText) return;
+    try {
+      await navigator.clipboard.writeText(this.code());
+      if (this.destroyed) return;
+      this.copied.set(true);
+      if (this.resetTimer !== null) clearTimeout(this.resetTimer);
+      this.resetTimer = setTimeout(() => {
+        this.resetTimer = null;
+        if (!this.destroyed) this.copied.set(false);
+      }, 2000);
+    } catch {
+      // Ignore denied clipboard permissions.
+    }
   }
 }
 
@@ -429,6 +456,7 @@ export interface TraceStep {
       <button
         type="button"
         [attr.aria-expanded]="expanded()"
+        [attr.aria-controls]="expanded() ? listId : null"
         (click)="expanded.set(!expanded())"
         class="flex w-full cursor-pointer items-center justify-between gap-2 bg-subtle/60 px-3.5 py-2.5 text-start text-caption font-semibold text-fg transition-colors hover:bg-subtle focus-visible:ring-2 focus-visible:ring-focus focus-visible:outline-none"
       >
@@ -445,7 +473,7 @@ export interface TraceStep {
       </button>
 
       @if (expanded()) {
-        <ol class="m-0 list-none divide-y divide-line-subtle p-0">
+        <ol [attr.id]="listId" class="m-0 list-none divide-y divide-line-subtle p-0">
           @for (step of steps(); track step.id) {
             <li class="flex flex-col gap-1 px-3.5 py-2.5 text-caption">
               <div class="flex items-center justify-between gap-2">
@@ -462,6 +490,7 @@ export interface TraceStep {
                       )
                     "
                   />
+                  <span class="sr-only">{{ step.status }}: </span>
                   <span class="truncate font-medium text-fg">{{ step.title }}</span>
                 </span>
                 @if (step.duration) {
@@ -479,8 +508,10 @@ export interface TraceStep {
   `,
 })
 export class FastTraceComponent {
+  private readonly ids = inject(FastIdService);
   protected readonly cn = cn;
   protected readonly chevronDown = ChevronDown;
+  protected readonly listId = this.ids.next("fast-trace");
 
   readonly title = input.required<string>();
   readonly steps = input<readonly TraceStep[]>([]);
@@ -557,8 +588,9 @@ export const ENGLISH_PROMPT_INPUT_LABELS: PromptInputLabels = {
             <button
               type="button"
               data-slot="submit-button"
+              [disabled]="disabled()"
               [attr.aria-label]="labels().stop"
-              (click)="stopped.emit()"
+              (click)="!disabled() && stopped.emit()"
               [attr.class]="submitClass()"
             >
               <fast-icon [icon]="stopIcon" className="size-3.5" />
@@ -660,15 +692,27 @@ export class FastPromptInputComponent {
   );
 
   constructor() {
-    effect(() => {
+    effect((onCleanup) => {
       // Re-run whenever value or maxRows changes to keep height synchronized.
       this.value();
       const maxPx = Math.max(1, this.maxRows()) * 24 + 20;
       if (!isPlatformBrowser(this.platformId)) return;
       const el = this.textareaEl()?.nativeElement;
       if (!el) return;
-      el.style.height = "auto";
-      el.style.height = `${Math.min(el.scrollHeight, maxPx)}px`;
+      const syncHeight = (): void => {
+        el.style.height = "auto";
+        if (el.scrollHeight > 0) {
+          el.style.height = `${Math.min(el.scrollHeight, maxPx)}px`;
+        } else {
+          el.style.height = "";
+        }
+      };
+      syncHeight();
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver(() => syncHeight());
+        ro.observe(el);
+        onCleanup(() => ro.disconnect());
+      }
     });
   }
 
@@ -718,7 +762,7 @@ export interface PromptSuggestion {
   template: `
     <div role="list" data-slot="root" [attr.aria-label]="ariaLabel() ?? null" [attr.class]="rootClass()">
       @for (item of items(); track item.id) {
-        <div role="listitem" class="contents">
+        <div role="listitem" [attr.class]="variant() === 'cards' ? 'block' : 'inline-flex'">
           <button
             type="button"
             data-slot="item"

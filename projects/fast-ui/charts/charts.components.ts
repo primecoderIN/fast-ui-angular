@@ -60,6 +60,26 @@ const numValOrNull = (row: ChartDatum, key: string): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+const roundTickValue = (value: number, span: number): number => {
+  const absSpan = Math.abs(span);
+  const decimals = absSpan > 0 && absSpan < 1 ? Math.min(6, Math.max(2, Math.ceil(-Math.log10(absSpan)) + 1)) : 2;
+  const scale = Math.pow(10, decimals);
+  return Math.round(value * scale) / scale;
+};
+
+const reverseAreaBottomPath = (bottomPts: readonly Pt[], curve: "linear" | "monotone" | "step"): string => {
+  if (bottomPts.length === 0) return "";
+  if (curve === "monotone") {
+    return monotoneSegment(bottomPts).replace(/^M/, "L");
+  }
+  if (curve === "step") {
+    return bottomPts
+      .map((p, i) => (i === 0 ? `L${p.x.toFixed(1)} ${p.y.toFixed(1)}` : `V${p.y.toFixed(1)} H${p.x.toFixed(1)}`))
+      .join(" ");
+  }
+  return bottomPts.map((p) => `L${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+};
+
 interface Pt {
   x: number;
   y: number;
@@ -270,7 +290,7 @@ const topRoundedBarPath = (x: number, y: number, w: number, h: number, r: number
             class="pointer-events-none absolute top-2 z-10 box-border min-w-32 rounded-md border border-line bg-surface px-3 py-2 text-caption text-fg shadow-md"
           >
             <p class="m-0 mb-1 font-semibold">{{ hoveredRow()!.label }}</p>
-            @for (item of hoveredRow()!.values; track item.label) {
+            @for (item of hoveredRow()!.values; track item.key) {
               <p class="m-0 flex items-center gap-2">
                 <span class="size-2 shrink-0 rounded-full" [style.backgroundColor]="item.color"></span>
                 <span class="flex-1 text-fg-secondary">{{ item.label }}</span>
@@ -376,8 +396,9 @@ export class FastLineChartComponent {
   }
 
   protected formatCellVal(raw: unknown): string {
-    if (typeof raw === "number" && Number.isFinite(raw)) return this.formatNum(raw);
-    return "";
+    if (raw === null || raw === undefined || raw === "") return "";
+    const n = Number(raw);
+    return Number.isFinite(n) ? this.formatNum(n) : "";
   }
 
   private readonly domain = computed(() => {
@@ -405,8 +426,9 @@ export class FastLineChartComponent {
   protected readonly yTicks = computed(() => {
     const plotH = Math.max(60, this.height() - 40);
     const { min, max } = this.domain();
+    const span = max - min;
     return [0, 0.25, 0.5, 0.75, 1].map((f) => {
-      const val = Math.round((min + (max - min) * f) * 100) / 100;
+      const val = roundTickValue(min + span * f, span);
       return {
         pos: 14 + plotH * (1 - f),
         label: this.formatNum(val),
@@ -473,6 +495,7 @@ export class FastLineChartComponent {
       values: this.series().map((s, i) => {
         const v = numValOrNull(row, s.key);
         return {
+          key: s.key,
           label: s.label,
           color: seriesColor(s, i),
           display: v === null ? "—" : this.formatNum(v),
@@ -601,7 +624,7 @@ export class FastLineChartComponent {
             class="pointer-events-none absolute top-2 z-10 box-border min-w-32 rounded-md border border-line bg-surface px-3 py-2 text-caption text-fg shadow-md"
           >
             <p class="m-0 mb-1 font-semibold">{{ hoveredRow()!.label }}</p>
-            @for (item of hoveredRow()!.values; track item.label) {
+            @for (item of hoveredRow()!.values; track item.key) {
               <p class="m-0 flex items-center gap-2">
                 <span class="size-2 shrink-0 rounded-full" [style.backgroundColor]="item.color"></span>
                 <span class="flex-1 text-fg-secondary">{{ item.label }}</span>
@@ -707,8 +730,9 @@ export class FastAreaChartComponent {
   }
 
   protected formatCellVal(raw: unknown): string {
-    if (typeof raw === "number" && Number.isFinite(raw)) return this.formatNum(raw);
-    return "";
+    if (raw === null || raw === undefined || raw === "") return "";
+    const n = Number(raw);
+    return Number.isFinite(n) ? this.formatNum(n) : "";
   }
 
   private readonly domain = computed(() => {
@@ -742,8 +766,9 @@ export class FastAreaChartComponent {
   protected readonly yTicks = computed(() => {
     const plotH = Math.max(60, this.height() - 40);
     const { min, max } = this.domain();
+    const span = max - min;
     return [0, 0.25, 0.5, 0.75, 1].map((f) => {
-      const val = Math.round((min + (max - min) * f) * 100) / 100;
+      const val = roundTickValue(min + span * f, span);
       return {
         pos: 14 + plotH * (1 - f),
         label: this.formatNum(val),
@@ -805,14 +830,14 @@ export class FastAreaChartComponent {
             const first = seg[0]!;
             return `${top} L${last.x.toFixed(1)} ${baseY.toFixed(1)} L${first.x.toFixed(1)} ${baseY.toFixed(1)} Z`;
           }
-          // Stacked bottom edge follows the previous running sum in reverse
+          // Stacked bottom edge follows the previous running sum in reverse with matching curve geometry
           const bottomPts = rows
             .map((_, i) => ({
               x: count <= 1 ? 318 : 48 + (i / (count - 1)) * 540,
               y: 14 + plotH * (1 - (prevBase[i]! - min) / span),
             }))
             .reverse();
-          const rev = bottomPts.map((p) => `L${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+          const rev = reverseAreaBottomPath(bottomPts, curve);
           return `${top} ${rev} Z`;
         })
         .join(" ");
@@ -835,6 +860,7 @@ export class FastAreaChartComponent {
       values: this.series().map((s, i) => {
         const v = numValOrNull(row, s.key);
         return {
+          key: s.key,
           label: s.label,
           color: seriesColor(s, i),
           display: v === null ? "—" : this.formatNum(v),
@@ -925,7 +951,7 @@ export class FastAreaChartComponent {
             class="pointer-events-none absolute top-2 z-10 box-border min-w-32 rounded-md border border-line bg-surface px-3 py-2 text-caption text-fg shadow-md"
           >
             <p class="m-0 mb-1 font-semibold">{{ hoveredRow()!.label }}</p>
-            @for (item of hoveredRow()!.values; track item.label) {
+            @for (item of hoveredRow()!.values; track item.key) {
               <p class="m-0 flex items-center gap-2">
                 <span class="size-2 shrink-0 rounded-full" [style.backgroundColor]="item.color"></span>
                 <span class="flex-1 text-fg-secondary">{{ item.label }}</span>
@@ -1016,8 +1042,9 @@ export class FastBarChartComponent {
   }
 
   protected formatCellVal(raw: unknown): string {
-    if (typeof raw === "number" && Number.isFinite(raw)) return this.formatNum(raw);
-    return "";
+    if (raw === null || raw === undefined || raw === "") return "";
+    const n = Number(raw);
+    return Number.isFinite(n) ? this.formatNum(n) : "";
   }
 
   private readonly domain = computed(() => {
@@ -1038,8 +1065,9 @@ export class FastBarChartComponent {
   protected readonly yTicks = computed(() => {
     const plotH = Math.max(60, this.height() - 40);
     const { min, max } = this.domain();
+    const span = max - min;
     return [0, 0.25, 0.5, 0.75, 1].map((f) => {
-      const val = Math.round((min + (max - min) * f) * 100) / 100;
+      const val = roundTickValue(min + span * f, span);
       return {
         pos: 14 + plotH * (1 - f),
         label: this.formatNum(val),
@@ -1120,6 +1148,7 @@ export class FastBarChartComponent {
       values: this.series().map((s, i) => {
         const v = numValOrNull(row, s.key);
         return {
+          key: s.key,
           label: s.label,
           color: seriesColor(s, i),
           display: v === null ? "—" : this.formatNum(v),
@@ -1298,8 +1327,9 @@ export class FastDonutChartComponent {
 
   protected readonly segments = computed(() => {
     const list = this.resolvedSlices();
-    const total = list.reduce((sum, s) => sum + Math.max(0, s.value), 0);
-    if (list.length === 0 || total <= 0) return [];
+    const safeVal = (v: number): number => (Number.isFinite(v) && v > 0 ? v : 0);
+    const total = list.reduce((sum, s) => sum + safeVal(s.value), 0);
+    if (list.length === 0 || !Number.isFinite(total) || total <= 0) return [];
     const s = this.size();
     const cx = s / 2;
     const cy = s / 2;
@@ -1308,15 +1338,16 @@ export class FastDonutChartComponent {
     let angle = -Math.PI / 2;
 
     return list.map((slice, i) => {
-      const frac = Math.max(0, slice.value) / total;
+      const value = safeVal(slice.value);
+      const frac = value / total;
       const sweep = frac * Math.PI * 2;
       const d = donutArcPath(cx, cy, outerR, innerR, angle, angle + sweep);
       angle += sweep;
       return {
         id: slice.id ?? `${slice.label}-${i}`,
         label: slice.label,
-        value: slice.value,
-        display: this.formatNum(slice.value),
+        value,
+        display: this.formatNum(Number.isFinite(slice.value) ? slice.value : 0),
         color: slice.color ?? DEFAULT_CHART_COLORS[i % DEFAULT_CHART_COLORS.length]!,
         d,
       };
@@ -1341,8 +1372,8 @@ export class FastDonutChartComponent {
     <div
       role="meter"
       [attr.aria-label]="ariaLabel() ?? label() ?? 'Gauge'"
-      [attr.aria-valuemin]="min()"
-      [attr.aria-valuemax]="max()"
+      [attr.aria-valuemin]="safeMin()"
+      [attr.aria-valuemax]="safeMax()"
       [attr.aria-valuenow]="clamped()"
       [attr.aria-valuetext]="formattedValue()"
       dir="ltr"
@@ -1390,8 +1421,8 @@ export class FastDonutChartComponent {
           aria-hidden="true"
           class="mt-1 flex w-full justify-between px-0.5 text-caption text-fg-secondary tabular-nums"
         >
-          <span [attr.dir]="theme.direction()">{{ formatNum(min()) }}</span>
-          <span [attr.dir]="theme.direction()">{{ formatNum(max()) }}</span>
+          <span [attr.dir]="theme.direction()">{{ formatNum(safeMin()) }}</span>
+          <span [attr.dir]="theme.direction()">{{ formatNum(safeMax()) }}</span>
         </div>
       }
     </div>
@@ -1414,8 +1445,10 @@ export class FastGaugeChartComponent {
   readonly size = input<number>(200);
   readonly className = input<string>("");
 
-  protected readonly clamped = computed(() => clampGaugeValue(this.value(), this.min(), this.max()));
-  protected readonly fraction = computed(() => gaugeFraction(this.value(), this.min(), this.max()));
+  protected readonly safeMin = computed(() => (Number.isFinite(this.min()) ? this.min() : 0));
+  protected readonly safeMax = computed(() => (Number.isFinite(this.max()) ? this.max() : 100));
+  protected readonly clamped = computed(() => clampGaugeValue(this.value(), this.safeMin(), this.safeMax()));
+  protected readonly fraction = computed(() => gaugeFraction(this.value(), this.safeMin(), this.safeMax()));
   protected readonly strokeColor = computed(
     () =>
       (this.bands().length > 0 ? gaugeBandColor(this.clamped(), this.bands()) : undefined) ??
@@ -1428,7 +1461,9 @@ export class FastGaugeChartComponent {
     return fn ? fn(n) : String(n);
   }
 
-  protected readonly formattedValue = computed(() => this.displayValue() ?? this.formatNum(this.value()));
+  protected readonly formattedValue = computed(
+    () => this.displayValue() ?? this.formatNum(Number.isFinite(this.value()) ? this.value() : this.clamped()),
+  );
 }
 
 /** Compact inline SVG trend sparkline (`variant="line" | "area"`, or compat `[fill]="true"`). */

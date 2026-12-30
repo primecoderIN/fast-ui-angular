@@ -78,7 +78,12 @@ export function sortDataRows<T extends Record<string, unknown>>(
       const factor = s.direction === "asc" ? 1 : -1;
       const av = col?.accessor ? col.accessor(a) : a[s.key];
       const bv = col?.accessor ? col.accessor(b) : b[s.key];
-      const cmp = String(av ?? "").localeCompare(String(bv ?? ""), undefined, { numeric: true }) * factor;
+      let cmp = 0;
+      if (typeof av === "number" && typeof bv === "number" && Number.isFinite(av) && Number.isFinite(bv)) {
+        cmp = (av - bv) * factor;
+      } else {
+        cmp = String(av ?? "").localeCompare(String(bv ?? ""), undefined, { numeric: true }) * factor;
+      }
       if (cmp !== 0) return cmp;
     }
     return 0;
@@ -102,8 +107,9 @@ export function sliceVirtualRows<T>(
     };
   }
   const rh = Math.max(24, rowHeight);
-  const start = Math.max(0, Math.floor(scrollTop / rh) - overscan);
   const visibleCount = Math.ceil(virtualHeight / rh) + overscan * 2;
+  const maxStart = Math.max(0, rows.length - visibleCount);
+  const start = Math.max(0, Math.min(maxStart, Math.floor(scrollTop / rh) - overscan));
   const end = Math.min(rows.length, start + visibleCount);
   const items: { row: T; index: number }[] = [];
   for (let i = start; i < end; i++) items.push({ row: rows[i]!, index: i });

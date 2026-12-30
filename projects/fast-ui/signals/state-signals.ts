@@ -1,4 +1,15 @@
-import { computed, DestroyRef, effect, inject, signal, type Signal, type WritableSignal } from "@angular/core";
+import { isPlatformBrowser } from "@angular/common";
+import {
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  PLATFORM_ID,
+  signal,
+  untracked,
+  type Signal,
+  type WritableSignal,
+} from "@angular/core";
 
 export interface ControllableSignalOptions<T> {
   /** External controlled signal (returns `undefined` when uncontrolled). */
@@ -70,13 +81,43 @@ export const createDisclosure = (options: DisclosureOptions = {}): DisclosureCon
 /** Returns a signal that updates `delayMs` after `source()` stops changing (synchronous when `delayMs <= 0`). */
 export const debouncedSignal = <T>(source: Signal<T>, delayMs: number): Signal<T> => {
   if (delayMs <= 0) return computed(() => source());
-  const debounced = signal<T>(source());
+  const platformId = inject(PLATFORM_ID, { optional: true });
+  const isBrowser = platformId ? isPlatformBrowser(platformId) : typeof window !== "undefined";
+  const hasSettled = signal(false);
+  const debounced = signal<T>(undefined as T);
+  let initialized = false;
+  let initialValue!: T;
+
   effect((onCleanup) => {
     const value = source();
+    if (!initialized) {
+      initialized = true;
+      initialValue = value;
+      debounced.set(value);
+      hasSettled.set(true);
+      return;
+    }
+    if (!hasSettled()) {
+      debounced.set(initialValue);
+      hasSettled.set(true);
+      if (Object.is(value, initialValue)) return;
+    }
+    if (!isBrowser) {
+      debounced.set(value);
+      return;
+    }
     const timer = setTimeout(() => debounced.set(value), delayMs);
     onCleanup(() => clearTimeout(timer));
   });
-  return debounced.asReadonly();
+
+  return computed<T>(() => {
+    if (hasSettled()) return debounced();
+    if (!initialized) {
+      initialValue = untracked(() => source());
+      initialized = true;
+    }
+    return initialValue;
+  });
 };
 
 export interface DebouncedCallback<Args extends readonly unknown[]> {
@@ -139,11 +180,36 @@ export const createDebouncedCallback = <Args extends readonly unknown[]>(
 /** Limits how often the returned signal updates to at most once every `intervalMs`, delivering the trailing value. */
 export const throttledSignal = <T>(source: Signal<T>, intervalMs: number): Signal<T> => {
   if (intervalMs <= 0) return computed(() => source());
-  const throttled = signal<T>(source());
+  const platformId = inject(PLATFORM_ID, { optional: true });
+  const isBrowser = platformId ? isPlatformBrowser(platformId) : typeof window !== "undefined";
+  const hasSettled = signal(false);
+  const throttled = signal<T>(undefined as T);
+  let initialized = false;
+  let initialValue!: T;
   let lastUpdated = 0;
 
   effect((onCleanup) => {
     const value = source();
+    if (!initialized) {
+      initialized = true;
+      initialValue = value;
+      lastUpdated = Date.now();
+      throttled.set(value);
+      hasSettled.set(true);
+      return;
+    }
+    if (!hasSettled()) {
+      throttled.set(initialValue);
+      hasSettled.set(true);
+      if (Object.is(value, initialValue)) {
+        lastUpdated = Date.now();
+        return;
+      }
+    }
+    if (!isBrowser) {
+      throttled.set(value);
+      return;
+    }
     const elapsed = Date.now() - lastUpdated;
     const remaining = lastUpdated === 0 ? 0 : Math.max(0, intervalMs - elapsed);
     const timer = setTimeout(() => {
@@ -153,7 +219,14 @@ export const throttledSignal = <T>(source: Signal<T>, intervalMs: number): Signa
     onCleanup(() => clearTimeout(timer));
   });
 
-  return throttled.asReadonly();
+  return computed<T>(() => {
+    if (hasSettled()) return throttled();
+    if (!initialized) {
+      initialValue = untracked(() => source());
+      initialized = true;
+    }
+    return initialValue;
+  });
 };
 
 /** Toggles a boolean signal or cycles through an ordered tuple of values. */
@@ -183,10 +256,16 @@ export function toggleSignal<T = boolean>(
 
 /** Tracks the previous distinct value of `source()` synchronously via `computed`. */
 export const previousSignal = <T>(source: Signal<T>): Signal<T | undefined> => {
-  let last = source();
+  let hasLast = false;
+  let last!: T;
   let previous: T | undefined = undefined;
   return computed<T | undefined>(() => {
     const next = source();
+    if (!hasLast) {
+      hasLast = true;
+      last = next;
+      return undefined;
+    }
     if (!Object.is(next, last)) {
       previous = last;
       last = next;
