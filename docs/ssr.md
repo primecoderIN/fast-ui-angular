@@ -49,11 +49,10 @@ avoid a flash of the default light theme or default colours before hydration, se
 and inline the theme's CSS in `<head>` under `THEME_STYLE_ID`:
 
 ```ts
-import { DOCUMENT } from "@angular/common";
-import { inject } from "@angular/core";
+import { DOCUMENT, inject } from "@angular/core";
 import { createTheme, THEME_STYLE_ID } from "@primecoderin/fast-ui-angular";
 
-// Inside an APP_INITIALIZER or server bootstrap hook where the tenant/theme is known:
+// Inside `provideAppInitializer(...)` or a server bootstrap hook where the tenant/theme is known:
 export function applyServerTheme(mode: "light" | "dark", primary: string): void {
   const doc = inject(DOCUMENT);
   const theme = createTheme({ branding: { primary, onPrimary: "#ffffff" } });
@@ -66,7 +65,7 @@ export function applyServerTheme(mode: "light" | "dark", primary: string): void 
 }
 ```
 
-When the browser hydrates, `FastUiThemeService` finds the existing `<style id="fast-ui-theme">` element and updates
+When the browser hydrates, `FastUiThemeService` finds the existing `<style id="fast-theme">` element and updates
 it in place only if the CSS text changed, so there is no flash and no duplicate style tag.
 
 `theme.css` is safe to write into `<head>`: `createTheme` keeps only known `--fast-*` token names and drops any

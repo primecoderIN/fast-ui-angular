@@ -174,11 +174,10 @@ avoid a flash of the default light theme or default colours before hydration, se
 and inline the theme's CSS in `<head>` under `THEME_STYLE_ID`:
 
 ```ts
-import { DOCUMENT } from "@angular/common";
-import { inject } from "@angular/core";
+import { DOCUMENT, inject } from "@angular/core";
 import { createTheme, THEME_STYLE_ID } from "@primecoderin/fast-ui-angular";
 
-// Inside an APP_INITIALIZER or server bootstrap hook where the tenant/theme is known:
+// Inside `provideAppInitializer(...)` or a server bootstrap hook where the tenant/theme is known:
 export function applyServerTheme(mode: "light" | "dark", primary: string): void {
   const doc = inject(DOCUMENT);
   const theme = createTheme({ branding: { primary, onPrimary: "#ffffff" } });
@@ -191,7 +190,7 @@ export function applyServerTheme(mode: "light" | "dark", primary: string): void 
 }
 ```
 
-When the browser hydrates, `FastUiThemeService` finds the existing `<style id="fast-ui-theme">` element and updates
+When the browser hydrates, `FastUiThemeService` finds the existing `<style id="fast-theme">` element and updates
 it in place only if the CSS text changed, so there is no flash and no duplicate style tag.
 
 `theme.css` is safe to write into `<head>`: `createTheme` keeps only known `--fast-*` token names and drops any
@@ -218,6 +217,7 @@ For `themeMode="system"`, the server cannot know the visitor's OS preference. A 
 | `theme`       | `Theme \| null`                                | A theme made with `createTheme` (below): the primary colour and any other design token.                                                                  |
 | `branding`    | `TenantBranding \| null`                       | Only the primary colour, with its shades derived from it. `createTheme`'s `branding` is the same object; use one of the two.                             |
 | `locale`      | `Locale \| undefined`                          | Global default `date-fns` locale for calendars and pickers (also `provideFastUiLocale(...)`).                                                            |
+| `intlLocale`  | `string \| undefined`                          | BCP 47 locale tag (e.g. `"de-DE"`, `"fr-FR"`) for `Intl.NumberFormat` currency, number, and file-size formatting.                                        |
 | `labels`      | `FastUiGlobalLabels \| undefined`              | Global i18n label defaults for toasts, pickers and confirm dialogs (also `provideFastUiLabels(...)`).                                                    |
 | `toastLabels` | `ToastLabelsInput \| undefined`                | The toasts' titles and dismiss text, in the user's language. Overrides `labels.toast`.                                                                   |
 | `nonce`       | `string \| undefined`                          | The page's Content-Security-Policy nonce (below).                                                                                                        |
@@ -384,22 +384,22 @@ back to `foundation.css` to enforce strict token-only styling.
 Every component follows the same naming and Angular Signals conventions, so a component you have not used yet works
 like the ones you have:
 
-| What                                                 | Convention                                                              | Examples                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Component class & selector                           | `Fast<Name>Component`, `<fast-kebab-case>`                              | `FastButtonComponent` (`<fast-button>`), `FastDateTimePickerComponent` (`<fast-date-time-picker>`), `FastFormTextFieldComponent` (`<fast-form-text-field>`)                                                                                                                                                                                                                                                                                     |
-| A value the user picks                               | `value` `model()` (`[(value)]`, or `[value]` + `(valueChange)`)         | `FastTabsComponent`, `FastSegmentedControlComponent`, `FastTextFieldComponent`, `FastSelectFieldComponent`, `FastRadioGroupFieldComponent`, `FastPhoneFieldComponent`, `FastComboboxComponent`, `FastMultiSelectComponent`, `FastSliderComponent`, `FastNumberFieldComponent`, `FastRatingComponent`, `FastColorPickerComponent`, `FastDateTimePickerComponent`, `FastSearchInputComponent`, `FastTreeSelectComponent`, `FastOtpInputComponent` |
-| On or off                                            | `checked` `model()` (`[(checked)]`, or `[checked]` + `(checkedChange)`) | `FastCheckboxBoxComponent`, `FastCheckboxFieldComponent`, `FastSwitchFieldComponent`                                                                                                                                                                                                                                                                                                                                                            |
-| Pressed or not                                       | `pressed` `model()` (a group: `value` `model()`, an array)              | `FastToggleButtonComponent`, `FastToggleGroupComponent`                                                                                                                                                                                                                                                                                                                                                                                         |
-| A popup's open state                                 | `open` `model()` (`[(open)]`, or `[open]` + `(openChange)`)             | `FastDialogComponent`, `FastDrawerComponent`, `FastPopoverComponent`, `FastCommandPaletteComponent`, `FastTourComponent`                                                                                                                                                                                                                                                                                                                        |
-| Button click action                                  | `(clicked)` output (not colliding with native DOM `(click)` bubbling)   | `FastButtonComponent`, `FastFloatingActionButtonComponent`                                                                                                                                                                                                                                                                                                                                                                                      |
-| Extra classes on root surface                        | `[className]` input merged last via `cn()`                              | `FastButtonComponent`, `FastCardComponent`, `FastAvatarComponent`, `FastStackComponent`, `FastStatComponent`                                                                                                                                                                                                                                                                                                                                    |
-| The accessible name, where there is no visible label | `aria-label` input (`input(..., { alias: "aria-label" })`)              | `FastTabsComponent`, `FastSegmentedControlComponent`, `FastDataTableComponent`, `FastPopoverComponent`, `FastStatGroupComponent`                                                                                                                                                                                                                                                                                                                |
-| Text the user reads                                  | an input (`label`, `labels`, `title`), never built in                   | every component                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Named content projection slots                       | `slot="trigger"`, `slot="actions"`, `slot="header"`, `slot="sidenav"`   | `FastDialogComponent`, `FastDrawerComponent`, `FastMenuComponent`, `FastPopoverComponent`, `FastPopconfirmComponent`, `FastMessageBubbleComponent`, `FastAppShellComponent`                                                                                                                                                                                                                                                                     |
-| Bare boolean attributes                              | Every boolean input uses `{ transform: booleanAttribute }`              | `<fast-button disabled loading>`, `<fast-data-table lazy filterable striped>`, `<fast-card interactive>`, `<fast-dialog open>`                                                                                                                                                                                                                                                                                                                  |
-| Slot class overrides                                 | `[slotClasses]` partial map merged via `cn()` on multi-part composites  | `FastDialogComponent`, `FastDrawerComponent`, `FastDataTableComponent`, `FastSideNavComponent`, `FastMessageBubbleComponent`, `FastFieldFrameComponent`, `FastAccordionComponent`, `FastAppShellComponent`, `FastPaginationComponent`, `FastSelectFieldComponent`, `FastComboboxComponent`, `FastMultiSelectComponent`, `FastListComponent`                                                                                                     |
-| Custom item / option templates                       | `[optionTemplate]` or `[itemTemplate]` (`TemplateRef`)                  | `FastSelectFieldComponent`, `FastComboboxComponent`, `FastMultiSelectComponent`, `FastListComponent`                                                                                                                                                                                                                                                                                                                                            |
-| Destructive / error tones                            | `"error"`, `"danger"`, and `"destructive"` all accepted consistently    | `FastAlertComponent`, `FastTagComponent`, `FastStatusBadgeComponent`, `FastMenuItemComponent`, `FastPopconfirmComponent`, `FastConfirmService`                                                                                                                                                                                                                                                                                                  |
+| What                                                 | Convention                                                              | Examples                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Component class & selector                           | `Fast<Name>Component`, `<fast-kebab-case>`                              | `FastButtonComponent` (`<fast-button>`), `FastDateTimePickerComponent` (`<fast-date-time-picker>`), `FastFormTextFieldComponent` (`<fast-form-text-field>`)                                                                                                                                                                                                                                                                                                                                        |
+| A value the user picks                               | `value` `model()` (`[(value)]`, or `[value]` + `(valueChange)`)         | `FastTabsComponent`, `FastSegmentedControlComponent`, `FastTextFieldComponent`, `FastSelectFieldComponent`, `FastRadioGroupFieldComponent`, `FastPhoneFieldComponent`, `FastComboboxComponent`, `FastMultiSelectComponent`, `FastSliderComponent`, `FastNumberFieldComponent`, `FastRatingComponent`, `FastColorPickerComponent`, `FastDateTimePickerComponent`, `FastSearchInputComponent`, `FastTreeSelectComponent`, `FastOtpInputComponent`                                                    |
+| On or off                                            | `checked` `model()` (`[(checked)]`, or `[checked]` + `(checkedChange)`) | `FastCheckboxBoxComponent`, `FastCheckboxFieldComponent`, `FastSwitchFieldComponent`                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Pressed or not                                       | `pressed` `model()` (a group: `value` `model()`, an array)              | `FastToggleButtonComponent`, `FastToggleGroupComponent`                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| A popup's open state                                 | `open` `model()` (`[(open)]`, or `[open]` + `(openChange)`)             | `FastDialogComponent`, `FastDrawerComponent`, `FastPopoverComponent`, `FastCommandPaletteComponent`, `FastTourComponent`                                                                                                                                                                                                                                                                                                                                                                           |
+| Button click action                                  | `(clicked)` output (not colliding with native DOM `(click)` bubbling)   | `FastButtonComponent`, `FastFloatingActionButtonComponent`                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Extra classes on root surface                        | `[className]` input merged last via `cn()`                              | `FastButtonComponent`, `FastCardComponent`, `FastAvatarComponent`, `FastStackComponent`, `FastStatComponent`                                                                                                                                                                                                                                                                                                                                                                                       |
+| The accessible name, where there is no visible label | `aria-label` input (`input(..., { alias: "aria-label" })`)              | `FastTabsComponent`, `FastSegmentedControlComponent`, `FastDataTableComponent`, `FastPopoverComponent`, `FastStatGroupComponent`                                                                                                                                                                                                                                                                                                                                                                   |
+| Text the user reads                                  | an input (`label`, `labels`, `title`), never built in                   | every component                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Named content projection slots                       | `slot="trigger"`, `slot="actions"`, `slot="header"`, `slot="sidenav"`   | `FastDialogComponent`, `FastDrawerComponent`, `FastMenuComponent`, `FastPopoverComponent`, `FastPopconfirmComponent`, `FastMessageBubbleComponent`, `FastAppShellComponent`                                                                                                                                                                                                                                                                                                                        |
+| Bare boolean attributes                              | Every boolean input uses `{ transform: booleanAttribute }`              | `<fast-button disabled loading>`, `<fast-data-table lazy filterable striped>`, `<fast-card interactive>`, `<fast-dialog open>`                                                                                                                                                                                                                                                                                                                                                                     |
+| Slot class overrides                                 | `[slotClasses]` partial map merged via `cn()` on multi-part composites  | `FastDialogComponent`, `FastDrawerComponent`, `FastDataTableComponent`, `FastSideNavComponent`, `FastMessageBubbleComponent`, `FastFieldFrameComponent`, `FastAccordionComponent`, `FastAppShellComponent`, `FastPaginationComponent`, `FastSelectFieldComponent`, `FastComboboxComponent`, `FastMultiSelectComponent`, `FastTreeSelectComponent`, `FastCascaderComponent`, `FastListComponent`, `FastTabsComponent`, `FastPromptInputComponent`, `FastPromptSuggestionsComponent` (18 components) |
+| Custom item / option templates                       | `[optionTemplate]` or `[itemTemplate]` (`TemplateRef`)                  | `FastSelectFieldComponent`, `FastComboboxComponent`, `FastMultiSelectComponent`, `FastListComponent`                                                                                                                                                                                                                                                                                                                                                                                               |
+| Destructive / error tones                            | `"error"`, `"danger"`, and `"destructive"` all accepted consistently    | `FastAlertComponent`, `FastTagComponent`, `FastStatusBadgeComponent`, `FastMenuItemComponent`, `FastPopconfirmComponent`, `FastConfirmService`                                                                                                                                                                                                                                                                                                                                                     |
 
 ## Two-way Signal bindings (`model()`)
 
@@ -603,7 +603,7 @@ Components that take an icon (`FastButtonComponent`, `FastMenuItemComponent`, `F
 ```ts
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { Plus } from "lucide";
-import { FastButtonComponent } from "@primecoderin/fast-ui-angular";
+import { FAST_ICONS, FastButtonComponent } from "@primecoderin/fast-ui-angular";
 
 @Component({
   selector: "app-add-action",
@@ -611,11 +611,13 @@ import { FastButtonComponent } from "@primecoderin/fast-ui-angular";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fast-button [icon]="plusIcon">Add</fast-button>
-    <fast-button variant="icon" icon="add" aria-label="Add item" />
+    <fast-button variant="icon" [icon]="icons.add" aria-label="Add item" />
+    <!-- String keys such as icon="add" also work once provideFastUiIcons(FAST_ICONS) is registered (see below). -->
   `,
 })
 export class AddActionComponent {
   protected readonly plusIcon = Plus;
+  protected readonly icons = FAST_ICONS;
 }
 ```
 
@@ -745,9 +747,10 @@ their `model()` signals carry the value type directly.
 
 ## Entries and module settings
 
-The package is ESM-only (FESM2022) and exposes six entry points plus two CSS entry points through `package.json`
-`exports` (see Getting started (the "Getting started" section)). Use `"moduleResolution": "bundler"` (the Angular CLI default)
-or `"node16"` / `"nodenext"` in `tsconfig.json`; legacy `"node"` (node10) does not resolve subpath `exports`.
+The package is ESM-only (FESM2022) and exposes 17 entry points (16 granular sub-entries plus the root barrel) and
+static/per-entry CSS exports through `package.json` `exports` (see Getting started (the "Getting started" section)). Use
+`"moduleResolution": "bundler"` (the Angular CLI default) or `"node16"` / `"nodenext"` in `tsconfig.json`; legacy
+`"node"` (node10) does not resolve subpath `exports`.
 
 ---
 
@@ -822,7 +825,7 @@ import { FastComboboxComponent, FastFieldFrameComponent, type ComboboxOption } f
         aria-labelledby="team-field-label"
         [options]="teams()"
         [(value)]="team"
-        noMatchesLabel="No team matches"
+        emptyText="No team matches"
       />
     </fast-field-frame>
   `,
@@ -849,7 +852,7 @@ import {
   imports: [FastTextFieldComponent, FastSelectFieldComponent, FastButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form (ngSubmit)="save()">
+    <form (submit)="$event.preventDefault(); save()">
       <fast-text-field
         label="Name"
         [(value)]="name"
@@ -1005,33 +1008,33 @@ pick a date (`mode="date"`), a date and time (`mode="datetime"`), or a time (`mo
 hour/minute/second time sliders. The value is plain text (`"2026-10-24"`, `"2026-10-24T14:05"`, `"14:05"`), with no
 time zone.
 
-Like every component, the picker holds no hard-coded copy: `[labels]` carries every visible and announced string
-(`ENGLISH_PICKER_LABELS` is the English default), and `[locale]` takes a `date-fns` locale for month and weekday
-names:
+Like every component, the picker holds no hard-coded copy: `FastDateTimePickerComponent` accepts `[labels]`
+(`ENGLISH_PICKER_LABELS` is the English default) and `[locale]` (a `date-fns` locale for month and weekday names),
+or you can configure both globally once via `provideFastUiLocale(he)` and `provideFastUiLabels({ picker: ... })` so
+bound wrappers like `<fast-form-date-time-field>` inherit them automatically:
 
 ```ts
-import { ChangeDetectionStrategy, Component } from "@angular/core";
-import { FormControl, ReactiveFormsModule } from "@angular/forms";
+import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { he } from "date-fns/locale/he";
 import { ENGLISH_PICKER_LABELS, type DateTimePickerLabels } from "@primecoderin/fast-ui-angular/core";
-import { FastFormDateTimeFieldComponent } from "@primecoderin/fast-ui-angular/pickers-forms";
+import { FastDateTimePickerComponent } from "@primecoderin/fast-ui-angular/pickers";
 
 @Component({
   selector: "app-schedule-field",
-  imports: [ReactiveFormsModule, FastFormDateTimeFieldComponent],
+  imports: [FastDateTimePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <fast-form-date-time-field
-      [control]="startDate"
-      label="Start date"
+    <fast-date-time-picker
+      [(value)]="startDate"
       mode="datetime"
       [labels]="labels"
       [locale]="locale"
+      aria-label="Start date"
     />
   `,
 })
 export class ScheduleFieldComponent {
-  readonly startDate = new FormControl("", { nonNullable: true });
+  readonly startDate = signal("");
   readonly locale = he;
   readonly labels: DateTimePickerLabels = {
     ...ENGLISH_PICKER_LABELS,
@@ -1252,10 +1255,10 @@ initializer, or `runInInjectionContext`.
 
 ## Design system context and feedback
 
-| Primitive          | Returns                                                                           | Purpose                                                                                                         |
-| ------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `injectTheme()`    | `{ themeMode, resolvedTheme, direction, branding, theme, nonce, insideProvider }` | Reads live Signal state from `FastUiThemeService` / `<fast-design-system-provider>` (`"system"` resolved live). |
-| `injectAppToast()` | `{ success, error, warning, info, dismiss, clear }`                               | Raises toasts through `FastToastService` / `<fast-app-toaster>`.                                                |
+| Primitive          | Returns                                                                                                                      | Purpose                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `injectTheme()`    | `{ themeMode, resolvedTheme, direction, density, branding, locale, intlLocale, labels, defaults, insideProvider }`           | Reads live Signal state from `FastUiThemeService` / `<fast-design-system-provider>` (`"system"` resolved live). |
+| `injectAppToast()` | `FastToastService` (`{ toasts, success, error, warning, info, loading, update, promise, dismiss, clearAll, pause, resume }`) | Raises, updates, and manages application toasts through `FastToastService` / `<fast-app-toaster>`.              |
 
 ```ts
 import { ChangeDetectionStrategy, Component } from "@angular/core";
@@ -1324,7 +1327,7 @@ export class DeleteConfirmComponent {
 | `reducedMotionSignal` | `(serverValue?) => Signal<boolean>`                               | Reads `(prefers-reduced-motion: reduce)`.                                                            |
 | `colorSchemeSignal`   | `(serverValue?) => Signal<"light" \| "dark">`                     | Reads the OS colour scheme preference.                                                               |
 | `onlineSignal`        | `() => Signal<boolean>`                                           | Tracks `navigator.onLine` and browser `online`/`offline` events.                                     |
-| `useDocumentTitle`    | `(title, { restoreOnDestroy? }?) => void`                         | Updates `document.title` safely in the browser (accepts a string or `Signal<string>`).               |
+| `useDocumentTitle`    | `(title, { restoreOnUnmount? }?) => void`                         | Updates `document.title` safely in the browser (accepts a string or `Signal<string>`).               |
 
 ## DOM, geometry, scroll, hotkeys and directives
 
@@ -1425,17 +1428,17 @@ import {
     <fast-app-shell
       [labels]="{
         navigation: 'Main navigation',
-        openNavigation: 'Open menu',
-        closeNavigation: 'Close menu',
+        openNav: 'Open menu',
+        closeNav: 'Close menu',
         skipToContent: 'Skip to content',
       }"
-      [(navOpen)]="navOpen"
+      [(sidebarOpen)]="navOpen"
     >
       <strong slot="header">Acme</strong>
       <fast-side-nav
         slot="sidenav"
         aria-label="Main"
-        [current]="current()"
+        [activeId]="current()"
         [sections]="sections"
         (itemSelect)="onNavigate($event.id)"
       />
@@ -1856,8 +1859,8 @@ These are the minimums documented by Tailwind CSS 4, not a matrix verified indiv
 - **Angular:** `>=19.0.0 <23.0.0` (tested on Angular 22 with Standalone Components, Signals, `OnPush`, zoneless CD
   and `@angular/platform-server` SSR).
 - **Angular CDK:** `>=19.0.0 <23.0.0`.
-- **Optional peers:** `@angular/forms` (`>=19.0.0 <23.0.0`) for `/forms` and `/editor-forms`; `@tiptap/core`,
-  `@tiptap/pm`, `@tiptap/starter-kit` (`^3.35.0`) for `/editor` and `/editor-forms`.
+- **Optional peers:** `@angular/forms` (`>=19.0.0 <23.0.0`) for `/forms`, `/pickers-forms`, and `/editor-forms`;
+  `@tiptap/core`, `@tiptap/pm`, `@tiptap/starter-kit` (`^3.35.0`) for `/editor` and `/editor-forms`.
 
 ## What is tested
 
@@ -1875,9 +1878,9 @@ Server-side rendering and zoneless apps are supported: see SSR and zoneless (the
 
 ## Module format
 
-All six entry points are built with `ng-packagr` in Angular Package Format (ESM / FESM2022) with
-`sideEffects: ["**/*.css"]` for tree-shaking. Your Angular CLI / bundler handles any downleveling for your app's
-configured browserlist.
+All 17 entry points (16 granular sub-entries + root barrel) are built with `ng-packagr` in Angular Package Format
+(ESM / FESM2022) with `sideEffects: ["**/*.css"]` for tree-shaking. Your Angular CLI / bundler handles any
+downleveling for your app's configured browserlist.
 
 ---
 
@@ -1941,13 +1944,13 @@ Every secondary entry is compiled as its own APF entry point by `ng-packagr`:
 
 ## What the build produces (`dist/fast-ui/`)
 
-| Output                                                                       | Built by      | Content                                                                                                         |
-| ---------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `fesm2022/*.mjs` & `types/*.d.ts`                                            | `ng-packagr`  | Angular Package Format ESM bundles and strict `.d.ts` declarations for all 6 entry points                       |
-| `styles.css`                                                                 | Tailwind CLI  | Ready-made minified CSS containing all tokens, base rules, Inter `@font-face` rules and component utilities     |
-| `foundation.css`, `fonts.css`, `tokens.css`, `theme.css`, `global.css`       | `copy-styles` | Unprocessed foundation for apps running their own Tailwind CSS 4 (see Theme, branding and tokens (the "Theme, branding and tokens" section)) |
-| `fonts/`                                                                     | `copy-styles` | Self-hosted Inter variable WOFF2 files and SIL Open Font License                                                |
-| `docs/`, `README.md`, `CHANGELOG.md`, `LICENSE`, `llms.txt`, `llms-full.txt` | `copy-styles` | Shipped documentation and AI assistant context files                                                            |
+| Output                                                                                                                  | Built by      | Content                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `fesm2022/*.mjs` & `types/*.d.ts`                                                                                       | `ng-packagr`  | Angular Package Format ESM bundles and strict `.d.ts` declarations for all 17 entry points (16 sub-entries + root barrel)  |
+| `styles.css` & `styles/*.css`                                                                                           | Tailwind CLI  | Ready-made minified full & per-entry stylesheets containing tokens, base rules, Inter `@font-face` and component utilities |
+| `foundation.css`, `foundation-additive.css`, `fonts.css`, `tokens.css`, `theme.css`, `theme-additive.css`, `global.css` | `copy-styles` | Unprocessed foundation (strict & additive) for apps running Tailwind CSS 4 (see Theme, branding and tokens (the "Theme, branding and tokens" section))  |
+| `fonts/`                                                                                                                | `copy-styles` | Self-hosted Inter variable WOFF2 files and SIL Open Font License                                                           |
+| `docs/`, `README.md`, `CHANGELOG.md`, `LICENSE`, `llms.txt`, `llms-full.txt`                                            | `copy-styles` | Shipped documentation and AI assistant context files                                                                       |
 
 ## Generated files
 
@@ -1988,9 +1991,9 @@ without Tailwind of its own only gets the utilities used by the components — w
 
 ## "Cannot find module `@angular/forms`" (or `@tiptap/core`, `@tiptap/starter-kit`)
 
-Those are optional peer dependencies isolated to secondary entry points: `@primecoderin/fast-ui-angular/forms` needs
-`@angular/forms`, `/editor` needs `@tiptap/core @tiptap/pm @tiptap/starter-kit` (v3.35+), and `/editor-forms` needs
-both. See the entry table in Getting started (the "Getting started" section).
+Those are optional peer dependencies isolated to secondary entry points: `@primecoderin/fast-ui-angular/forms` and
+`/pickers-forms` need `@angular/forms`, `/editor` needs `@tiptap/core @tiptap/pm @tiptap/starter-kit` (v3.35+), and
+`/editor-forms` needs both. See the entry table in Getting started (the "Getting started" section).
 
 ## Errors about `window` or `document` during Angular SSR
 
@@ -2006,10 +2009,10 @@ so `provideZonelessChangeDetection()` works without Zone.js.
 
 ## Are unused components tree-shaken?
 
-Yes. All six entry points build in Angular Package Format (FESM2022) with `"sideEffects": ["**/*.css"]`,
-`providedIn: "root"` services, and pure module definitions. Importing one component (such as `FastButtonComponent`)
-excludes unrelated components like `FastDataTableComponent`, `FastCalendarComponent`, `FastQrCodeComponent` and
-secondary entries from production bundles (verified by `tests/unit/tree-shaking.test.ts`).
+Yes. All 17 entry points (16 granular sub-entries + root barrel) build in Angular Package Format (FESM2022) with
+`"sideEffects": ["**/*.css"]`, `providedIn: "root"` services, and pure module definitions. Importing one component
+(such as `FastButtonComponent`) excludes unrelated components like `FastDataTableComponent`, `FastCalendarComponent`,
+`FastQrCodeComponent` and secondary entries from production bundles (verified by `tests/unit/tree-shaking.test.ts`).
 
 ## The font is not Inter, or the page has no font
 
@@ -2133,9 +2136,9 @@ their own schedule: renaming an export, selector, input or token without a major
 2. **Bump the version consistently.** Update `version` to the same semver string in `package.json`,
    `projects/fast-ui/package.json`, `mcp/package.json` and `site/data.ts` (`PACKAGE_VERSION`): the MCP catalogue and
    docs carry the library's version.
-3. **Regenerate docs and build.** Run `npm run build`, then `npm run docs`, so `dist/fast-ui/`, `mcp/catalog.json`,
-   `docs/components.md`, `llms.txt` and `llms-full.txt` reflect the new version. Run `npm install --package-lock-only`
-   if dependencies changed.
+3. **Regenerate docs and build.** Run `npm run docs`, then `npm run build`, so `mcp/catalog.json`,
+   `docs/components.md`, `llms.txt`, `llms-full.txt`, and `dist/fast-ui/` all ship with the new version and freshly
+   generated docs. Run `npm install --package-lock-only` if dependencies changed.
 4. **Verify everything.** Run `npm run format:check`, `npm run typecheck`, `npm run test:all` (unit, tree-shaking,
    component, SSR, site build and Chromium Playwright WCAG AA checks).
 5. **Inspect what will ship.** Run `npm pack --dry-run` inside `dist/fast-ui/` and `npm pack --dry-run -w mcp` to
@@ -2640,6 +2643,7 @@ import { FastChipComponent } from "@primecoderin/fast-ui-angular/core";
 | `[showCheck]` | input | `boolean` | `true` |  |
 | `[size]` | input | `"small" \| "medium"` | `"medium"` | Visual size variant. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
+| `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
 | `[icon]` | input | `FastIconNode \| "dashboard" \| "home" \| "activity" \| "analytics" \| "billing" \| "invoices" \| "plans" \| "tags" \| "messages" \| "customers" \| "users" \| "groups" \| "settings" \| "search" \| "filter" \| "add" \| "edit" \| "delete" \| "download" \| "calendar" \| "arrow" \| "bolt" \| "check" \| "close" \| "warning" \| "error" \| "info" \| null` | `null` | Lucide-compatible `FastIconNode` or registered `FAST_ICONS` key. |
 | `[removable]` | input | `boolean` | `false` |  |
 | `[removeLabel]` | input | `string` | `"Remove"` |  |
@@ -2760,7 +2764,7 @@ import { FastContainerComponent } from "@primecoderin/fast-ui-angular/core";
 
 Selector: `<fast-design-system-provider>`
 
-Root wrapper mirroring React's `<DesignSystemProvider>`. Synchronizes `themeMode`, `direction`, `density`, `branding`, `theme`, `locale`, `labels`, and CSP `nonce` into `FastUiThemeService`, provides CDK `BidiModule` directionality, and hosts `<fast-app-toaster>`.
+Root wrapper mirroring React's `<DesignSystemProvider>`. Synchronizes explicitly bound `themeMode`, `direction`, `density`, `branding`, `theme`, `locale`, `labels`, and CSP `nonce` into `FastUiThemeService` without overwriting bootstrap `provideFastUi(...)` defaults when omitted, provides CDK `BidiModule` directionality, and hosts `<fast-app-toaster>`.
 
 ```ts
 import { FastDesignSystemProviderComponent } from "@primecoderin/fast-ui-angular/core";
@@ -2768,11 +2772,11 @@ import { FastDesignSystemProviderComponent } from "@primecoderin/fast-ui-angular
 
 | Binding | Kind | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `[themeMode]` | input | `ThemePreference` | `"light"` |  |
-| `[direction]` | input | `TextDirection` | `"ltr"` |  |
+| `[themeMode]` | input | `ThemePreference` |  |  |
+| `[direction]` | input | `TextDirection` |  |  |
 | `[density]` | input | `UiDensity` |  |  |
-| `[branding]` | input | `TenantBranding \| null` | `null` |  |
-| `[theme]` | input | `Theme \| null` | `null` |  |
+| `[branding]` | input | `TenantBranding \| null` |  |  |
+| `[theme]` | input | `Theme \| null` |  |  |
 | `[toastLabels]` | input | `ToastLabelsInput` |  |  |
 | `[locale]` | input | `Locale` |  |  |
 | `[intlLocale]` | input | `string` |  |  |
@@ -3749,7 +3753,7 @@ import { FastCascaderComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
-| `[optionTemplate]` | input | `TemplateRef<{ $implicit: ComboboxOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
+| `[optionTemplate]` | input | `TemplateRef<{ $implicit: CascaderOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
 | `[slotClasses]` | input | `Partial<Record<"trigger" \| "popup" \| "option", string>>` | `{}` | Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
@@ -4696,7 +4700,7 @@ import { FastTreeSelectComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
-| `[optionTemplate]` | input | `TemplateRef<{ $implicit: ComboboxOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
+| `[optionTemplate]` | input | `TemplateRef<{ $implicit: TreeSelectOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
 | `[slotClasses]` | input | `Partial<Record<"trigger" \| "popup" \| "option", string>>` | `{}` | Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
@@ -7564,7 +7568,9 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | Export | Kind | Selector / Entry | What it is |
 | --- | --- | --- | --- |
 | `FastButtonDirective` | directive | `<a[fastButton], button[fastButton]>` (`core`) | Attribute directive applying Fast UI button styling directly to native `<a fastButton>` or `<button fastButton>` elements so they compose cleanly with Angular's native `[routerLink]` and `routerLinkActive`. |
+| `FastIdService` | service | `core` | Per-application DI ID generator so SSR renders and client hydration produce deterministic, matching element IDs without leaking incrementing module-level counters across SSR requests. |
 | `FastLinkDirective` | directive | `<a[fastLink]>` (`core`) | Attribute directive applying Fast UI link styling directly to native `<a fastLink>` elements so they compose seamlessly with Angular's native `[routerLink]` and `routerLinkActive`. |
+| `FastOverlayStackService` | service | `core` | Coordinates stacked overlays (`<fast-dialog>`, `<fast-drawer>`, `<fast-command-palette>`, `<fast-tour>`, `<fast-image-lightbox>`, `<fast-popover>`, `<fast-popconfirm>`, `<fast-menu>`, `FastDialogService`, and `FastDrawerService`) so `Escape` closes only the topmost active layer and nested overlays layer cleanly. |
 | `FastRouterBridgeService` | service | `core` | Signal-reactive bridge to Angular's `Router` (when provided via `provideFastUiRouter(Router)`). |
 | `FastToastService` | service | `core` | Signal-backed application toast service. |
 | `FastUiThemeService` | service | `core` | Application-wide design system state service powered by Angular Signals. |
@@ -7574,9 +7580,9 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `FastSensitiveDirective` | directive | `<[fastSensitive]>` (`directives`) | Masks sensitive financial balances or PII behind a visual blur filter; optionally toggles reveal on click/Enter. |
 | `FastInputDirective` | directive | `<input[fastInput], textarea[fastInput]>` (`inputs`) | Attribute directive applying Fast UI's design-token input styling directly to native `<input fastInput>` and `<textarea fastInput>` elements with zero wrapper DOM — ideal for Angular Signal Forms `[formField]`, Reactive Forms `formControlName`, or lightweight forms. |
 | `FastConfirmService` | service | `overlays` | One-line programmatic confirmation service built on `FastDialogService`. |
+| `FastDialogRef` | class | `overlays` | Handle returned by `FastDialogService.open(...)` and `FastDrawerService.open(...)`. |
 | `FastDialogService` | service | `overlays` | Programmatic dialog service built on `@angular/cdk/overlay`. |
 | `FastDrawerService` | service | `overlays` | Programmatic drawer service built on `@angular/cdk/overlay`. |
-| `FastOverlayStackService` | service | `overlays` | Coordinates stacked modal overlays (`<fast-dialog>`, `<fast-drawer>`, `<fast-command-palette>`) so `Escape` closes only the topmost active layer and nested overlays always receive a higher `z-index`. |
 | `FastTooltipDirective` | directive | `<[fastTooltip]>` (`overlays`) | Attribute directive attaching an accessible, hoverable (WCAG 1.4.13) CDK-portaled tooltip directly to any native element or Fast UI component (`<fast-button fastTooltip="Save">`). |
 | `FastClickOutsideDirective` | directive | `<[fastClickOutside]>` (`signals`) | Standalone template directive for outside-click detection (`(fastClickOutside)="close()"`). |
 | `FastHoverDirective` | directive | `<[fastHover]>` (`signals`) | Standalone template directive exposing hover state (`#hover="fastHover"` -> `hover.hovered()`). |
@@ -7624,7 +7630,7 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `fieldRoot` | function | `core` | — |
 | `findFirstField` | function | `core` | Finds the first editable/interactive form control inside `container` (used by Dialog & Drawer initial focus). |
 | `firstSignalFormError` | function | `core` | Extracts the first non-empty message (or error `kind` fallback) from Angular Signal Forms `errors()`. |
-| `focusSoon` | function | `core` | Schedules focus on a matching descendant or element after the current render flushes. |
+| `focusSoon` | function | `core` | Schedules focus on a matching descendant or element after the current render flushes (zoneless-safe). |
 | `GAP` | constant | `core` | — |
 | `getChartPalette` | function | `core` | — |
 | `getInitials` | function | `core` | Extracts up to two uppercase initials from a person's display name (UTF-16 surrogate safe, matching React). |
@@ -7678,7 +7684,6 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `FAST_DIALOG_REF` | constant | `overlays` | Injection token supplying the active `FastDialogRef` inside a programmatically opened dialog or drawer component. |
 | `FAST_MENU_CONTROLLER` | constant | `overlays` | — |
 | `FAST_MENU_RADIO_GROUP` | constant | `overlays` | — |
-| `FastDialogRef` | constant | `overlays` | Handle returned by `FastDialogService.open(...)` and `FastDrawerService.open(...)`. |
 | `ENGLISH_CALENDAR_LABELS` | constant | `pickers` | — |
 | `ENGLISH_DATE_INPUT_LABELS` | constant | `pickers` | — |
 | `ENGLISH_MONTH_PICKER_LABELS` | constant | `pickers` | — |

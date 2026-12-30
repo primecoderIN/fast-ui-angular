@@ -19,9 +19,9 @@ their own schedule: renaming an export, selector, input or token without a major
 2. **Bump the version consistently.** Update `version` to the same semver string in `package.json`,
    `projects/fast-ui/package.json`, `mcp/package.json` and `site/data.ts` (`PACKAGE_VERSION`): the MCP catalogue and
    docs carry the library's version.
-3. **Regenerate docs and build.** Run `npm run build`, then `npm run docs`, so `dist/fast-ui/`, `mcp/catalog.json`,
-   `docs/components.md`, `llms.txt` and `llms-full.txt` reflect the new version. Run `npm install --package-lock-only`
-   if dependencies changed.
+3. **Regenerate docs and build.** Run `npm run docs`, then `npm run build`, so `mcp/catalog.json`,
+   `docs/components.md`, `llms.txt`, `llms-full.txt`, and `dist/fast-ui/` all ship with the new version and freshly
+   generated docs. Run `npm install --package-lock-only` if dependencies changed.
 4. **Verify everything.** Run `npm run format:check`, `npm run typecheck`, `npm run test:all` (unit, tree-shaking,
    component, SSR, site build and Chromium Playwright WCAG AA checks).
 5. **Inspect what will ship.** Run `npm pack --dry-run` inside `dist/fast-ui/` and `npm pack --dry-run -w mcp` to

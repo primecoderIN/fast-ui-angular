@@ -68,6 +68,7 @@ their `model()` signals carry the value type directly.
 
 ## Entries and module settings
 
-The package is ESM-only (FESM2022) and exposes six entry points plus two CSS entry points through `package.json`
-`exports` (see [Getting started](getting-started.md)). Use `"moduleResolution": "bundler"` (the Angular CLI default)
-or `"node16"` / `"nodenext"` in `tsconfig.json`; legacy `"node"` (node10) does not resolve subpath `exports`.
+The package is ESM-only (FESM2022) and exposes 17 entry points (16 granular sub-entries plus the root barrel) and
+static/per-entry CSS exports through `package.json` `exports` (see [Getting started](getting-started.md)). Use
+`"moduleResolution": "bundler"` (the Angular CLI default) or `"node16"` / `"nodenext"` in `tsconfig.json`; legacy
+`"node"` (node10) does not resolve subpath `exports`.

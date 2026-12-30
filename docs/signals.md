@@ -26,10 +26,10 @@ initializer, or `runInInjectionContext`.
 
 ## Design system context and feedback
 
-| Primitive          | Returns                                                                           | Purpose                                                                                                         |
-| ------------------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `injectTheme()`    | `{ themeMode, resolvedTheme, direction, branding, theme, nonce, insideProvider }` | Reads live Signal state from `FastUiThemeService` / `<fast-design-system-provider>` (`"system"` resolved live). |
-| `injectAppToast()` | `{ success, error, warning, info, dismiss, clear }`                               | Raises toasts through `FastToastService` / `<fast-app-toaster>`.                                                |
+| Primitive          | Returns                                                                                                                      | Purpose                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `injectTheme()`    | `{ themeMode, resolvedTheme, direction, density, branding, locale, intlLocale, labels, defaults, insideProvider }`           | Reads live Signal state from `FastUiThemeService` / `<fast-design-system-provider>` (`"system"` resolved live). |
+| `injectAppToast()` | `FastToastService` (`{ toasts, success, error, warning, info, loading, update, promise, dismiss, clearAll, pause, resume }`) | Raises, updates, and manages application toasts through `FastToastService` / `<fast-app-toaster>`.              |
 
 ```ts
 import { ChangeDetectionStrategy, Component } from "@angular/core";
@@ -98,7 +98,7 @@ export class DeleteConfirmComponent {
 | `reducedMotionSignal` | `(serverValue?) => Signal<boolean>`                               | Reads `(prefers-reduced-motion: reduce)`.                                                            |
 | `colorSchemeSignal`   | `(serverValue?) => Signal<"light" \| "dark">`                     | Reads the OS colour scheme preference.                                                               |
 | `onlineSignal`        | `() => Signal<boolean>`                                           | Tracks `navigator.onLine` and browser `online`/`offline` events.                                     |
-| `useDocumentTitle`    | `(title, { restoreOnDestroy? }?) => void`                         | Updates `document.title` safely in the browser (accepts a string or `Signal<string>`).               |
+| `useDocumentTitle`    | `(title, { restoreOnUnmount? }?) => void`                         | Updates `document.title` safely in the browser (accepts a string or `Signal<string>`).               |
 
 ## DOM, geometry, scroll, hotkeys and directives
 

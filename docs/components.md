@@ -368,6 +368,7 @@ import { FastChipComponent } from "@primecoderin/fast-ui-angular/core";
 | `[showCheck]` | input | `boolean` | `true` |  |
 | `[size]` | input | `"small" \| "medium"` | `"medium"` | Visual size variant. |
 | `[disabled]` | input | `boolean` | `false` | Non-interactive and styled as disabled. |
+| `[readonly]` | input | `boolean` | `false` | Prevents editing while keeping the value focusable. |
 | `[icon]` | input | `FastIconNode \| "dashboard" \| "home" \| "activity" \| "analytics" \| "billing" \| "invoices" \| "plans" \| "tags" \| "messages" \| "customers" \| "users" \| "groups" \| "settings" \| "search" \| "filter" \| "add" \| "edit" \| "delete" \| "download" \| "calendar" \| "arrow" \| "bolt" \| "check" \| "close" \| "warning" \| "error" \| "info" \| null` | `null` | Lucide-compatible `FastIconNode` or registered `FAST_ICONS` key. |
 | `[removable]` | input | `boolean` | `false` |  |
 | `[removeLabel]` | input | `string` | `"Remove"` |  |
@@ -488,7 +489,7 @@ import { FastContainerComponent } from "@primecoderin/fast-ui-angular/core";
 
 Selector: `<fast-design-system-provider>`
 
-Root wrapper mirroring React's `<DesignSystemProvider>`. Synchronizes `themeMode`, `direction`, `density`, `branding`, `theme`, `locale`, `labels`, and CSP `nonce` into `FastUiThemeService`, provides CDK `BidiModule` directionality, and hosts `<fast-app-toaster>`.
+Root wrapper mirroring React's `<DesignSystemProvider>`. Synchronizes explicitly bound `themeMode`, `direction`, `density`, `branding`, `theme`, `locale`, `labels`, and CSP `nonce` into `FastUiThemeService` without overwriting bootstrap `provideFastUi(...)` defaults when omitted, provides CDK `BidiModule` directionality, and hosts `<fast-app-toaster>`.
 
 ```ts
 import { FastDesignSystemProviderComponent } from "@primecoderin/fast-ui-angular/core";
@@ -496,11 +497,11 @@ import { FastDesignSystemProviderComponent } from "@primecoderin/fast-ui-angular
 
 | Binding | Kind | Type | Default | Description |
 | --- | --- | --- | --- | --- |
-| `[themeMode]` | input | `ThemePreference` | `"light"` |  |
-| `[direction]` | input | `TextDirection` | `"ltr"` |  |
+| `[themeMode]` | input | `ThemePreference` |  |  |
+| `[direction]` | input | `TextDirection` |  |  |
 | `[density]` | input | `UiDensity` |  |  |
-| `[branding]` | input | `TenantBranding \| null` | `null` |  |
-| `[theme]` | input | `Theme \| null` | `null` |  |
+| `[branding]` | input | `TenantBranding \| null` |  |  |
+| `[theme]` | input | `Theme \| null` |  |  |
 | `[toastLabels]` | input | `ToastLabelsInput` |  |  |
 | `[locale]` | input | `Locale` |  |  |
 | `[intlLocale]` | input | `string` |  |  |
@@ -1477,7 +1478,7 @@ import { FastCascaderComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
-| `[optionTemplate]` | input | `TemplateRef<{ $implicit: ComboboxOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
+| `[optionTemplate]` | input | `TemplateRef<{ $implicit: CascaderOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
 | `[slotClasses]` | input | `Partial<Record<"trigger" \| "popup" \| "option", string>>` | `{}` | Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
@@ -2424,7 +2425,7 @@ import { FastTreeSelectComponent } from "@primecoderin/fast-ui-angular/inputs";
 | `[aria-label]` | input | `string` |  | Accessible name where no visible label names the control. |
 | `[aria-labelledby]` | input | `string` |  | ID of the element that labels this control. |
 | `[aria-describedby]` | input | `string` |  | IDs of elements that describe this control (hint or error). |
-| `[optionTemplate]` | input | `TemplateRef<{ $implicit: ComboboxOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
+| `[optionTemplate]` | input | `TemplateRef<{ $implicit: TreeSelectOption; selected: boolean; }>` |  | Optional custom template for rendering each option (`let-opt let-selected="selected"`). |
 | `[slotClasses]` | input | `Partial<Record<"trigger" \| "popup" \| "option", string>>` | `{}` | Optional slot-level Tailwind class overrides (`trigger`, `popup`, `option`). |
 | `[className]` | input | `string` | `""` | Extra classes merged last via `cn()`, so caller overrides win. |
 | `[hidden]` | input | `boolean` | `false` | Angular 22 Signal Forms `hidden` state. |
@@ -5292,7 +5293,9 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | Export | Kind | Selector / Entry | What it is |
 | --- | --- | --- | --- |
 | `FastButtonDirective` | directive | `<a[fastButton], button[fastButton]>` (`core`) | Attribute directive applying Fast UI button styling directly to native `<a fastButton>` or `<button fastButton>` elements so they compose cleanly with Angular's native `[routerLink]` and `routerLinkActive`. |
+| `FastIdService` | service | `core` | Per-application DI ID generator so SSR renders and client hydration produce deterministic, matching element IDs without leaking incrementing module-level counters across SSR requests. |
 | `FastLinkDirective` | directive | `<a[fastLink]>` (`core`) | Attribute directive applying Fast UI link styling directly to native `<a fastLink>` elements so they compose seamlessly with Angular's native `[routerLink]` and `routerLinkActive`. |
+| `FastOverlayStackService` | service | `core` | Coordinates stacked overlays (`<fast-dialog>`, `<fast-drawer>`, `<fast-command-palette>`, `<fast-tour>`, `<fast-image-lightbox>`, `<fast-popover>`, `<fast-popconfirm>`, `<fast-menu>`, `FastDialogService`, and `FastDrawerService`) so `Escape` closes only the topmost active layer and nested overlays layer cleanly. |
 | `FastRouterBridgeService` | service | `core` | Signal-reactive bridge to Angular's `Router` (when provided via `provideFastUiRouter(Router)`). |
 | `FastToastService` | service | `core` | Signal-backed application toast service. |
 | `FastUiThemeService` | service | `core` | Application-wide design system state service powered by Angular Signals. |
@@ -5302,9 +5305,9 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `FastSensitiveDirective` | directive | `<[fastSensitive]>` (`directives`) | Masks sensitive financial balances or PII behind a visual blur filter; optionally toggles reveal on click/Enter. |
 | `FastInputDirective` | directive | `<input[fastInput], textarea[fastInput]>` (`inputs`) | Attribute directive applying Fast UI's design-token input styling directly to native `<input fastInput>` and `<textarea fastInput>` elements with zero wrapper DOM — ideal for Angular Signal Forms `[formField]`, Reactive Forms `formControlName`, or lightweight forms. |
 | `FastConfirmService` | service | `overlays` | One-line programmatic confirmation service built on `FastDialogService`. |
+| `FastDialogRef` | class | `overlays` | Handle returned by `FastDialogService.open(...)` and `FastDrawerService.open(...)`. |
 | `FastDialogService` | service | `overlays` | Programmatic dialog service built on `@angular/cdk/overlay`. |
 | `FastDrawerService` | service | `overlays` | Programmatic drawer service built on `@angular/cdk/overlay`. |
-| `FastOverlayStackService` | service | `overlays` | Coordinates stacked modal overlays (`<fast-dialog>`, `<fast-drawer>`, `<fast-command-palette>`) so `Escape` closes only the topmost active layer and nested overlays always receive a higher `z-index`. |
 | `FastTooltipDirective` | directive | `<[fastTooltip]>` (`overlays`) | Attribute directive attaching an accessible, hoverable (WCAG 1.4.13) CDK-portaled tooltip directly to any native element or Fast UI component (`<fast-button fastTooltip="Save">`). |
 | `FastClickOutsideDirective` | directive | `<[fastClickOutside]>` (`signals`) | Standalone template directive for outside-click detection (`(fastClickOutside)="close()"`). |
 | `FastHoverDirective` | directive | `<[fastHover]>` (`signals`) | Standalone template directive exposing hover state (`#hover="fastHover"` -> `hover.hovered()`). |
@@ -5352,7 +5355,7 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `fieldRoot` | function | `core` | — |
 | `findFirstField` | function | `core` | Finds the first editable/interactive form control inside `container` (used by Dialog & Drawer initial focus). |
 | `firstSignalFormError` | function | `core` | Extracts the first non-empty message (or error `kind` fallback) from Angular Signal Forms `errors()`. |
-| `focusSoon` | function | `core` | Schedules focus on a matching descendant or element after the current render flushes. |
+| `focusSoon` | function | `core` | Schedules focus on a matching descendant or element after the current render flushes (zoneless-safe). |
 | `GAP` | constant | `core` | — |
 | `getChartPalette` | function | `core` | — |
 | `getInitials` | function | `core` | Extracts up to two uppercase initials from a person's display name (UTF-16 surrogate safe, matching React). |
@@ -5406,7 +5409,6 @@ import { FastFormRichTextFieldComponent } from "@primecoderin/fast-ui-angular/ed
 | `FAST_DIALOG_REF` | constant | `overlays` | Injection token supplying the active `FastDialogRef` inside a programmatically opened dialog or drawer component. |
 | `FAST_MENU_CONTROLLER` | constant | `overlays` | — |
 | `FAST_MENU_RADIO_GROUP` | constant | `overlays` | — |
-| `FastDialogRef` | constant | `overlays` | Handle returned by `FastDialogService.open(...)` and `FastDrawerService.open(...)`. |
 | `ENGLISH_CALENDAR_LABELS` | constant | `pickers` | — |
 | `ENGLISH_DATE_INPUT_LABELS` | constant | `pickers` | — |
 | `ENGLISH_MONTH_PICKER_LABELS` | constant | `pickers` | — |

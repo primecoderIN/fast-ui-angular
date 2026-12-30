@@ -81,7 +81,7 @@ export const PACKAGE_ENTRIES: readonly PackageEntryRow[] = [
   {
     importPath: `${PACKAGE_NAME}/pickers-forms`,
     content: "4 Date & Time Reactive Forms fields (isolates /pickers and date-fns)",
-    peers: "@angular/forms, date-fns",
+    peers: "@angular/forms (date-fns included)",
     sectionId: "reactive-forms",
     guideId: "guides-forms--docs",
   },
@@ -619,9 +619,9 @@ export const PLAYGROUND_SECTIONS: readonly PlaygroundSectionMeta[] = [
   {
     id: "enterprise-ai",
     title: "AI Chat UI, Admin Utilities & Directives",
-    shortTitle: "AI & Admin (v1.1)",
+    shortTitle: "AI, Admin & Directives",
     description:
-      "Streaming AI chat bubbles, tool traces, copyable code blocks, reorderable lists, SVG watermarks, affix, back-to-top, and 4 utility directives.",
+      "Streaming AI chat bubbles, tool traces, copyable code blocks, reorderable lists, SVG watermarks, affix, back-to-top, and 4 utility directives (fastAutoFocus, fastSensitive, fastHighlight, fastKeyFilter).",
     entryLabel: "main",
     items: [
       "FastMessageBubbleComponent",

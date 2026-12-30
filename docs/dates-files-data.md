@@ -37,33 +37,33 @@ pick a date (`mode="date"`), a date and time (`mode="datetime"`), or a time (`mo
 hour/minute/second time sliders. The value is plain text (`"2026-10-24"`, `"2026-10-24T14:05"`, `"14:05"`), with no
 time zone.
 
-Like every component, the picker holds no hard-coded copy: `[labels]` carries every visible and announced string
-(`ENGLISH_PICKER_LABELS` is the English default), and `[locale]` takes a `date-fns` locale for month and weekday
-names:
+Like every component, the picker holds no hard-coded copy: `FastDateTimePickerComponent` accepts `[labels]`
+(`ENGLISH_PICKER_LABELS` is the English default) and `[locale]` (a `date-fns` locale for month and weekday names),
+or you can configure both globally once via `provideFastUiLocale(he)` and `provideFastUiLabels({ picker: ... })` so
+bound wrappers like `<fast-form-date-time-field>` inherit them automatically:
 
 ```ts
-import { ChangeDetectionStrategy, Component } from "@angular/core";
-import { FormControl, ReactiveFormsModule } from "@angular/forms";
+import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { he } from "date-fns/locale/he";
 import { ENGLISH_PICKER_LABELS, type DateTimePickerLabels } from "@primecoderin/fast-ui-angular/core";
-import { FastFormDateTimeFieldComponent } from "@primecoderin/fast-ui-angular/pickers-forms";
+import { FastDateTimePickerComponent } from "@primecoderin/fast-ui-angular/pickers";
 
 @Component({
   selector: "app-schedule-field",
-  imports: [ReactiveFormsModule, FastFormDateTimeFieldComponent],
+  imports: [FastDateTimePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <fast-form-date-time-field
-      [control]="startDate"
-      label="Start date"
+    <fast-date-time-picker
+      [(value)]="startDate"
       mode="datetime"
       [labels]="labels"
       [locale]="locale"
+      aria-label="Start date"
     />
   `,
 })
 export class ScheduleFieldComponent {
-  readonly startDate = new FormControl("", { nonNullable: true });
+  readonly startDate = signal("");
   readonly locale = he;
   readonly labels: DateTimePickerLabels = {
     ...ENGLISH_PICKER_LABELS,

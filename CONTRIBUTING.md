@@ -13,21 +13,21 @@ git clone https://github.com/primecoderIN/fast-ui-angular.git
 cd fast-ui-angular
 npm install
 npx playwright install chromium   # browser for the WCAG AA and E2E suite
-npm run build                     # build dist/fast-ui/ (all 6 APF entries + CSS + fonts)
-npm run dev:site                  # interactive docs & 166-component playground at http://localhost:4200
+npm run build                     # build dist/fast-ui/ (all 17 APF entries + CSS + fonts)
+npm run dev:site                  # interactive docs & 186-component playground at http://localhost:4200
 ```
 
 ## Commands
 
 ```bash
-npm run build           # tokens, fonts, ng-packagr (all 6 APF entries), styles.css, foundation.css
+npm run build           # tokens, fonts, ng-packagr (all 17 APF entries), styles.css, foundation.css
 npm run typecheck       # root, library, specs, playground site and MCP server
 npm run format          # Prettier (with Tailwind CSS class sorting)
 npm run format:check    # verify formatting without writing files
 npm run mcp:build       # generate mcp/catalog.json from source + docs, then compile mcp/dist/
 npm run docs            # regenerate mcp/catalog.json, docs/components.md, llms.txt and llms-full.txt
 npm run test:unit       # Vitest Node tests (entries, helpers, theme, tree-shaking, docs, MCP, parity)
-npm run test:components # Vitest + Angular TestBed tests (all 166 components, 29 signals & behaviors)
+npm run test:components # Vitest + Angular TestBed tests (all 186 components, 10 directives, 29 signals & behaviors)
 npm run test:ssr        # Node @angular/platform-server SSR rendering suite
 npm run build:site      # build the docs & playground site to site-dist/browser/
 npm run build:pages     # build the GitHub Pages site with /fast-ui-angular/ base-href, 404.html & .nojekyll
@@ -54,10 +54,11 @@ A component, signal primitive or pattern is done when all of this is true:
   `/* @__PURE__ */ cva(...)` where needed so unused components remain eliminated from production bundles.
 - **Strict TypeScript (`exactOptionalPropertyTypes`).** Optional inputs and interface properties explicitly include
   `| undefined`.
-- **Properly exported and isolated.** Export from the right entry point only (`projects/fast-ui/src/public-api.ts`,
-  `forms/public-api.ts`, `charts/public-api.ts`, `editor/public-api.ts`, `editor-forms/public-api.ts`, or
-  `signals/public-api.ts`). The main and `/signals` entries must never import `@angular/forms` or `@tiptap/*`;
-  `/charts` must never depend on an external charting library (`tests/unit/entries.test.ts` checks this).
+- **Properly exported and isolated.** Export from the right entry point only (`core`, `inputs`, `pickers`, `overlays`,
+  `data`, `navigation`, `ai`, `directives`, `qr-code`, `forms`, `pickers-forms`, `charts`, `editor`, `editor-forms`,
+  `signals`, `testing`, or the root `src/public-api.ts` barrel). The main and `/signals` entries must never import
+  `@angular/forms` or `@tiptap/*`; `/charts` must never depend on an external charting library
+  (`tests/unit/entries.test.ts` checks this).
 - **Doc comments on the export and its inputs/models/outputs:** `mcp/catalog.json`, `docs/components.md` and
   `llms-full.txt` are generated from them.
 - **Tested and showcased.** Add unit/component/behavioral coverage in `tests/`, add a live card in `site/` so it is

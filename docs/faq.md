@@ -21,9 +21,9 @@ without Tailwind of its own only gets the utilities used by the components — w
 
 ## "Cannot find module `@angular/forms`" (or `@tiptap/core`, `@tiptap/starter-kit`)
 
-Those are optional peer dependencies isolated to secondary entry points: `@primecoderin/fast-ui-angular/forms` needs
-`@angular/forms`, `/editor` needs `@tiptap/core @tiptap/pm @tiptap/starter-kit` (v3.35+), and `/editor-forms` needs
-both. See the entry table in [Getting started](getting-started.md).
+Those are optional peer dependencies isolated to secondary entry points: `@primecoderin/fast-ui-angular/forms` and
+`/pickers-forms` need `@angular/forms`, `/editor` needs `@tiptap/core @tiptap/pm @tiptap/starter-kit` (v3.35+), and
+`/editor-forms` needs both. See the entry table in [Getting started](getting-started.md).
 
 ## Errors about `window` or `document` during Angular SSR
 
@@ -39,10 +39,10 @@ so `provideZonelessChangeDetection()` works without Zone.js.
 
 ## Are unused components tree-shaken?
 
-Yes. All six entry points build in Angular Package Format (FESM2022) with `"sideEffects": ["**/*.css"]`,
-`providedIn: "root"` services, and pure module definitions. Importing one component (such as `FastButtonComponent`)
-excludes unrelated components like `FastDataTableComponent`, `FastCalendarComponent`, `FastQrCodeComponent` and
-secondary entries from production bundles (verified by `tests/unit/tree-shaking.test.ts`).
+Yes. All 17 entry points (16 granular sub-entries + root barrel) build in Angular Package Format (FESM2022) with
+`"sideEffects": ["**/*.css"]`, `providedIn: "root"` services, and pure module definitions. Importing one component
+(such as `FastButtonComponent`) excludes unrelated components like `FastDataTableComponent`, `FastCalendarComponent`,
+`FastQrCodeComponent` and secondary entries from production bundles (verified by `tests/unit/tree-shaking.test.ts`).
 
 ## The font is not Inter, or the page has no font
 

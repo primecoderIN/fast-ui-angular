@@ -248,6 +248,7 @@ const RELEASE_ROWS: readonly ReleaseRow[] = [
               [height]="188"
               [series]="chartSeries"
               [showLegend]="true"
+              aria-label="Monthly active accounts and revenue trend"
             />
 
             <ng-template #tenantCell let-row>

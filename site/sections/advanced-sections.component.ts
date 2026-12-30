@@ -267,7 +267,7 @@ interface MetricRow extends Record<string, unknown> {
           [badges]="['fast-stat-group', 'fast-description-list', 'fast-timeline']"
         >
           <fast-stat-group [columns]="2">
-            <fast-stat label="Components" value="186" delta="+2 in v1.3" trend="up" />
+            <fast-stat label="Components" value="186" delta="17 APF entries" trend="up" />
             <fast-stat label="Design Tokens" value="161" delta="WCAG AA" trend="flat" />
           </fast-stat-group>
           <fast-description-list [items]="descItems" [columns]="2" [divided]="true" />
@@ -298,7 +298,11 @@ interface MetricRow extends Record<string, unknown> {
               aria-label="Feature highlights carousel"
             />
             <div class="flex min-w-0 items-center gap-3">
-              <fast-qr-code value="https://github.com/primecoderIN/fast-ui-angular" [size]="96" />
+              <fast-qr-code
+                value="https://github.com/primecoderIN/fast-ui-angular"
+                aria-label="QR code for fast-ui-angular repository"
+                [size]="96"
+              />
               <div class="flex min-w-0 flex-1 flex-col gap-2">
                 <fast-kbd [keys]="['Ctrl', 'Shift', 'P']" />
                 <fast-code-snippet code="npm i @primecoderin/fast-ui-angular" language="bash" />
@@ -601,7 +605,13 @@ interface MetricRow extends Record<string, unknown> {
           [badges]="['DonutChart']"
           entry="/charts"
         >
-          <fast-donut-chart [data]="donutData" centerLabel="Total" centerValue="186" [showLegend]="true" />
+          <fast-donut-chart
+            [data]="donutData"
+            centerLabel="Total"
+            centerValue="186"
+            aria-label="Components by entry breakdown"
+            [showLegend]="true"
+          />
         </site-demo-card>
         <site-demo-card
           title="GaugeChart"
@@ -620,12 +630,19 @@ interface MetricRow extends Record<string, unknown> {
           entry="/charts"
         >
           <div class="flex items-center gap-6 py-4">
-            <fast-sparkline [values]="[12, 18, 15, 24, 21, 32, 41]" [width]="180" [height]="44" [fill]="true" />
+            <fast-sparkline
+              [values]="[12, 18, 15, 24, 21, 32, 41]"
+              [width]="180"
+              [height]="44"
+              [fill]="true"
+              aria-label="Positive growth trend sparkline"
+            />
             <fast-sparkline
               [values]="[40, 35, 38, 29, 26, 30, 22]"
               [width]="180"
               [height]="44"
-              color="var(--fast-error-solid)"
+              color="var(--fast-tone-error-solid)"
+              aria-label="Declining error rate sparkline"
             />
           </div>
         </site-demo-card>
@@ -687,8 +704,14 @@ export class SiteAdvancedSectionsComponent {
 
   // Data display state
   protected readonly metricRows: readonly MetricRow[] = [
-    { id: "main", entry: "@primecoderin/fast-ui-angular", components: 146, peers: "@angular/cdk" },
-    { id: "forms", entry: "@primecoderin/fast-ui-angular/forms", components: 30, peers: "@angular/forms" },
+    { id: "main", entry: "@primecoderin/fast-ui-angular", components: 148, peers: "@angular/cdk" },
+    { id: "forms", entry: "@primecoderin/fast-ui-angular/forms", components: 26, peers: "@angular/forms" },
+    {
+      id: "pickers-forms",
+      entry: "@primecoderin/fast-ui-angular/pickers-forms",
+      components: 4,
+      peers: "@angular/forms",
+    },
     { id: "charts", entry: "@primecoderin/fast-ui-angular/charts", components: 6, peers: "None (Pure SVG)" },
     { id: "editor", entry: "@primecoderin/fast-ui-angular/editor", components: 2, peers: "@tiptap/*" },
   ];
@@ -711,8 +734,8 @@ export class SiteAdvancedSectionsComponent {
   protected readonly lightboxOpen = signal(false);
   protected readonly lightboxImages: readonly LightboxImage[] = [
     {
-      src: "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='100%25' height='100%25' fill='%23101d27'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2300c5c1' font-family='sans-serif' font-size='28'%3EFast UI Angular v1.1%3C/text%3E%3C/svg%3E",
-      alt: "Fast UI Angular v1.1 preview banner",
+      src: "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='360'%3E%3Crect width='100%25' height='100%25' fill='%23101d27'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' fill='%2300c5c1' font-family='sans-serif' font-size='28'%3EFast UI Angular%3C/text%3E%3C/svg%3E",
+      alt: "Fast UI Angular preview banner",
       caption: "Accessible ImageLightbox with keyboard navigation & zoom",
     },
   ];
@@ -728,8 +751,8 @@ export class SiteAdvancedSectionsComponent {
     { term: "AI Support", description: "MCP Server + llms.txt" },
   ];
   protected readonly timelineEvents = [
-    { id: "t1", title: "161 design tokens generated", timestamp: "Phase 0", tone: "success" as const },
-    { id: "t2", title: "186 standalone components built", timestamp: "v1.3", tone: "info" as const },
+    { id: "t1", title: "161 design tokens generated", timestamp: "Foundation", tone: "success" as const },
+    { id: "t2", title: "186 standalone components built", timestamp: "17 APF entries", tone: "info" as const },
     { id: "t3", title: "MCP catalog, SKILL.md & docs verified", timestamp: "Verified", tone: "reserved" as const },
   ];
   protected readonly listItems = [
@@ -805,27 +828,7 @@ export class SiteAdvancedSectionsComponent {
 
   // Layout & nav state
   protected readonly breadcrumbItems = [{ label: "Docs" }, { label: "Playground" }, { label: "Layout & Navigation" }];
-  protected readonly navTabItems = [
-    {
-      id: "overview",
-      label: "Overview",
-      content: "Logical CSS utilities automatically flip start/end borders in RTL.",
-    },
-    { id: "a11y", label: "Keyboard", content: "ArrowRight, ArrowLeft, Home, and End navigate tabs seamlessly." },
-  ];
   protected readonly navTab = signal("overview");
-  protected readonly accordionItems = [
-    {
-      id: "a1",
-      title: "Does it require Zone.js?",
-      content: "No — every component uses Signals and OnPush, running cleanly with provideZonelessChangeDetection().",
-    },
-    {
-      id: "a2",
-      title: "Does it require Tailwind in consumer apps?",
-      content: "No — import @primecoderin/fast-ui-angular/styles.css for a ready-made stylesheet.",
-    },
-  ];
   protected readonly stepperSteps = [
     { id: "1", label: "Install" },
     { id: "2", label: "Provide" },
@@ -835,13 +838,23 @@ export class SiteAdvancedSectionsComponent {
   protected readonly page = signal(2);
   protected readonly pageSize = signal(20);
   protected readonly navMenuItems = [
-    { id: "docs", label: "Guides", href: "#quick-start", current: true },
+    { id: "docs", label: "Guides", href: "#pg-layout-navigation", active: true },
     {
       id: "entries",
       label: "Entries",
       links: [
-        { id: "e1", label: "Reactive Forms (/forms)", description: "30 typed FormControl fields", href: "#playground" },
-        { id: "e2", label: "Signals (/signals)", description: "29 SSR-safe utilities", href: "#playground" },
+        {
+          id: "e1",
+          label: "Reactive Forms (/forms)",
+          description: "26 typed FormControl fields (+ 4 in /pickers-forms)",
+          href: "#playground/reactive-forms",
+        },
+        {
+          id: "e2",
+          label: "Signals (/signals)",
+          description: "29 SSR-safe utilities",
+          href: "#playground/signals",
+        },
       ],
     },
   ];

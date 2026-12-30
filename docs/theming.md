@@ -11,6 +11,7 @@
 | `theme`       | `Theme \| null`                                | A theme made with `createTheme` (below): the primary colour and any other design token.                                                                  |
 | `branding`    | `TenantBranding \| null`                       | Only the primary colour, with its shades derived from it. `createTheme`'s `branding` is the same object; use one of the two.                             |
 | `locale`      | `Locale \| undefined`                          | Global default `date-fns` locale for calendars and pickers (also `provideFastUiLocale(...)`).                                                            |
+| `intlLocale`  | `string \| undefined`                          | BCP 47 locale tag (e.g. `"de-DE"`, `"fr-FR"`) for `Intl.NumberFormat` currency, number, and file-size formatting.                                        |
 | `labels`      | `FastUiGlobalLabels \| undefined`              | Global i18n label defaults for toasts, pickers and confirm dialogs (also `provideFastUiLabels(...)`).                                                    |
 | `toastLabels` | `ToastLabelsInput \| undefined`                | The toasts' titles and dismiss text, in the user's language. Overrides `labels.toast`.                                                                   |
 | `nonce`       | `string \| undefined`                          | The page's Content-Security-Policy nonce (below).                                                                                                        |

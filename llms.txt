@@ -43,7 +43,7 @@ These files are plain Markdown and ship inside the npm package (`node_modules/@p
 ## Reference
 
 - [Website](https://primecoderin.github.io/fast-ui-angular/): package overview, features and live preview.
-- [Full 166-Component Playground](https://primecoderin.github.io/fast-ui-angular/#playground/all): every component and signal running live in Light, Dark, RTL and custom tenant themes.
+- [Full 186-Component Playground](https://primecoderin.github.io/fast-ui-angular/#playground/all): every component and signal running live in Light, Dark, RTL and custom tenant themes.
 - [Components & Signal Primitives](docs/components.md): every component with its selector, import and inputs/models/outputs.
 - [Everything in one file](llms-full.txt): all guides, tokens and component reference combined.
 

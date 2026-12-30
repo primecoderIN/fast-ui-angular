@@ -221,9 +221,9 @@ import { SiteFormsSignalsSectionsComponent } from "./sections/forms-signals-sect
                 <code class="font-mono text-fg">/ai</code>, <code class="font-mono text-fg">/directives</code>,
                 <code class="font-mono text-fg">/qr-code</code>, <code class="font-mono text-fg">/forms</code>,
                 <code class="font-mono text-fg">/pickers-forms</code>, <code class="font-mono text-fg">/charts</code>,
-                <code class="font-mono text-fg">/editor</code>, <code class="font-mono text-fg">/signals</code>,
-                <code class="font-mono text-fg">/testing</code>) running live under one
-                <code class="font-mono text-fg">&lt;fast-design-system-provider&gt;</code>.
+                <code class="font-mono text-fg">/editor</code>, <code class="font-mono text-fg">/editor-forms</code>,
+                <code class="font-mono text-fg">/signals</code>, <code class="font-mono text-fg">/testing</code>)
+                running live under one <code class="font-mono text-fg">&lt;fast-design-system-provider&gt;</code>.
               </p>
             </div>
 
@@ -344,6 +344,18 @@ export class SitePlaygroundPageComponent {
 
   protected readonly emptyTitle = computed(() => `No components match "${this.query()}"`);
 
+  private matchesQuery(text: string, rawQuery: string): boolean {
+    const q = rawQuery.trim().toLowerCase();
+    if (!q) return true;
+    if (text.toLowerCase().includes(q)) return true;
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const nq = norm(q);
+    const nt = norm(text);
+    if (nq.length > 0 && nt.includes(nq)) return true;
+    const stem = nq.replace(/^fast/, "").replace(/(component|directive|service|harness)$/, "");
+    return stem.length >= 2 && nt.includes(stem);
+  }
+
   protected readonly visibleSections = computed(() => {
     const cat = this.activeCategory();
     const q = this.query().trim().toLowerCase();
@@ -351,10 +363,10 @@ export class SitePlaygroundPageComponent {
       if (cat !== "all" && s.id !== cat) return false;
       if (!q) return true;
       return (
-        s.title.toLowerCase().includes(q) ||
-        s.description.toLowerCase().includes(q) ||
-        s.entryLabel.toLowerCase().includes(q) ||
-        s.items.some((item) => item.toLowerCase().includes(q))
+        this.matchesQuery(s.title, q) ||
+        this.matchesQuery(s.description, q) ||
+        this.matchesQuery(s.entryLabel, q) ||
+        s.items.some((item) => this.matchesQuery(item, q))
       );
     });
   });
@@ -368,9 +380,7 @@ export class SitePlaygroundPageComponent {
     }
     return this.visibleSections().reduce(
       (sum, section) =>
-        sum +
-        section.items.filter((name) => name.toLowerCase().includes(q) || section.title.toLowerCase().includes(q))
-          .length,
+        sum + section.items.filter((name) => this.matchesQuery(name, q) || this.matchesQuery(section.title, q)).length,
       0,
     );
   });

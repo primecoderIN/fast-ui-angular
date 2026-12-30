@@ -42,17 +42,17 @@ import {
     <fast-app-shell
       [labels]="{
         navigation: 'Main navigation',
-        openNavigation: 'Open menu',
-        closeNavigation: 'Close menu',
+        openNav: 'Open menu',
+        closeNav: 'Close menu',
         skipToContent: 'Skip to content',
       }"
-      [(navOpen)]="navOpen"
+      [(sidebarOpen)]="navOpen"
     >
       <strong slot="header">Acme</strong>
       <fast-side-nav
         slot="sidenav"
         aria-label="Main"
-        [current]="current()"
+        [activeId]="current()"
         [sections]="sections"
         (itemSelect)="onNavigate($event.id)"
       />

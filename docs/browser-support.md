@@ -16,8 +16,8 @@ These are the minimums documented by Tailwind CSS 4, not a matrix verified indiv
 - **Angular:** `>=19.0.0 <23.0.0` (tested on Angular 22 with Standalone Components, Signals, `OnPush`, zoneless CD
   and `@angular/platform-server` SSR).
 - **Angular CDK:** `>=19.0.0 <23.0.0`.
-- **Optional peers:** `@angular/forms` (`>=19.0.0 <23.0.0`) for `/forms` and `/editor-forms`; `@tiptap/core`,
-  `@tiptap/pm`, `@tiptap/starter-kit` (`^3.35.0`) for `/editor` and `/editor-forms`.
+- **Optional peers:** `@angular/forms` (`>=19.0.0 <23.0.0`) for `/forms`, `/pickers-forms`, and `/editor-forms`;
+  `@tiptap/core`, `@tiptap/pm`, `@tiptap/starter-kit` (`^3.35.0`) for `/editor` and `/editor-forms`.
 
 ## What is tested
 
@@ -35,6 +35,6 @@ Server-side rendering and zoneless apps are supported: see [SSR and zoneless](ss
 
 ## Module format
 
-All six entry points are built with `ng-packagr` in Angular Package Format (ESM / FESM2022) with
-`sideEffects: ["**/*.css"]` for tree-shaking. Your Angular CLI / bundler handles any downleveling for your app's
-configured browserlist.
+All 17 entry points (16 granular sub-entries + root barrel) are built with `ng-packagr` in Angular Package Format
+(ESM / FESM2022) with `sideEffects: ["**/*.css"]` for tree-shaking. Your Angular CLI / bundler handles any
+downleveling for your app's configured browserlist.

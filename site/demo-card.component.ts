@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from "@an
 import { FastCardComponent, FastTagComponent } from "@primecoderin/fast-ui-angular";
 import { SitePlaygroundFilterService } from "./playground-filter.service";
 
-export type DemoEntry = "main" | "/forms" | "/charts" | "/editor" | "/editor-forms" | "/signals";
+export type DemoEntry = "main" | "/forms" | "/pickers-forms" | "/charts" | "/editor" | "/editor-forms" | "/signals";
 
 @Component({
   selector: "site-demo-card",
@@ -64,7 +64,15 @@ export class SiteDemoCardComponent {
     if (!q) return true;
     const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
     const nq = norm(q);
+    const stem = nq.replace(/^fast/, "").replace(/(component|directive|service|harness)$/, "");
     const haystack = [this.title(), this.description() ?? "", this.entry(), ...this.badges()];
-    return haystack.some((text) => text.toLowerCase().includes(q) || (nq.length > 0 && norm(text).includes(nq)));
+    return haystack.some((text) => {
+      const lower = text.toLowerCase();
+      if (lower.includes(q)) return true;
+      const nt = norm(text);
+      if (nq.length > 0 && nt.includes(nq)) return true;
+      if (stem.length >= 2 && nt.includes(stem)) return true;
+      return false;
+    });
   });
 }

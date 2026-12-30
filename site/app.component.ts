@@ -116,7 +116,7 @@ const FEATURES: readonly FeaturePillar[] = [
   {
     title: "16 Granular APF Sub-Entries",
     description:
-      "Zero runtime lucide or root date-fns barrels. Import ultra-lean entries (/core, /inputs, /pickers, /overlays, /data, /navigation, /ai, /directives, /qr-code, /forms, /pickers-forms, /charts, /editor, /signals, /testing) with per-entry CSS.",
+      "Zero runtime lucide or root date-fns barrels. Import ultra-lean entries (/core, /inputs, /pickers, /overlays, /data, /navigation, /ai, /directives, /qr-code, /forms, /pickers-forms, /charts, /editor, /editor-forms, /signals, /testing) with per-entry CSS.",
     icon: Boxes,
     tone: "success",
     sectionId: "reactive-forms",
@@ -978,9 +978,13 @@ export class SiteRootComponent {
   constructor() {
     this.syncFromHash();
     if (typeof window !== "undefined") {
-      const onHashChange = () => this.syncFromHash();
-      window.addEventListener("hashchange", onHashChange);
-      this.destroyRef.onDestroy(() => window.removeEventListener("hashchange", onHashChange));
+      const onRouteChange = () => this.syncFromHash();
+      window.addEventListener("hashchange", onRouteChange);
+      window.addEventListener("popstate", onRouteChange);
+      this.destroyRef.onDestroy(() => {
+        window.removeEventListener("hashchange", onRouteChange);
+        window.removeEventListener("popstate", onRouteChange);
+      });
     }
   }
 
@@ -988,10 +992,15 @@ export class SiteRootComponent {
     if (typeof window === "undefined") return;
     const hash = window.location.hash;
     if (hash.startsWith("#playground") || window.location.pathname.includes("/playground")) {
-      const sec = hash.split("/")[1] || "all";
-      this.playgroundSection.set(sec);
-      this.activeView.set("playground");
-      window.scrollTo({ top: 0, behavior: "instant" });
+      if (hash !== "#playground-main") {
+        const sec = hash.split("/")[1] || "all";
+        this.playgroundSection.set(sec);
+        this.activeView.set("playground");
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    } else if (this.activeView() === "playground" && hash.startsWith("#pg-")) {
+      // Keep Playground active when jumping to in-page section anchors.
+      return;
     } else {
       this.activeView.set("home");
     }
@@ -1011,7 +1020,10 @@ export class SiteRootComponent {
     this.playgroundQuery.set(query);
     this.activeView.set("playground");
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", `#playground/${sectionId}`);
+      const nextHash = `#playground/${sectionId}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, "", nextHash);
+      }
       window.scrollTo({ top: 0, behavior: "instant" });
     }
   }
@@ -1020,7 +1032,9 @@ export class SiteRootComponent {
     this.activeView.set("home");
     this.playgroundQuery.set("");
     if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", "#top");
+      if (window.location.hash && window.location.hash !== "#top") {
+        window.history.pushState(null, "", "#top");
+      }
       window.scrollTo({ top: 0, behavior: "instant" });
     }
   }

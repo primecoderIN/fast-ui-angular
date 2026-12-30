@@ -4,6 +4,35 @@ All notable changes to `@primecoderin/fast-ui-angular` are documented in this fi
 
 ## Unreleased
 
+- **Comprehensive Static Audit Fixes & 100% Chromium Playwright Full-API E2E Suite:**
+  - Hardened overlay positioning, stacking, and focus behavior: moved `cdkOverlayOrigin` off `display: contents` hosts
+    (`FastComboboxComponent`, `FastAutocompleteComponent`, `FastMultiSelectComponent`, `FastMentionsInputComponent`),
+    eliminated synchronous `ref.close()` TDZ races and route-navigation scroll-lock leaks in `FastDialogService` /
+    `FastDrawerService`, unified topmost-only `Escape` dismissal across stacked dialogs/drawers/popovers/tooltips/menus/
+    submenus/context menus/lightboxes via `FastOverlayStackService`, fixed portaled submenu clicks inside
+    `FastContextMenuComponent`, fixed `FastPopconfirmComponent` async `[loading]` dismissal, fixed
+    `FastEditableTextComponent` zoneless focus/restore, and hardened `FastImageLightboxComponent` z-index, backdrop,
+    focus trap, and event deduplication.
+  - Hardened inputs, forms, pickers, data, charts, directives, signals, and security: rejected `/\` and `\/`
+    protocol-relative URL bypasses in `isSafeUrl()`, preserved `updateOn: 'blur' | 'submit'` drafts in
+    `bindFormControl()`, enforced `[readonly]` across all interactive choice/select/editor/transfer controls, added
+    locale-aware decimal parsing (`de-DE`, etc.) without rounding/100x bugs in `FastCurrencyFieldComponent` and
+    `FastNumberFieldComponent`, fixed mid-entry `FastTimeInputComponent` clamping, wired `optionTemplate` / `slotClasses`
+    in `FastTreeSelectComponent` and `FastCascaderComponent`, fixed virtual-table shrink scroll clamping, numeric sort
+    ordering, compact density `td.p-0` styling, `FastDonutChartComponent` `NaN` guards, projected `FastCarouselComponent`
+    scroll sizing, `FastCodeBlockComponent` `[wrap]` sync, hidden-to-visible `FastPromptInputComponent` height,
+    `FastTabsComponent` roving tabindex with disabled first tabs, `FastSensitiveDirective` keyboard toggling,
+    non-destructive `aria-describedby` merging in `FastTooltipDirective`, non-clobbering host classes in
+    `FastButtonDirective`/`FastLinkDirective`/`FastInputDirective`, and `NG0950` safety for required inputs in
+    `debouncedSignal` / `throttledSignal` / `previousSignal`.
+  - Fixed CSS, tooling, schematics, Storybook, and MCP server: scoped `@custom-variant dark` and subtree light-in-dark
+    themes in `theme.css` / `theme-additive.css` / `tokens.css` (preserving RTL font family and ProseMirror `<code>`
+    background), added `--fast-z-overlay`, fixed `ng add` schematic style modes & standalone detection, fixed Storybook
+    CSS and CI builds, upgraded `mcp/src/server.ts` `validate_usage` tag scanning for quoted `>` attributes, and
+    corrected `FastPaginationComponent` `siblingCount` & page clamping.
+  - Added a real-Chromium Playwright 100% API E2E suite (`npm run build:e2e`, `npm run test:e2e`) verifying **186/186
+    components**, **10/10 directives**, **2,137/2,137 declared inputs/models/outputs**, **116/116 live-fired outputs**,
+    and **18 behavioral & regression scenarios** with zero browser errors or overlay/scroll-lock leaks.
 - **Angular 22 Signal Forms `[formField]` Completion, AI Prompt Composer, & Competitive Platform Upgrades (186 components):**
   - Completed full Angular 22 `@angular/forms/signals` (`FormUiControl`) support across all 36 interactive controls
     (`errors`, `hidden`, `disabledReasons`, `touched`, `dirty`, `touch`, `focus()`) with zero `@angular/forms`

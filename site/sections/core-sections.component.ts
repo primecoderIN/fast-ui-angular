@@ -261,8 +261,8 @@ import { SiteDemoCardComponent } from "../demo-card.component";
         >
           <div class="flex flex-col items-start gap-3">
             <div class="flex flex-wrap items-center gap-4 text-body-sm">
-              <fast-link href="#quick-start" underline="hover">Brand link (hover underline)</fast-link>
-              <fast-link href="#components" underline="always">Always underlined</fast-link>
+              <fast-link href="#pg-buttons-actions" underline="hover">Brand link (hover underline)</fast-link>
+              <fast-link href="#pg-forms-plain" underline="always">Always underlined</fast-link>
               <fast-link href="https://angular.dev" [external]="true" underline="always"
                 >External Angular Docs</fast-link
               >
@@ -392,39 +392,72 @@ import { SiteDemoCardComponent } from "../demo-card.component";
           </div>
           <fast-slider [(value)]="plainSlider" [min]="0" [max]="100" [showValue]="true" aria-label="Threshold" />
           <fast-otp-input [(value)]="plainOtp" [length]="6" aria-label="Verification code" />
-          <fast-color-picker [(value)]="plainColor" />
+          <fast-color-picker [(value)]="plainColor" aria-label="Brand color" />
         </site-demo-card>
 
         <site-demo-card
           title="Search, Combobox, MultiSelect, Tags, Tree, Cascader, Mentions & Files"
           description="Advanced filterable & hierarchical inputs."
           [badges]="[
+            'fast-search-input',
             'fast-combobox',
+            'fast-autocomplete',
             'fast-multi-select',
             'fast-tags-input',
             'fast-tree-select',
             'fast-cascader',
+            'fast-mentions-input',
             'fast-file-upload',
           ]"
         >
-          <fast-search-input [(value)]="plainSearch" placeholder="Search components..." />
+          <fast-search-input
+            [(value)]="plainSearch"
+            placeholder="Search components..."
+            aria-label="Search components"
+          />
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <fast-combobox [(value)]="plainFramework" [options]="frameworkOptions" placeholder="Pick framework" />
-            <fast-autocomplete [(value)]="plainCity" [suggestions]="citySuggestions" placeholder="Type city..." />
+            <fast-combobox
+              [(value)]="plainFramework"
+              [options]="frameworkOptions"
+              placeholder="Pick framework"
+              aria-label="Framework"
+            />
+            <fast-autocomplete
+              [(value)]="plainCity"
+              [suggestions]="citySuggestions"
+              placeholder="Type city..."
+              aria-label="City"
+            />
           </div>
-          <fast-multi-select [(value)]="plainSkills" [options]="skillOptions" placeholder="Select skills" />
-          <fast-tags-input [(value)]="plainTags" placeholder="Add tag and press Enter" />
+          <fast-multi-select
+            [(value)]="plainSkills"
+            [options]="skillOptions"
+            placeholder="Select skills"
+            aria-label="Skills"
+          />
+          <fast-tags-input [(value)]="plainTags" placeholder="Add tag and press Enter" aria-label="Tags" />
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <fast-tree-select [(value)]="plainDept" [options]="treeOptions" placeholder="Select department" />
-            <fast-cascader [(value)]="plainLocation" [options]="cascaderOptions" placeholder="Country / City" />
+            <fast-tree-select
+              [(value)]="plainDept"
+              [options]="treeOptions"
+              placeholder="Select department"
+              aria-label="Department"
+            />
+            <fast-cascader
+              [(value)]="plainLocation"
+              [options]="cascaderOptions"
+              placeholder="Country / City"
+              aria-label="Location"
+            />
           </div>
           <fast-mentions-input
             [(value)]="plainMention"
             [suggestions]="mentionUsers"
             placeholder="Type @ to mention..."
+            aria-label="Comment with mentions"
             [rows]="2"
           />
-          <fast-file-upload [(files)]="plainFiles" [multiple]="true" />
+          <fast-file-upload [(files)]="plainFiles" [multiple]="true" aria-label="Upload attachments" />
           <fast-inline-error message="Example inline validation message" />
         </site-demo-card>
       </div>
@@ -437,7 +470,7 @@ import { SiteDemoCardComponent } from "../demo-card.component";
           description="Single date calendar and dual-endpoint range picker."
           [badges]="['fast-calendar', 'fast-date-range-picker']"
         >
-          <fast-date-range-picker [(value)]="dateRange" placeholder="Pick start & end dates" />
+          <fast-date-range-picker [(value)]="dateRange" placeholder="Pick start & end dates" aria-label="Date range" />
           <div class="w-fit rounded-lg border border-line bg-surface p-2">
             <fast-calendar [(value)]="selectedDate" aria-label="Single date calendar" />
           </div>

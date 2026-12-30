@@ -69,7 +69,7 @@ import { FastComboboxComponent, FastFieldFrameComponent, type ComboboxOption } f
         aria-labelledby="team-field-label"
         [options]="teams()"
         [(value)]="team"
-        noMatchesLabel="No team matches"
+        emptyText="No team matches"
       />
     </fast-field-frame>
   `,
@@ -96,7 +96,7 @@ import {
   imports: [FastTextFieldComponent, FastSelectFieldComponent, FastButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form (ngSubmit)="save()">
+    <form (submit)="$event.preventDefault(); save()">
       <fast-text-field
         label="Name"
         [(value)]="name"

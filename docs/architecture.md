@@ -58,13 +58,13 @@ Every secondary entry is compiled as its own APF entry point by `ng-packagr`:
 
 ## What the build produces (`dist/fast-ui/`)
 
-| Output                                                                       | Built by      | Content                                                                                                         |
-| ---------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------- |
-| `fesm2022/*.mjs` & `types/*.d.ts`                                            | `ng-packagr`  | Angular Package Format ESM bundles and strict `.d.ts` declarations for all 6 entry points                       |
-| `styles.css`                                                                 | Tailwind CLI  | Ready-made minified CSS containing all tokens, base rules, Inter `@font-face` rules and component utilities     |
-| `foundation.css`, `fonts.css`, `tokens.css`, `theme.css`, `global.css`       | `copy-styles` | Unprocessed foundation for apps running their own Tailwind CSS 4 (see [Theme, branding and tokens](theming.md)) |
-| `fonts/`                                                                     | `copy-styles` | Self-hosted Inter variable WOFF2 files and SIL Open Font License                                                |
-| `docs/`, `README.md`, `CHANGELOG.md`, `LICENSE`, `llms.txt`, `llms-full.txt` | `copy-styles` | Shipped documentation and AI assistant context files                                                            |
+| Output                                                                                                                  | Built by      | Content                                                                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `fesm2022/*.mjs` & `types/*.d.ts`                                                                                       | `ng-packagr`  | Angular Package Format ESM bundles and strict `.d.ts` declarations for all 17 entry points (16 sub-entries + root barrel)  |
+| `styles.css` & `styles/*.css`                                                                                           | Tailwind CLI  | Ready-made minified full & per-entry stylesheets containing tokens, base rules, Inter `@font-face` and component utilities |
+| `foundation.css`, `foundation-additive.css`, `fonts.css`, `tokens.css`, `theme.css`, `theme-additive.css`, `global.css` | `copy-styles` | Unprocessed foundation (strict & additive) for apps running Tailwind CSS 4 (see [Theme, branding and tokens](theming.md))  |
+| `fonts/`                                                                                                                | `copy-styles` | Self-hosted Inter variable WOFF2 files and SIL Open Font License                                                           |
+| `docs/`, `README.md`, `CHANGELOG.md`, `LICENSE`, `llms.txt`, `llms-full.txt`                                            | `copy-styles` | Shipped documentation and AI assistant context files                                                                       |
 
 ## Generated files
 

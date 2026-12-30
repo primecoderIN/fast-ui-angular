@@ -16,7 +16,7 @@ Components that take an icon (`FastButtonComponent`, `FastMenuItemComponent`, `F
 ```ts
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 import { Plus } from "lucide";
-import { FastButtonComponent } from "@primecoderin/fast-ui-angular";
+import { FAST_ICONS, FastButtonComponent } from "@primecoderin/fast-ui-angular";
 
 @Component({
   selector: "app-add-action",
@@ -24,11 +24,13 @@ import { FastButtonComponent } from "@primecoderin/fast-ui-angular";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fast-button [icon]="plusIcon">Add</fast-button>
-    <fast-button variant="icon" icon="add" aria-label="Add item" />
+    <fast-button variant="icon" [icon]="icons.add" aria-label="Add item" />
+    <!-- String keys such as icon="add" also work once provideFastUiIcons(FAST_ICONS) is registered (see below). -->
   `,
 })
 export class AddActionComponent {
   protected readonly plusIcon = Plus;
+  protected readonly icons = FAST_ICONS;
 }
 ```
 
