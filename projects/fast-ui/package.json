@@ -1,6 +1,6 @@
 {
   "name": "@primecoderin/fast-ui-angular",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "description": "Accessible Angular 19-22 UI component library and design system built on Angular CDK, Signals, and Tailwind CSS 4 — 186 standalone components, 29 signal primitives, reactive forms, pure SVG charts, TipTap rich text editor, dark mode, RTL, and runtime theming.",
   "author": {
     "name": "primecoderin",

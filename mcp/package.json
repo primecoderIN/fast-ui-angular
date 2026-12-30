@@ -1,6 +1,6 @@
 {
   "name": "@primecoderin/fast-ui-angular-mcp",
-  "version": "1.2.1",
+  "version": "2.0.0",
   "description": "MCP documentation server for @primecoderin/fast-ui-angular — gives Claude Code, Cursor, Copilot, Windsurf and MCP clients exact selectors, Signal inputs/models/outputs, 29 signal primitives, 161 design tokens and 22 guides.",
   "author": {
     "name": "primecoderin",
