@@ -1,6 +1,6 @@
 import { Overlay, OverlayModule, type OverlayRef } from "@angular/cdk/overlay";
 import { ComponentPortal } from "@angular/cdk/portal";
-import { isPlatformBrowser } from "@angular/common";
+import { DOCUMENT, isPlatformBrowser } from "@angular/common";
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -17,6 +17,7 @@ import {
   output,
   PLATFORM_ID,
   signal,
+  untracked,
   viewChild,
 } from "@angular/core";
 import {
@@ -24,7 +25,7 @@ import {
   ɵIconInfo as Info,
   ɵIconX as X,
 } from "@primecoderin/fast-ui-angular/core";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
+import { FastIconComponent, FastIdService, FastOverlayStackService } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
 import { focusSoon, restoreFocus } from "@primecoderin/fast-ui-angular/core";
 import {
@@ -40,7 +41,20 @@ import { FastButtonComponent } from "@primecoderin/fast-ui-angular/core";
 export type PopoverPlacement = OverlayPlacement;
 export type PopconfirmTone = "warning" | "destructive" | "danger" | "error" | "info";
 
-let popupUid = 0;
+function appendDescribedBy(el: HTMLElement, id: string): void {
+  const existing = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+  if (!existing.includes(id)) {
+    el.setAttribute("aria-describedby", [...existing, id].join(" "));
+  }
+}
+
+function removeDescribedBy(el: HTMLElement, id: string): void {
+  const remaining = (el.getAttribute("aria-describedby") ?? "")
+    .split(/\s+/)
+    .filter((token) => token !== "" && token !== id);
+  if (remaining.length > 0) el.setAttribute("aria-describedby", remaining.join(" "));
+  else el.removeAttribute("aria-describedby");
+}
 
 /** Shared warmup service so hovering adjacent tooltips opens instantly without repeating delay. */
 @Injectable({ providedIn: "root" })
@@ -85,6 +99,8 @@ class FastTooltipWarmupService {
       [cdkConnectedOverlayPositions]="positions()"
       [cdkConnectedOverlayViewportMargin]="8"
       [cdkConnectedOverlayPush]="true"
+      [cdkConnectedOverlayDisableClose]="true"
+      (detach)="onDetach()"
       (overlayOutsideClick)="onOutsideClick($event)"
       (overlayKeydown)="onOverlayKeydown($event)"
     >
@@ -118,9 +134,12 @@ class FastTooltipWarmupService {
   `,
 })
 export class FastPopoverComponent {
+  private readonly ids = inject(FastIdService);
+  private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly closeIcon = X;
+  private readonly overlayId = this.ids.next("fast-pop");
 
   private readonly triggerWrap = viewChild<ElementRef<HTMLSpanElement>>("triggerWrap");
   private readonly panelEl = viewChild<ElementRef<HTMLDivElement>>("panelEl");
@@ -133,6 +152,14 @@ export class FastPopoverComponent {
   readonly className = input<string>("");
 
   protected readonly positions = computed(() => placementPositions(this.placement(), 6));
+
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.open()) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
+      onCleanup(() => untracked(() => this.overlayStack.remove(this.overlayId)));
+    });
+  }
 
   protected toggle(): void {
     const next = !this.open();
@@ -161,10 +188,14 @@ export class FastPopoverComponent {
   }
 
   protected onOverlayKeydown(event: KeyboardEvent): void {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && !event.defaultPrevented && this.overlayStack.isTop(this.overlayId)) {
       event.preventDefault();
       this.close(true);
     }
+  }
+
+  protected onDetach(): void {
+    if (this.open()) this.open.set(false);
   }
 }
 
@@ -197,7 +228,9 @@ export class FastPopoverComponent {
       [cdkConnectedOverlayPositions]="positions()"
       [cdkConnectedOverlayViewportMargin]="8"
       [cdkConnectedOverlayPush]="true"
-      (overlayOutsideClick)="open.set(false)"
+      [cdkConnectedOverlayDisableClose]="true"
+      (detach)="onOutsideClick()"
+      (overlayOutsideClick)="onOutsideClick()"
       (overlayKeydown)="onOverlayKeydown($event)"
     >
       <div
@@ -256,11 +289,18 @@ export class FastHoverPopoverComponent {
     this.timer = setTimeout(() => this.open.set(false), this.closeDelayMs());
   }
 
+  protected onOutsideClick(): void {
+    this.clearTimer();
+    this.open.set(false);
+  }
+
   protected onTriggerKeydown(event: KeyboardEvent): void {
     if (event.key === "Escape") {
       this.clearTimer();
       this.open.set(false);
     } else if (event.key === "Enter" || event.key === " ") {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("a[href], button, input, textarea, select")) return;
       event.preventDefault();
       this.clearTimer();
       this.open.set(!this.open());
@@ -299,6 +339,8 @@ export class FastHoverPopoverComponent {
       [cdkConnectedOverlayPositions]="positions()"
       [cdkConnectedOverlayViewportMargin]="8"
       [cdkConnectedOverlayPush]="true"
+      [cdkConnectedOverlayDisableClose]="true"
+      (detach)="onDetach()"
       (overlayOutsideClick)="onOutsideClick($event)"
       (overlayKeydown)="onOverlayKeydown($event)"
     >
@@ -351,17 +393,22 @@ export class FastHoverPopoverComponent {
   `,
 })
 export class FastPopconfirmComponent {
+  private readonly ids = inject(FastIdService);
+  private readonly overlayStack = inject(FastOverlayStackService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly warnIcon = AlertTriangle;
   protected readonly infoIcon = Info;
-  private readonly uid = ++popupUid;
-  protected readonly titleId = `fast-pc-t-${this.uid}`;
-  protected readonly descId = `fast-pc-d-${this.uid}`;
+  private readonly overlayId = this.ids.next("fast-pc");
+  protected readonly titleId = `${this.overlayId}-t`;
+  protected readonly descId = `${this.overlayId}-d`;
 
   private readonly triggerWrap = viewChild<ElementRef<HTMLSpanElement>>("triggerWrap");
   private readonly panelEl = viewChild<ElementRef<HTMLDivElement>>("panelEl");
   private readonly internalPending = signal(false);
+  private closeTimer: ReturnType<typeof setTimeout> | null = null;
+  private awaitingLoadingClose = false;
 
   readonly open = model<boolean>(false);
   readonly title = input.required<string>();
@@ -388,6 +435,27 @@ export class FastPopconfirmComponent {
     this.side() ? sideAlignPositions(this.side()!, this.align(), 8) : placementPositions(this.placement(), 8),
   );
 
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.closeTimer !== null) {
+        clearTimeout(this.closeTimer);
+        this.closeTimer = null;
+      }
+    });
+    effect((onCleanup) => {
+      if (!this.open() || this.disabled()) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
+      onCleanup(() => untracked(() => this.overlayStack.remove(this.overlayId)));
+    });
+    effect(() => {
+      const busy = this.loading();
+      if (!busy && this.awaitingLoadingClose) {
+        this.awaitingLoadingClose = false;
+        if (untracked(() => this.open())) this.close(true);
+      }
+    });
+  }
+
   protected toggle(): void {
     if (this.disabled()) return;
     const next = !this.open();
@@ -398,6 +466,11 @@ export class FastPopconfirmComponent {
   }
 
   private close(restore: boolean): void {
+    this.awaitingLoadingClose = false;
+    if (this.closeTimer !== null) {
+      clearTimeout(this.closeTimer);
+      this.closeTimer = null;
+    }
     this.open.set(false);
     if (restore) {
       const trigger =
@@ -423,9 +496,16 @@ export class FastPopconfirmComponent {
       return;
     }
     this.confirmed.emit();
-    queueMicrotask(() => {
-      if (!this.loading()) this.close(true);
-    });
+    if (this.closeTimer !== null) clearTimeout(this.closeTimer);
+    this.closeTimer = setTimeout(() => {
+      this.closeTimer = null;
+      if (!this.open()) return;
+      if (this.isBusy()) {
+        this.awaitingLoadingClose = true;
+      } else {
+        this.close(true);
+      }
+    }, 0);
   }
 
   protected cancel(): void {
@@ -442,10 +522,19 @@ export class FastPopconfirmComponent {
   }
 
   protected onOverlayKeydown(event: KeyboardEvent): void {
-    if (event.key === "Escape" && !this.isBusy()) {
+    if (
+      event.key === "Escape" &&
+      !event.defaultPrevented &&
+      !this.isBusy() &&
+      this.overlayStack.isTop(this.overlayId)
+    ) {
       event.preventDefault();
       this.cancel();
     }
+  }
+
+  protected onDetach(): void {
+    if (!this.isBusy() && this.open()) this.open.set(false);
   }
 }
 
@@ -460,10 +549,10 @@ export class FastPopconfirmComponent {
   host: { class: "contents" },
   template: `
     <span
+      #triggerWrap
       cdkOverlayOrigin
       #origin="cdkOverlayOrigin"
       class="inline-flex"
-      [attr.aria-describedby]="isVisible() ? tooltipId : null"
       (mouseenter)="scheduleShow()"
       (mouseleave)="scheduleHide()"
       (focusin)="showImmediate()"
@@ -480,6 +569,8 @@ export class FastPopconfirmComponent {
       [cdkConnectedOverlayPositions]="positions()"
       [cdkConnectedOverlayViewportMargin]="8"
       [cdkConnectedOverlayPush]="true"
+      [cdkConnectedOverlayDisableClose]="true"
+      (detach)="hideImmediate()"
     >
       <span
         role="tooltip"
@@ -499,10 +590,14 @@ export class FastPopconfirmComponent {
   `,
 })
 export class FastTooltipComponent {
+  private readonly doc = inject(DOCUMENT);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly warmup = inject(FastTooltipWarmupService);
   protected readonly cn = cn;
-  protected readonly tooltipId = `fast-tip-${++popupUid}`;
+  protected readonly tooltipId = inject(FastIdService).next("fast-tip");
+  private readonly triggerWrap = viewChild<ElementRef<HTMLSpanElement>>("triggerWrap");
+  private describedTarget: HTMLElement | null = null;
   protected readonly visible = signal(false);
   private timer: ReturnType<typeof setTimeout> | null = null;
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -525,8 +620,47 @@ export class FastTooltipComponent {
   });
 
   constructor() {
+    effect(() => {
+      if ((this.disabled() || !this.content()) && untracked(() => this.visible())) {
+        this.hideImmediate();
+      }
+    });
+
+    effect((onCleanup) => {
+      if (!this.isVisible() || !isPlatformBrowser(this.platformId)) return;
+      const wrap = this.triggerWrap()?.nativeElement;
+      const target =
+        wrap?.querySelector<HTMLElement>("button, a[href], input, textarea, select, [tabindex]:not([tabindex='-1'])") ??
+        wrap ??
+        null;
+      if (target) {
+        this.describedTarget = target;
+        appendDescribedBy(target, this.tooltipId);
+      }
+
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          this.hideImmediate();
+        }
+      };
+      this.doc.addEventListener("keydown", onKeyDown);
+
+      onCleanup(() => {
+        this.doc.removeEventListener("keydown", onKeyDown);
+        if (this.describedTarget) {
+          removeDescribedBy(this.describedTarget, this.tooltipId);
+          this.describedTarget = null;
+        }
+      });
+    });
+
     this.destroyRef.onDestroy(() => {
       this.clearTimers();
+      if (this.describedTarget) {
+        removeDescribedBy(this.describedTarget, this.tooltipId);
+        this.describedTarget = null;
+      }
       if (this.visible()) this.warmup.markClosed();
     });
   }
@@ -631,15 +765,17 @@ class FastTooltipPanelComponent {
 })
 export class FastTooltipDirective {
   private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly doc = inject(DOCUMENT);
   private readonly overlay = inject(Overlay);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly warmup = inject(FastTooltipWarmupService);
 
-  private readonly tooltipId = `fast-tip-${++popupUid}`;
+  private readonly tooltipId = inject(FastIdService).next("fast-tip");
   private overlayRef: OverlayRef | null = null;
   private panelRef: FastTooltipPanelComponent | null = null;
   private activeAnchor: HTMLElement | null = null;
+  private removeDocEscape: (() => void) | null = null;
   private visible = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private hideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -751,7 +887,15 @@ export class FastTooltipDirective {
     this.panelRef = compRef.instance;
 
     this.activeAnchor = anchor;
-    anchor.setAttribute("aria-describedby", this.tooltipId);
+    appendDescribedBy(anchor, this.tooltipId);
+    const onDocEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        this.hideImmediate();
+      }
+    };
+    this.doc.addEventListener("keydown", onDocEscape);
+    this.removeDocEscape = () => this.doc.removeEventListener("keydown", onDocEscape);
     this.visible = true;
     this.warmup.markOpen();
   }
@@ -764,8 +908,10 @@ export class FastTooltipDirective {
   protected hideImmediate(): void {
     this.clearTimers();
     if (!this.visible) return;
-    if (this.activeAnchor?.getAttribute("aria-describedby") === this.tooltipId) {
-      this.activeAnchor.removeAttribute("aria-describedby");
+    this.removeDocEscape?.();
+    this.removeDocEscape = null;
+    if (this.activeAnchor) {
+      removeDescribedBy(this.activeAnchor, this.tooltipId);
     }
     this.activeAnchor = null;
     this.panelRef = null;

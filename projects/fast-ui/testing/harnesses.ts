@@ -124,7 +124,8 @@ export class FastSelectFieldHarness extends ComponentHarness {
   }
 
   async isOpen(): Promise<boolean> {
-    return (await (await this.trigger()).getAttribute("aria-expanded")) === "true";
+    const marker = await this.locatorForOptional('[data-open], [aria-expanded="true"]')();
+    return marker !== null;
   }
 
   async open(): Promise<void> {
@@ -375,9 +376,8 @@ export class FastMenuHarness extends ComponentHarness {
   }
 
   async isOpen(): Promise<boolean> {
-    const expanded = (await (await this.trigger()).getAttribute("aria-expanded")) === "true";
-    if (expanded) return true;
-    return (await this.docRoot.locatorForOptional('[role="menu"]')()) !== null;
+    const marker = await this.locatorForOptional('[data-open], [aria-expanded="true"]')();
+    return marker !== null;
   }
 
   async open(): Promise<void> {
@@ -475,7 +475,7 @@ export class FastAlertHarness extends ComponentHarness {
   static hostSelector = "fast-alert";
 
   private readonly alertRoot = this.locatorFor('[role="alert"], [role="status"]');
-  private readonly dismissBtn = this.locatorForOptional("button");
+  private readonly dismissBtn = this.locatorForOptional("button[aria-label]");
 
   async getRole(): Promise<string | null> {
     return (await this.alertRoot()).getAttribute("role");
@@ -606,7 +606,7 @@ export class FastNumberFieldHarness extends ComponentHarness {
   async setValue(val: string): Promise<void> {
     const el = await this.input();
     await el.clear();
-    await el.sendKeys(val);
+    if (val.length > 0) await el.sendKeys(val);
     await el.blur();
   }
 
@@ -643,7 +643,7 @@ export class FastPasswordFieldHarness extends ComponentHarness {
   async setValue(val: string): Promise<void> {
     const el = await this.input();
     await el.clear();
-    await el.sendKeys(val);
+    if (val.length > 0) await el.sendKeys(val);
     await el.blur();
   }
 
@@ -670,7 +670,7 @@ export class FastCurrencyFieldHarness extends ComponentHarness {
     const el = await this.input();
     await el.focus();
     await el.clear();
-    await el.sendKeys(val);
+    if (val.length > 0) await el.sendKeys(val);
     await el.blur();
   }
 
@@ -828,12 +828,8 @@ export class FastStepperHarness extends ComponentHarness {
   }
 
   async getCurrentStepText(): Promise<string | null> {
-    for (const step of await this.steps()) {
-      const current = await this.locatorForOptional('[aria-current="step"]')();
-      if (current) return (await current.text()).trim();
-      void step;
-    }
-    return null;
+    const current = await this.locatorForOptional('[aria-current="step"]')();
+    return current ? (await current.text()).trim() : null;
   }
 }
 
@@ -841,14 +837,15 @@ export class FastStepperHarness extends ComponentHarness {
 export class FastTooltipHarness extends ComponentHarness {
   static hostSelector = "fast-tooltip";
 
+  private readonly trigger = this.locatorForOptional("span, button, a, [tabindex]");
   private readonly docRoot = this.documentRootLocatorFactory();
 
   async show(): Promise<void> {
-    await (await this.host()).hover();
+    await ((await this.trigger()) ?? (await this.host())).hover();
   }
 
   async hide(): Promise<void> {
-    await (await this.host()).mouseAway();
+    await ((await this.trigger()) ?? (await this.host())).mouseAway();
   }
 
   async getTooltipText(): Promise<string | null> {

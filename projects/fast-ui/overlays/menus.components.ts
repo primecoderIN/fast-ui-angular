@@ -15,6 +15,7 @@ import {
   output,
   PLATFORM_ID,
   signal,
+  untracked,
   viewChild,
   type Signal,
   type WritableSignal,
@@ -23,6 +24,8 @@ import {
 import { ɵIconCheck as Check, ɵIconChevronRight as ChevronRight } from "@primecoderin/fast-ui-angular/core";
 import {
   FastIconComponent,
+  FastIdService,
+  FastOverlayStackService,
   FastRouterBridgeService,
   type FastIconName,
   type FastIconNode,
@@ -37,6 +40,7 @@ import { popup } from "@primecoderin/fast-ui-angular/core";
 
 export interface FastMenuController {
   close(restore?: boolean): void;
+  open?: Signal<boolean>;
   size?: Signal<"default" | "large">;
 }
 
@@ -46,7 +50,8 @@ export const FAST_MENU_RADIO_GROUP = /* @__PURE__ */ new InjectionToken<{
   select(val: string): void;
 }>("FAST_MENU_RADIO_GROUP");
 
-let menuUid = 0;
+const FIRST_ENABLED_MENU_ITEM_SELECTOR =
+  '[role="menuitem"]:not(:disabled):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not(:disabled):not([aria-disabled="true"]), [role="menuitemradio"]:not(:disabled):not([aria-disabled="true"])';
 
 function handleMenuKeyboard(menuEl: HTMLElement | undefined, event: KeyboardEvent): void {
   if (!menuEl) return;
@@ -101,7 +106,13 @@ function handleMenuKeyboard(menuEl: HTMLElement | undefined, event: KeyboardEven
     },
   ],
   template: `
-    <span #triggerWrap cdkOverlayOrigin #origin="cdkOverlayOrigin" class="inline-flex">
+    <span
+      #triggerWrap
+      cdkOverlayOrigin
+      #origin="cdkOverlayOrigin"
+      [attr.data-open]="open() ? '' : null"
+      class="inline-flex"
+    >
       <span class="inline-flex" (click)="toggle()" (keydown.arrowdown)="$event.preventDefault(); openAndFocus()">
         <ng-content select="[slot=trigger]" />
       </span>
@@ -114,6 +125,8 @@ function handleMenuKeyboard(menuEl: HTMLElement | undefined, event: KeyboardEven
       [cdkConnectedOverlayPositions]="positions()"
       [cdkConnectedOverlayViewportMargin]="8"
       [cdkConnectedOverlayPush]="true"
+      [cdkConnectedOverlayDisableClose]="true"
+      (detach)="onDetach()"
       (overlayOutsideClick)="onOutsideClick($event)"
       (overlayKeydown)="onOverlayKeydown($event)"
     >
@@ -130,8 +143,11 @@ function handleMenuKeyboard(menuEl: HTMLElement | undefined, event: KeyboardEven
   `,
 })
 export class FastMenuComponent implements FastMenuController {
+  private readonly ids = inject(FastIdService);
+  private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly popup = popup;
+  private readonly overlayId = this.ids.next("fast-menu");
 
   private readonly triggerWrap = viewChild<ElementRef<HTMLSpanElement>>("triggerWrap");
   private readonly menuEl = viewChild<ElementRef<HTMLDivElement>>("menuEl");
@@ -144,13 +160,25 @@ export class FastMenuComponent implements FastMenuController {
 
   protected readonly positions = computed(() => placementPositions(this.placement(), 4));
 
+  constructor() {
+    effect((onCleanup) => {
+      const isOpen = this.open();
+      const trigger = this.triggerWrap()?.nativeElement.querySelector<HTMLElement>(
+        "button, [role='button'], [tabindex]",
+      );
+      if (trigger) {
+        trigger.setAttribute("aria-haspopup", "menu");
+        trigger.setAttribute("aria-expanded", String(isOpen));
+      }
+      if (!isOpen) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
+      onCleanup(() => untracked(() => this.overlayStack.remove(this.overlayId)));
+    });
+  }
+
   protected openAndFocus(): void {
     this.open.set(true);
-    focusSoon(() =>
-      this.menuEl()?.nativeElement.querySelector<HTMLElement>(
-        '[role="menuitem"]:not(:disabled):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not(:disabled), [role="menuitemradio"]:not(:disabled)',
-      ),
-    );
+    focusSoon(() => this.menuEl()?.nativeElement.querySelector<HTMLElement>(FIRST_ENABLED_MENU_ITEM_SELECTOR));
   }
 
   protected toggle(): void {
@@ -164,13 +192,22 @@ export class FastMenuComponent implements FastMenuController {
   }
 
   protected onOverlayKeydown(event: KeyboardEvent): void {
-    if (event.key === "Escape") {
+    if (event.key === "Escape" && !event.defaultPrevented && this.overlayStack.isTop(this.overlayId)) {
       event.preventDefault();
       this.close(true);
     }
   }
 
+  protected onDetach(): void {
+    if (this.open()) this.open.set(false);
+  }
+
   protected onMenuKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape" && !event.defaultPrevented && this.overlayStack.isTop(this.overlayId)) {
+      event.preventDefault();
+      this.close(true);
+      return;
+    }
     handleMenuKeyboard(this.menuEl()?.nativeElement, event);
   }
 
@@ -396,7 +433,7 @@ export class FastMenuRadioItemComponent {
   `,
 })
 export class FastMenuGroupComponent {
-  protected readonly headingId = `fast-mg-${++menuUid}`;
+  protected readonly headingId = inject(FastIdService).next("fast-mg");
   readonly label = input<string | undefined>(undefined);
   readonly className = input<string>("");
 }
@@ -461,6 +498,9 @@ export class FastMenuSeparatorComponent {
       [cdkConnectedOverlayPositions]="positions"
       [cdkConnectedOverlayViewportMargin]="8"
       [cdkConnectedOverlayPush]="true"
+      [cdkConnectedOverlayDisableClose]="true"
+      (detach)="subOpen.set(false)"
+      (overlayKeydown)="onOverlayKeydown($event)"
     >
       <div
         #subMenuEl
@@ -478,11 +518,15 @@ export class FastMenuSeparatorComponent {
 })
 export class FastMenuSubmenuComponent {
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
+  private readonly overlayStack = inject(FastOverlayStackService);
+  private readonly parentMenu = inject(FAST_MENU_CONTROLLER, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
   protected readonly cn = cn;
   protected readonly popup = popup;
   protected readonly chevronRight = ChevronRight;
   protected readonly positions = SUBMENU_POSITIONS;
+  private readonly overlayId = this.ids.next("fast-sub");
 
   private readonly triggerBtn = viewChild<ElementRef<HTMLButtonElement>>("triggerBtn");
   private readonly subMenuEl = viewChild<ElementRef<HTMLDivElement>>("subMenuEl");
@@ -495,7 +539,21 @@ export class FastMenuSubmenuComponent {
   readonly className = input<string>("");
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.cancelClose());
+    this.destroyRef.onDestroy(() => {
+      this.cancelClose();
+      this.overlayStack.remove(this.overlayId);
+    });
+    effect(() => {
+      if (this.parentMenu?.open && !this.parentMenu.open()) {
+        this.cancelClose();
+        if (untracked(() => this.subOpen())) this.subOpen.set(false);
+      }
+    });
+    effect((onCleanup) => {
+      if (!this.subOpen() || this.disabled()) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
+      onCleanup(() => untracked(() => this.overlayStack.remove(this.overlayId)));
+    });
   }
 
   protected cancelClose(): void {
@@ -521,11 +579,7 @@ export class FastMenuSubmenuComponent {
     const next = !this.subOpen();
     this.subOpen.set(next);
     if (next) {
-      focusSoon(() =>
-        this.subMenuEl()?.nativeElement.querySelector<HTMLElement>(
-          '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemcheckbox"], [role="menuitemradio"]',
-        ),
-      );
+      focusSoon(() => this.subMenuEl()?.nativeElement.querySelector<HTMLElement>(FIRST_ENABLED_MENU_ITEM_SELECTOR));
     }
   }
 
@@ -535,11 +589,16 @@ export class FastMenuSubmenuComponent {
       event.preventDefault();
       event.stopPropagation();
       this.subOpen.set(true);
-      focusSoon(() =>
-        this.subMenuEl()?.nativeElement.querySelector<HTMLElement>(
-          '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemcheckbox"], [role="menuitemradio"]',
-        ),
-      );
+      focusSoon(() => this.subMenuEl()?.nativeElement.querySelector<HTMLElement>(FIRST_ENABLED_MENU_ITEM_SELECTOR));
+    }
+  }
+
+  protected onOverlayKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape" && !event.defaultPrevented) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.subOpen.set(false);
+      restoreFocus(this.triggerBtn()?.nativeElement);
     }
   }
 
@@ -671,8 +730,11 @@ export class FastMenuLinkItemComponent {
 export class FastContextMenuComponent implements FastMenuController {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly ids = inject(FastIdService);
+  private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly popup = popup;
+  private readonly overlayId = this.ids.next("fast-ctx");
 
   private readonly areaEl = viewChild<ElementRef<HTMLDivElement>>("areaEl");
   private readonly menuEl = viewChild<ElementRef<HTMLDivElement>>("menuEl");
@@ -685,6 +747,7 @@ export class FastContextMenuComponent implements FastMenuController {
   constructor() {
     effect((onCleanup) => {
       if (!this.open() || !isPlatformBrowser(this.platformId)) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
 
       focusSoon(() => {
         const menu = this.menuEl()?.nativeElement;
@@ -697,21 +760,20 @@ export class FastContextMenuComponent implements FastMenuController {
           if (clampedX !== cur.x || clampedY !== cur.y) {
             this.coords.set({ x: clampedX, y: clampedY });
           }
-          return (
-            menu.querySelector<HTMLElement>(
-              '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemcheckbox"], [role="menuitemradio"]',
-            ) ?? menu
-          );
+          return menu.querySelector<HTMLElement>(FIRST_ENABLED_MENU_ITEM_SELECTOR) ?? menu;
         }
         return null;
       });
 
       const onPointerDown = (event: Event) => {
-        if (this.menuEl()?.nativeElement.contains(event.target as Node)) return;
+        const target = event.target as Node | null;
+        if (target && this.menuEl()?.nativeElement.contains(target)) return;
+        // Keep the context menu mounted when interacting with a portaled submenu inside .cdk-overlay-container.
+        if (target instanceof Element && target.closest(".cdk-overlay-container")) return;
         this.close(false);
       };
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape") {
+        if (event.key === "Escape" && !event.defaultPrevented && this.overlayStack.isTop(this.overlayId)) {
           event.preventDefault();
           this.close(true);
         }
@@ -723,6 +785,7 @@ export class FastContextMenuComponent implements FastMenuController {
       onCleanup(() => {
         this.doc.removeEventListener("pointerdown", onPointerDown, true);
         this.doc.removeEventListener("keydown", onKeyDown);
+        untracked(() => this.overlayStack.remove(this.overlayId));
       });
     });
   }
@@ -746,6 +809,11 @@ export class FastContextMenuComponent implements FastMenuController {
   }
 
   protected onMenuKeydown(event: KeyboardEvent): void {
+    if (event.key === "Escape" && !event.defaultPrevented && this.overlayStack.isTop(this.overlayId)) {
+      event.preventDefault();
+      this.close(true);
+      return;
+    }
     handleMenuKeyboard(this.menuEl()?.nativeElement, event);
   }
 

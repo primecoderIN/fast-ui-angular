@@ -23,7 +23,9 @@ import {
   FastButtonComponent,
   FastIconComponent,
   FastIconTileComponent,
+  FastIdService,
   FastKbdComponent,
+  FastOverlayStackService,
   FastUiThemeService,
   acquireScrollLock,
   cn,
@@ -33,7 +35,6 @@ import {
   type FastIconName,
   type FastIconNode,
 } from "@primecoderin/fast-ui-angular/core";
-import { FastOverlayStackService } from "./overlay-stack.service";
 
 export type DrawerSide = "end" | "start" | "top" | "bottom";
 export type DrawerPadding = "none" | "medium" | "default" | "large";
@@ -76,8 +77,6 @@ export interface TourLabels {
   close?: string | undefined;
   progress?: ((step: number, total: number) => string) | undefined;
 }
-
-let modalUid = 0;
 
 /**
  * Accessible modal dialog with CDK focus trap, first-field initial focus, body scroll lock,
@@ -180,13 +179,13 @@ export class FastDialogComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
   private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly closeIcon = X;
-  private readonly uid = ++modalUid;
-  private readonly overlayId = `fast-dlg-${this.uid}`;
-  protected readonly titleId = `fast-dlg-t-${this.uid}`;
-  protected readonly descId = `fast-dlg-d-${this.uid}`;
+  private readonly overlayId = this.ids.next("fast-dlg");
+  protected readonly titleId = `${this.overlayId}-t`;
+  protected readonly descId = `${this.overlayId}-d`;
 
   private readonly dialogEl = viewChild<ElementRef<HTMLDivElement>>("dialogEl");
   private openerEl: HTMLElement | null = null;
@@ -234,7 +233,12 @@ export class FastDialogComponent {
       });
 
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape" && this.modalType() !== "alert" && this.overlayStack.isTop(this.overlayId)) {
+        if (
+          event.key === "Escape" &&
+          !event.defaultPrevented &&
+          this.modalType() !== "alert" &&
+          this.overlayStack.isTop(this.overlayId)
+        ) {
           event.preventDefault();
           this.close();
         }
@@ -245,14 +249,22 @@ export class FastDialogComponent {
         this.doc.removeEventListener("keydown", onKeyDown);
         release();
         untracked(() => this.overlayStack.remove(this.overlayId));
+        if (this.openerEl) {
+          const prev = this.openerEl;
+          this.openerEl = null;
+          restoreFocus(prev);
+        }
       });
     });
   }
 
   protected close(): void {
     this.open.set(false);
-    restoreFocus(this.openerEl);
-    this.openerEl = null;
+    if (this.openerEl) {
+      const prev = this.openerEl;
+      this.openerEl = null;
+      restoreFocus(prev);
+    }
   }
 
   protected onBackdropClick(event: MouseEvent): void {
@@ -286,7 +298,7 @@ export class FastDialogComponent {
           role="dialog"
           aria-modal="true"
           [attr.aria-labelledby]="titleId"
-          [attr.aria-describedby]="description() ? descId : null"
+          [attr.aria-describedby]="!hideTitle() && description() ? descId : null"
           [attr.data-resizing]="resizing() ? '' : null"
           [style.width.px]="isHorizontal() ? customSize() : null"
           [style.height.px]="!isHorizontal() ? customSize() : null"
@@ -369,13 +381,13 @@ export class FastDrawerComponent {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
   private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly closeIcon = X;
-  private readonly uid = ++modalUid;
-  private readonly overlayId = `fast-drw-${this.uid}`;
-  protected readonly titleId = `fast-drw-t-${this.uid}`;
-  protected readonly descId = `fast-drw-d-${this.uid}`;
+  private readonly overlayId = this.ids.next("fast-drw");
+  protected readonly titleId = `${this.overlayId}-t`;
+  protected readonly descId = `${this.overlayId}-d`;
 
   private readonly panelEl = viewChild<ElementRef<HTMLDivElement>>("panelEl");
   private openerEl: HTMLElement | null = null;
@@ -505,7 +517,7 @@ export class FastDrawerComponent {
       });
 
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape" && this.overlayStack.isTop(this.overlayId)) {
+        if (event.key === "Escape" && !event.defaultPrevented && this.overlayStack.isTop(this.overlayId)) {
           event.preventDefault();
           this.close();
         }
@@ -517,6 +529,11 @@ export class FastDrawerComponent {
         this.doc.removeEventListener("keydown", onKeyDown);
         release();
         untracked(() => this.overlayStack.remove(this.overlayId));
+        if (this.openerEl) {
+          const prev = this.openerEl;
+          this.openerEl = null;
+          restoreFocus(prev);
+        }
       });
     });
   }
@@ -597,8 +614,11 @@ export class FastDrawerComponent {
 
   protected close(): void {
     this.open.set(false);
-    restoreFocus(this.openerEl);
-    this.openerEl = null;
+    if (this.openerEl) {
+      const prev = this.openerEl;
+      this.openerEl = null;
+      restoreFocus(prev);
+    }
   }
 }
 
@@ -714,12 +734,12 @@ export class FastDrawerComponent {
 export class FastCommandPaletteComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly ids = inject(FastIdService);
   private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly searchIcon = Search;
-  private readonly uid = ++modalUid;
-  private readonly overlayId = `fast-cmd-${this.uid}`;
-  protected readonly listboxId = `fast-cmd-lb-${this.uid}`;
+  private readonly overlayId = this.ids.next("fast-cmd");
+  protected readonly listboxId = `${this.overlayId}-lb`;
   protected readonly stackZIndex = computed(() => this.overlayStack.zIndexOf(this.overlayId, 1100));
 
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>("searchInput");
@@ -780,7 +800,7 @@ export class FastCommandPaletteComponent {
       focusSoon(() => this.searchInput()?.nativeElement);
 
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape" && this.overlayStack.isTop(this.overlayId)) {
+        if (event.key === "Escape" && !event.defaultPrevented && this.overlayStack.isTop(this.overlayId)) {
           event.preventDefault();
           this.close();
         }
@@ -791,7 +811,31 @@ export class FastCommandPaletteComponent {
         this.doc.removeEventListener("keydown", onKeyDown);
         release();
         untracked(() => this.overlayStack.remove(this.overlayId));
+        if (this.openerEl) {
+          const prev = this.openerEl;
+          this.openerEl = null;
+          restoreFocus(prev);
+        }
       });
+    });
+
+    effect(() => {
+      if (!this.open()) return;
+      const entries = this.flatEntries();
+      const idx = untracked(() => this.activeIndex());
+      if (entries.length === 0) {
+        if (idx !== 0) this.activeIndex.set(0);
+      } else if (idx < 0 || idx >= entries.length || entries[idx]?.item.disabled) {
+        const first = entries.findIndex((e) => !e.item.disabled);
+        this.activeIndex.set(first === -1 ? 0 : first);
+      }
+    });
+
+    effect(() => {
+      if (!this.open() || !isPlatformBrowser(this.platformId)) return;
+      const activeId = this.activeEntryId();
+      if (!activeId) return;
+      this.doc.getElementById(activeId)?.scrollIntoView?.({ block: "nearest" });
     });
   }
 
@@ -859,8 +903,11 @@ export class FastCommandPaletteComponent {
   protected close(): void {
     this.open.set(false);
     this.query.set("");
-    restoreFocus(this.openerEl);
-    this.openerEl = null;
+    if (this.openerEl) {
+      const prev = this.openerEl;
+      this.openerEl = null;
+      restoreFocus(prev);
+    }
   }
 
   protected runItem(item: CommandItem): void {
@@ -934,11 +981,11 @@ export class FastCommandPaletteComponent {
               </fast-button>
             }
             @if (currentStep() < steps().length - 1) {
-              <fast-button #primaryAction variant="primary" size="small" (clicked)="goStep(currentStep() + 1)">
+              <fast-button variant="primary" size="small" (clicked)="goStep(currentStep() + 1)">
                 {{ labels().next }}
               </fast-button>
             } @else {
-              <fast-button #primaryAction variant="primary" size="small" (clicked)="finish()">
+              <fast-button variant="primary" size="small" (clicked)="finish()">
                 {{ labels().finish }}
               </fast-button>
             }
@@ -951,13 +998,17 @@ export class FastCommandPaletteComponent {
 export class FastTourComponent {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly ids = inject(FastIdService);
+  private readonly overlayStack = inject(FastOverlayStackService);
   protected readonly cn = cn;
   protected readonly closeIcon = X;
-  protected readonly headingId = `fast-tour-h-${++modalUid}`;
+  private readonly overlayId = this.ids.next("fast-tour");
+  protected readonly headingId = `${this.overlayId}-h`;
 
   private readonly headingEl = viewChild<ElementRef<HTMLHeadingElement>>("headingEl");
   private openerEl: HTMLElement | null = null;
   protected readonly targetRect = signal<{ top: number; left: number; width: number; height: number } | null>(null);
+  private readonly viewport = signal<{ w: number; h: number }>({ w: 1024, h: 768 });
 
   readonly open = model<boolean>(false);
   readonly steps = input<readonly TourStep[]>([]);
@@ -982,8 +1033,7 @@ export class FastTourComponent {
   });
 
   protected readonly cardPos = computed(() => {
-    const vw = isPlatformBrowser(this.platformId) ? window.innerWidth : 1024;
-    const vh = isPlatformBrowser(this.platformId) ? window.innerHeight : 768;
+    const { w: vw, h: vh } = this.viewport();
     const cardW = Math.min(320, vw - 32);
     const cardH = 180;
     const rect = this.targetRect();
@@ -998,14 +1048,37 @@ export class FastTourComponent {
 
   constructor() {
     effect((onCleanup) => {
+      if (!this.open() || !isPlatformBrowser(this.platformId)) return;
+      untracked(() => this.overlayStack.push(this.overlayId));
+      this.openerEl = this.doc.activeElement as HTMLElement | null;
+      this.viewport.set({ w: window.innerWidth, h: window.innerHeight });
+
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape" && !event.defaultPrevented && this.overlayStack.isTop(this.overlayId)) {
+          event.preventDefault();
+          this.close();
+        }
+      };
+      this.doc.addEventListener("keydown", onKeyDown);
+
+      onCleanup(() => {
+        this.doc.removeEventListener("keydown", onKeyDown);
+        untracked(() => this.overlayStack.remove(this.overlayId));
+        if (this.openerEl) {
+          const prev = this.openerEl;
+          this.openerEl = null;
+          restoreFocus(prev);
+        }
+      });
+    });
+
+    effect((onCleanup) => {
       const isOpen = this.open();
       const step = this.activeStep();
       if (!isOpen || !step || !isPlatformBrowser(this.platformId)) {
         this.targetRect.set(null);
         return;
       }
-
-      if (!this.openerEl) this.openerEl = this.doc.activeElement as HTMLElement | null;
 
       const resolveEl = (): HTMLElement | null => {
         if (step.target) return step.target();
@@ -1014,9 +1087,14 @@ export class FastTourComponent {
       };
 
       const target = resolveEl();
-      target?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      try {
+        target?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+      } catch {
+        // Ignore environments with non-standard scrollIntoView.
+      }
 
       const measure = () => {
+        this.viewport.set({ w: window.innerWidth, h: window.innerHeight });
         const el = resolveEl();
         if (!el) {
           this.targetRect.set(null);
@@ -1032,21 +1110,12 @@ export class FastTourComponent {
       const ro = typeof ResizeObserver === "function" && target ? new ResizeObserver(measure) : null;
       if (ro && target) ro.observe(target);
 
-      const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          this.close();
-        }
-      };
-      this.doc.addEventListener("keydown", onKeyDown);
-
       focusSoon(() => this.headingEl()?.nativeElement);
 
       onCleanup(() => {
         window.removeEventListener("resize", measure);
         window.removeEventListener("scroll", measure, true);
         ro?.disconnect();
-        this.doc.removeEventListener("keydown", onKeyDown);
       });
     });
   }
@@ -1057,8 +1126,11 @@ export class FastTourComponent {
 
   protected close(): void {
     this.open.set(false);
-    restoreFocus(this.openerEl);
-    this.openerEl = null;
+    if (this.openerEl) {
+      const prev = this.openerEl;
+      this.openerEl = null;
+      restoreFocus(prev);
+    }
   }
 
   protected finish(): void {

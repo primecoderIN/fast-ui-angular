@@ -19,13 +19,14 @@ import {
   type Type,
 } from "@angular/core";
 import { ɵIconX as X } from "@primecoderin/fast-ui-angular/core";
-import { FastIconComponent } from "@primecoderin/fast-ui-angular/core";
+import { FastIconComponent, FastIdService, FastOverlayStackService } from "@primecoderin/fast-ui-angular/core";
 import type { FastIconName, FastIconNode } from "@primecoderin/fast-ui-angular/core";
 import { FastUiThemeService } from "@primecoderin/fast-ui-angular/core";
 import { cn } from "@primecoderin/fast-ui-angular/core";
 import { acquireScrollLock, findFirstField, focusSoon, restoreFocus } from "@primecoderin/fast-ui-angular/core";
 import { FastButtonComponent } from "@primecoderin/fast-ui-angular/core";
 import { FastIconTileComponent } from "@primecoderin/fast-ui-angular/core";
+import type { Subscription } from "rxjs";
 import type { DrawerSide } from "./modals.components";
 
 /** Injection token carrying typed payload data inside a programmatically opened dialog or drawer component. */
@@ -123,8 +124,6 @@ interface DrawerHostData {
 const DIALOG_HOST_DATA = /* @__PURE__ */ new InjectionToken<DialogHostData>("FAST_DIALOG_HOST_DATA");
 const DRAWER_HOST_DATA = /* @__PURE__ */ new InjectionToken<DrawerHostData>("FAST_DRAWER_HOST_DATA");
 
-let programmaticUid = 0;
-
 @Component({
   selector: "fast-programmatic-dialog-shell",
   imports: [A11yModule, NgComponentOutlet, FastIconComponent, FastIconTileComponent],
@@ -179,10 +178,11 @@ let programmaticUid = 0;
 })
 class ProgrammaticDialogShellComponent {
   protected readonly data = inject(DIALOG_HOST_DATA);
+  private readonly ids = inject(FastIdService);
   protected readonly closeIcon = X;
-  private readonly uid = ++programmaticUid;
-  protected readonly titleId = `fast-pdlg-t-${this.uid}`;
-  protected readonly descId = `fast-pdlg-d-${this.uid}`;
+  private readonly uid = this.ids.next("fast-pdlg");
+  protected readonly titleId = `${this.uid}-t`;
+  protected readonly descId = `${this.uid}-d`;
   readonly panelEl = viewChild<ElementRef<HTMLDivElement>>("panelEl");
 
   protected readonly panelClass = computed(() =>
@@ -237,10 +237,11 @@ class ProgrammaticDialogShellComponent {
 })
 class ProgrammaticDrawerShellComponent {
   protected readonly data = inject(DRAWER_HOST_DATA);
+  private readonly ids = inject(FastIdService);
   protected readonly closeIcon = X;
-  private readonly uid = ++programmaticUid;
-  protected readonly titleId = `fast-pdrw-t-${this.uid}`;
-  protected readonly descId = `fast-pdrw-d-${this.uid}`;
+  private readonly uid = this.ids.next("fast-pdrw");
+  protected readonly titleId = `${this.uid}-t`;
+  protected readonly descId = `${this.uid}-d`;
   readonly panelEl = viewChild<ElementRef<HTMLDivElement>>("panelEl");
 
   protected readonly panelClass = computed(() => {
@@ -310,6 +311,8 @@ export class FastDialogService {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
+  private readonly overlayStack = inject(FastOverlayStackService);
   private readonly openRefs = new Set<FastDialogRef<unknown>>();
 
   /** Opens `component` inside a centered modal dialog and returns a `FastDialogRef<R>`. */
@@ -320,8 +323,10 @@ export class FastDialogService {
       return ssrRef;
     }
 
+    const overlayId = this.ids.next("fast-sdlg");
     const opener = this.doc.activeElement as HTMLElement | null;
     const releaseScroll = acquireScrollLock(this.doc);
+    this.overlayStack.push(overlayId);
     const positionStrategy = this.overlay.position().global().centerHorizontally().centerVertically();
     const overlayRef: OverlayRef = this.overlay.create({
       hasBackdrop: true,
@@ -331,17 +336,45 @@ export class FastDialogService {
       disposeOnNavigation: true,
     });
 
+    let backdropSub: Subscription | null = null;
+    let keydownSub: Subscription | null = null;
+    let detachSub: Subscription | null = null;
+    let cleaned = false;
+
     const cleanup = (): void => {
+      if (cleaned) return;
+      cleaned = true;
       this.openRefs.delete(dialogRef as FastDialogRef<unknown>);
-      backdropSub.unsubscribe();
-      keydownSub.unsubscribe();
+      backdropSub?.unsubscribe();
+      keydownSub?.unsubscribe();
+      detachSub?.unsubscribe();
       overlayRef.dispose();
       releaseScroll();
+      this.overlayStack.remove(overlayId);
       restoreFocus(opener);
     };
 
     const dialogRef = new FastDialogRef<R>(cleanup);
     this.openRefs.add(dialogRef as FastDialogRef<unknown>);
+
+    const canDismiss = !config.disableClose && config.modalType !== "alert";
+    backdropSub = overlayRef.backdropClick().subscribe(() => {
+      if (canDismiss) dialogRef.close(undefined);
+    });
+    keydownSub = overlayRef.keydownEvents().subscribe((event) => {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !config.disableClose &&
+        this.overlayStack.isTop(overlayId)
+      ) {
+        event.preventDefault();
+        dialogRef.close(undefined);
+      }
+    });
+    detachSub = overlayRef.detachments().subscribe(() => {
+      dialogRef.close(undefined);
+    });
 
     const contentInjector = Injector.create({
       parent: this.envInjector,
@@ -369,22 +402,14 @@ export class FastDialogService {
     const compRef = overlayRef.attach(new ComponentPortal(ProgrammaticDialogShellComponent, null, shellInjector));
     compRef.changeDetectorRef.detectChanges();
 
-    const canDismiss = !config.disableClose && config.modalType !== "alert";
-    const backdropSub = overlayRef.backdropClick().subscribe(() => {
-      if (canDismiss) dialogRef.close(undefined);
-    });
-    const keydownSub = overlayRef.keydownEvents().subscribe((event) => {
-      if (event.key === "Escape" && !config.disableClose) {
-        event.preventDefault();
-        dialogRef.close(undefined);
-      }
-    });
-
-    focusSoon(() => {
-      const panel = compRef.instance.panelEl()?.nativeElement;
-      if (!panel) return;
-      (findFirstField(panel) ?? panel).focus();
-    });
+    if (!dialogRef.closed()) {
+      focusSoon(() => {
+        if (dialogRef.closed()) return;
+        const panel = compRef.instance.panelEl()?.nativeElement;
+        if (!panel) return;
+        (findFirstField(panel) ?? panel).focus();
+      });
+    }
 
     return dialogRef;
   }
@@ -406,6 +431,8 @@ export class FastDrawerService {
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly theme = inject(FastUiThemeService);
+  private readonly ids = inject(FastIdService);
+  private readonly overlayStack = inject(FastOverlayStackService);
   private readonly openRefs = new Set<FastDialogRef<unknown>>();
 
   /** Opens `component` inside a side drawer and returns a `FastDialogRef<R>`. */
@@ -416,8 +443,10 @@ export class FastDrawerService {
       return ssrRef;
     }
 
+    const overlayId = this.ids.next("fast-sdrw");
     const opener = this.doc.activeElement as HTMLElement | null;
     const releaseScroll = acquireScrollLock(this.doc);
+    this.overlayStack.push(overlayId);
     const dir = this.theme.direction();
     const side = config.side ?? "end";
 
@@ -435,17 +464,44 @@ export class FastDrawerService {
       disposeOnNavigation: true,
     });
 
+    let backdropSub: Subscription | null = null;
+    let keydownSub: Subscription | null = null;
+    let detachSub: Subscription | null = null;
+    let cleaned = false;
+
     const cleanup = (): void => {
+      if (cleaned) return;
+      cleaned = true;
       this.openRefs.delete(drawerRef as FastDialogRef<unknown>);
-      backdropSub.unsubscribe();
-      keydownSub.unsubscribe();
+      backdropSub?.unsubscribe();
+      keydownSub?.unsubscribe();
+      detachSub?.unsubscribe();
       overlayRef.dispose();
       releaseScroll();
+      this.overlayStack.remove(overlayId);
       restoreFocus(opener);
     };
 
     const drawerRef = new FastDialogRef<R>(cleanup);
     this.openRefs.add(drawerRef as FastDialogRef<unknown>);
+
+    backdropSub = overlayRef.backdropClick().subscribe(() => {
+      if (!config.disableClose) drawerRef.close(undefined);
+    });
+    keydownSub = overlayRef.keydownEvents().subscribe((event) => {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !config.disableClose &&
+        this.overlayStack.isTop(overlayId)
+      ) {
+        event.preventDefault();
+        drawerRef.close(undefined);
+      }
+    });
+    detachSub = overlayRef.detachments().subscribe(() => {
+      drawerRef.close(undefined);
+    });
 
     const contentInjector = Injector.create({
       parent: this.envInjector,
@@ -473,21 +529,14 @@ export class FastDrawerService {
     const compRef = overlayRef.attach(new ComponentPortal(ProgrammaticDrawerShellComponent, null, shellInjector));
     compRef.changeDetectorRef.detectChanges();
 
-    const backdropSub = overlayRef.backdropClick().subscribe(() => {
-      if (!config.disableClose) drawerRef.close(undefined);
-    });
-    const keydownSub = overlayRef.keydownEvents().subscribe((event) => {
-      if (event.key === "Escape" && !config.disableClose) {
-        event.preventDefault();
-        drawerRef.close(undefined);
-      }
-    });
-
-    focusSoon(() => {
-      const panel = compRef.instance.panelEl()?.nativeElement;
-      if (!panel) return;
-      (findFirstField(panel) ?? panel).focus();
-    });
+    if (!drawerRef.closed()) {
+      focusSoon(() => {
+        if (drawerRef.closed()) return;
+        const panel = compRef.instance.panelEl()?.nativeElement;
+        if (!panel) return;
+        (findFirstField(panel) ?? panel).focus();
+      });
+    }
 
     return drawerRef;
   }
