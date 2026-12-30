@@ -121,7 +121,9 @@ const ENTRY_TITLES = {
 const components = catalog.exports.filter((e) => e.kind === "component");
 const signals = catalog.exports.filter((e) => e.kind === "signal");
 const harnesses = catalog.exports.filter((e) => e.kind === "harness");
-const servicesAndDirectives = catalog.exports.filter((e) => e.kind === "service" || e.kind === "directive");
+const servicesAndDirectives = catalog.exports.filter(
+  (e) => e.kind === "service" || e.kind === "directive" || e.kind === "class",
+);
 const functionsAndConstants = catalog.exports.filter((e) => e.kind === "function" || e.kind === "constant");
 const byName = (a, b) => a.name.localeCompare(b.name);
 
@@ -263,7 +265,7 @@ ${GUIDES.map(([topic, description]) => `- [${guideTitle.get(topic)}](docs/${topi
 ## Reference
 
 - [Website](${HOMEPAGE}): package overview, features and live preview.
-- [Full 166-Component Playground](${HOMEPAGE}#playground/all): every component and signal running live in Light, Dark, RTL and custom tenant themes.
+- [Full ${components.length}-Component Playground](${HOMEPAGE}#playground/all): every component and signal running live in Light, Dark, RTL and custom tenant themes.
 - [Components & Signal Primitives](docs/components.md): every component with its selector, import and inputs/models/outputs.
 - [Everything in one file](llms-full.txt): all guides, tokens and component reference combined.
 

@@ -30,7 +30,7 @@ const meta: Meta<FastReorderListComponent> = {
     template: `
       <div class="flex max-w-xl flex-col gap-6">
         <fast-affix [offsetTop]="8">
-          <div class="rounded-md border border-line bg-surface px-3 py-2 text-caption font-semibold text-fg shadow-xs">
+          <div class="rounded-md border border-line bg-surface px-3 py-2 text-caption font-semibold text-fg shadow-sm">
             Sticky affixed toolbar header
           </div>
         </fast-affix>

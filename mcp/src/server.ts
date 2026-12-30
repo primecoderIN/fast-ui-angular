@@ -396,10 +396,11 @@ server.registerTool(
     annotations: READ_ONLY,
   },
   ({ name }) => {
-    const q = name.trim().toLowerCase();
+    const q = name.trim().replace(/^<|>$/g, "").toLowerCase();
     const match =
       catalog.exports.find((e) => e.name.toLowerCase() === q) ??
-      catalog.exports.find((e) => e.selector?.toLowerCase() === q);
+      catalog.exports.find((e) => e.selector?.toLowerCase() === q) ??
+      catalog.exports.find((e) => e.selector?.split(",").some((part) => part.trim().toLowerCase() === q));
     if (!match) return text(`No export named "${name}" found.`);
     return text(formatExport(match));
   },
@@ -552,8 +553,21 @@ for (const item of catalog.exports) {
   }
 }
 
+const directiveInputs = new Set<string>();
+const directiveOutputs = new Set<string>();
+for (const item of catalog.exports) {
+  if (item.kind === "directive") {
+    for (const m of item.members ?? []) {
+      if (m.kind === "input" || m.kind === "model") directiveInputs.add(m.name);
+      if (m.kind === "output") directiveOutputs.add(m.name);
+      if (m.kind === "model") directiveOutputs.add(`${m.name}Change`);
+    }
+  }
+}
+
 const STANDARD_BINDINGS = new Set([
   "id",
+  "name",
   "class",
   "style",
   "title",
@@ -600,15 +614,42 @@ const LEGACY_SUGGESTIONS: Readonly<Record<string, string>> = {
   ariaInvalid: "invalid",
 };
 
+const scanFastTags = (code: string): { tag: string; attrsRaw: string }[] => {
+  const tags: { tag: string; attrsRaw: string }[] = [];
+  const openRe = /<(fast-[a-z0-9-]+)(?=[\s/>])/gi;
+  let m: RegExpExecArray | null;
+  while ((m = openRe.exec(code)) !== null) {
+    const tag = (m[1] ?? "").toLowerCase();
+    let i = openRe.lastIndex;
+    let quote: '"' | "'" | null = null;
+    while (i < code.length) {
+      const ch = code[i]!;
+      if (quote) {
+        if (ch === "\\" && i + 1 < code.length) {
+          i += 2;
+          continue;
+        }
+        if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === ">") {
+        break;
+      }
+      i += 1;
+    }
+    let end = i;
+    if (end > openRe.lastIndex && code[end - 1] === "/") end -= 1;
+    tags.push({ tag, attrsRaw: code.slice(openRe.lastIndex, end) });
+    openRe.lastIndex = Math.min(code.length, i + 1);
+  }
+  return tags;
+};
+
 const validateTemplateMarkup = (code: string): string => {
   const issues: string[] = [];
   const checkedTags: string[] = [];
-  const tagRe = /<(fast-[a-z0-9-]+)([\s\S]*?)\/?>/gi;
-  let match: RegExpExecArray | null;
 
-  while ((match = tagRe.exec(code)) !== null) {
-    const tag = (match[1] ?? "").toLowerCase();
-    const attrsRaw = match[2] ?? "";
+  for (const { tag, attrsRaw } of scanFastTags(code)) {
     const comp = componentBySelector.get(tag);
     if (!comp) {
       const candidates = [...componentBySelector.keys()]
@@ -631,7 +672,7 @@ const validateTemplateMarkup = (code: string): string => {
 
     const presentBindings = new Set<string>();
     const attrRe =
-      /(\[\([a-zA-Z0-9_-]+\)\]|\[[a-zA-Z0-9_.:-]+\]|\([a-zA-Z0-9_.-]+\)|[a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g;
+      /([#*@][a-zA-Z0-9_.-]+|\[\([a-zA-Z0-9_-]+\)\]|\[[a-zA-Z0-9_.:-]+\]|\([a-zA-Z0-9_.-]+\)|[a-zA-Z0-9_:-]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g;
     let am: RegExpExecArray | null;
     while ((am = attrRe.exec(attrsRaw)) !== null) {
       const token = am[1] ?? "";
@@ -648,7 +689,15 @@ const validateTemplateMarkup = (code: string): string => {
         }
       } else if (token.startsWith("[") && token.endsWith("]")) {
         const name = token.slice(1, -1);
-        if (name.startsWith("attr.") || name.startsWith("class.") || name.startsWith("style.")) continue;
+        if (
+          name.startsWith("attr.") ||
+          name.startsWith("class.") ||
+          name.startsWith("style.") ||
+          name.startsWith("fast") ||
+          directiveInputs.has(name)
+        ) {
+          continue;
+        }
         presentBindings.add(name);
         if (!STANDARD_BINDINGS.has(name) && !inputNames.has(name)) {
           const fix = LEGACY_SUGGESTIONS[name];
@@ -659,6 +708,7 @@ const validateTemplateMarkup = (code: string): string => {
       } else if (token.startsWith("(") && token.endsWith(")")) {
         const name = token.slice(1, -1);
         const baseEvent = name.split(".")[0] ?? name;
+        if (name.startsWith("fast") || directiveOutputs.has(name)) continue;
         if (!STANDARD_BINDINGS.has(baseEvent) && !outputNames.has(name)) {
           issues.push(
             `ERROR on \`<${tag}>\`: Unknown output \`(${name})\`. Valid outputs: ${[...outputNames].map((o) => `\`(${o})\``).join(", ") || "none"}.`,
@@ -666,6 +716,7 @@ const validateTemplateMarkup = (code: string): string => {
         }
       } else {
         if (token.startsWith("aria-") || token.startsWith("data-") || token.startsWith("fast")) continue;
+        if (directiveInputs.has(token)) continue;
         presentBindings.add(token);
         if (!STANDARD_BINDINGS.has(token) && !inputNames.has(token)) {
           const fix = LEGACY_SUGGESTIONS[token];

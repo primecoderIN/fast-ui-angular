@@ -41,7 +41,12 @@ const config: StorybookConfig = {
           { find: /^@primecoderin\/fast-ui-angular\/navigation$/, replacement: entry("navigation/public-api.ts") },
           { find: /^@primecoderin\/fast-ui-angular\/ai$/, replacement: entry("ai/public-api.ts") },
           { find: /^@primecoderin\/fast-ui-angular\/directives$/, replacement: entry("directives/public-api.ts") },
+          { find: /^@primecoderin\/fast-ui-angular\/qr-code$/, replacement: entry("qr-code/public-api.ts") },
           { find: /^@primecoderin\/fast-ui-angular\/forms$/, replacement: entry("forms/public-api.ts") },
+          {
+            find: /^@primecoderin\/fast-ui-angular\/pickers-forms$/,
+            replacement: entry("pickers-forms/public-api.ts"),
+          },
           { find: /^@primecoderin\/fast-ui-angular\/charts$/, replacement: entry("charts/public-api.ts") },
           { find: /^@primecoderin\/fast-ui-angular\/editor$/, replacement: entry("editor/public-api.ts") },
           { find: /^@primecoderin\/fast-ui-angular\/editor-forms$/, replacement: entry("editor-forms/public-api.ts") },
@@ -50,7 +55,7 @@ const config: StorybookConfig = {
         ],
       },
       optimizeDeps: {
-        include: ["lucide", "uqr", "date-fns", "@tiptap/core", "@tiptap/starter-kit"],
+        include: ["uqr", "date-fns", "@tiptap/core", "@tiptap/starter-kit"],
       },
     });
     if (configType === "PRODUCTION") {

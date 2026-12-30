@@ -1,4 +1,4 @@
-# Runs on every push to master and every pull request: formatting, typechecking, 7-entry APF build,
+# Runs on every push to master and every pull request: formatting, typechecking, 17-entry APF build,
 # docs & MCP integrity, tree-shaking bundle verification, unit/component/SSR suites, and Chromium Playwright WCAG AA.
 name: CI
 
@@ -32,7 +32,7 @@ jobs:
       - name: Format check
         run: npm run format:check
 
-      - name: Build 7 APF entries, CSS, fonts, and schematics
+      - name: Build 17 APF entries, CSS, fonts, and schematics
         run: npm run build
 
       - name: Build MCP catalog and server
@@ -44,7 +44,7 @@ jobs:
       - name: Unit, docs, entry isolation, MCP, and tree-shaking tests
         run: npm run test:unit
 
-      - name: Component behavioral suite (184 components + 29 signals in Light/Dark/RTL)
+      - name: Component behavioral suite (186 components + 29 signals in Light/Dark/RTL)
         run: npm run test:components
 
       - name: Angular SSR suite (@angular/platform-server)
@@ -61,6 +61,9 @@ jobs:
 
       - name: Chromium Playwright axe-core WCAG 2.0/2.1 AA & interactive E2E
         run: npm run test:a11y
+
+      - name: Production tree-shaking bundle-size benchmarks
+        run: npm run bench:build
 
       - name: Verify npm pack outputs
         run: |

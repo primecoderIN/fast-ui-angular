@@ -1,7 +1,7 @@
 // Generates projects/fast-ui/core/icons/lucide-nodes.ts containing the ~70 SVG IconNode tuples used
 // internally by @primecoderin/fast-ui-angular and FAST_ICONS. Inlining these pure data tuples eliminates
 // runtime barrel imports from "lucide" (2,212 ESM files) so Angular production builds stay fast.
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import * as lucide from "lucide";
 
@@ -100,5 +100,9 @@ for (const name of ICON_NAMES) {
   lines.push(`export const ɵIcon${name}: FastIconNode = ${JSON.stringify(node)};`);
 }
 
-writeFileSync(OUTPUT, `${lines.join("\n")}\n`, "utf8");
+const nextContent = `${lines.join("\n")}\n`;
+const prevContent = existsSync(OUTPUT) ? readFileSync(OUTPUT, "utf8") : null;
+if (prevContent !== nextContent) {
+  writeFileSync(OUTPUT, nextContent, "utf8");
+}
 console.log(`projects/fast-ui/core/icons/lucide-nodes.ts: ${ICON_NAMES.length} icons`);

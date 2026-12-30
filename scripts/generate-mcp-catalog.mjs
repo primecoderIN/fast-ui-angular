@@ -323,6 +323,10 @@ for (const { entry, file, importPath } of ENTRIES) {
       kind = "service";
     } else if (/Harness$/.test(name)) {
       kind = "harness";
+    } else if (ts.isClassDeclaration(decl)) {
+      kind = "class";
+      const type = checker.getTypeOfSymbolAtLocation(target, decl);
+      signatures = type.getConstructSignatures().map((s) => `new ${checker.signatureToString(s, undefined, FORMAT)}`);
     } else if (entry === "signals" && /^(inject|create|use|merge|clickOutside|[a-z].*Signal)/.test(name)) {
       kind = "signal";
       const type = checker.getTypeOfSymbolAtLocation(target, decl);

@@ -58,6 +58,7 @@ const PER_ENTRY_STYLES = [
   { name: "qr-code", sources: ["../../core/", "../../qr-code/"] },
   { name: "charts", sources: ["../../core/", "../../charts/"] },
   { name: "editor", sources: ["../../core/", "../../navigation/", "../../editor/"] },
+  { name: "editor-forms", sources: ["../../core/", "../../navigation/", "../../editor/", "../../editor-forms/"] },
   { name: "forms", sources: ["../../core/", "../../inputs/", "../../forms/"] },
   { name: "pickers-forms", sources: ["../../core/", "../../pickers/", "../../pickers-forms/"] },
 ];
@@ -71,13 +72,21 @@ const styleExports = {
   "./SKILL.md": { default: "./SKILL.md" },
 };
 
+const toPosixRel = (fromDir, targetPath) => {
+  const rel = path.relative(fromDir, targetPath).replace(/\\/g, "/");
+  return rel.startsWith(".") ? rel : `./${rel}`;
+};
+
 for (const entry of PER_ENTRY_STYLES) {
-  const tmpInput = path.join(SOURCE_DIRECTORY, `.tmp-${entry.name}.css`);
+  const tmpInput = path.join(OUTPUT_DIRECTORY, `.tmp-${entry.name}.css`);
   const outFile = path.join(STYLES_OUT_DIR, `${entry.name}.css`);
-  const sourcesDirectives = entry.sources.map((s) => `@source "${s}";`).join("\n");
+  const sourcesDirectives = entry.sources
+    .map((s) => `@source "${toPosixRel(OUTPUT_DIRECTORY, path.resolve(SOURCE_DIRECTORY, s))}";`)
+    .join("\n");
+  const foundationImport = toPosixRel(OUTPUT_DIRECTORY, path.join(SOURCE_DIRECTORY, "foundation.css"));
   writeFileSync(
     tmpInput,
-    `@layer theme, base, components, utilities;\n@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/utilities.css" layer(utilities) source(none);\n${sourcesDirectives}\n@import "./foundation.css";\n`,
+    `@layer theme, base, components, utilities;\n@import "tailwindcss/theme.css" layer(theme);\n@import "tailwindcss/utilities.css" layer(utilities) source(none);\n${sourcesDirectives}\n@import "${foundationImport}";\n`,
   );
   try {
     execFileSync(process.execPath, [twBin, "--input", tmpInput, "--output", outFile, "--minify"], {

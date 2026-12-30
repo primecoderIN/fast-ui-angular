@@ -7,6 +7,12 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run npm publish --dry-run instead of publishing live"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
@@ -38,24 +44,40 @@ jobs:
       # Use npm install instead of npm ci to avoid npm 11 cross-OS optional @emnapi/wasm32 lockfile mismatches.
       - run: npm install --no-audit --no-fund
 
+      - name: Format check
+        run: npm run format:check
+
       - name: Build library and MCP server
         run: |
           npm run build
           npm run mcp:build
 
-      - name: Typecheck and test
+      - name: Typecheck, test, and bundle-size benchmark
         run: |
           npm run typecheck
           npm test
+          npm run bench:build
 
       - name: Configure npm token (optional fallback when not using OIDC Trusted Publishing)
-        if: ${{ env.NPM_TOKEN != '' }}
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then
+            npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
+          fi
 
       - name: Publish @primecoderin/fast-ui-angular
-        run: npm publish ./dist/fast-ui --access public --provenance
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish ./dist/fast-ui --access public --dry-run
+          else
+            npm publish ./dist/fast-ui --access public --provenance
+          fi
 
       - name: Publish @primecoderin/fast-ui-angular-mcp
-        run: npm publish -w mcp --access public --provenance
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then
+            npm publish -w mcp --access public --dry-run
+          else
+            npm publish -w mcp --access public --provenance
+          fi

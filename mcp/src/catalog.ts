@@ -1,5 +1,5 @@
 export type ExportKind =
-  "component" | "directive" | "service" | "signal" | "harness" | "function" | "type" | "constant";
+  "component" | "directive" | "service" | "class" | "signal" | "harness" | "function" | "type" | "constant";
 
 export type EntryName =
   | "core"
